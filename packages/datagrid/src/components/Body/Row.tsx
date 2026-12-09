@@ -1,0 +1,117 @@
+'use client';
+import type { MouseEvent, ReactNode } from 'react';
+import type { RowData } from '@tanstack/react-table';
+import type { GridColumn, GridRow } from '../../types';
+import { useGridUi } from '../GridContext';
+import { Cell } from './Cell';
+
+export interface RowProps<TData extends RowData> {
+  row: GridRow<TData>;
+  index: number;
+  start: number;
+  selected: boolean;
+  /** Extra content rendered under the cells (master-detail). */
+  detail?: ReactNode;
+  /** Replaces the cells (group rows). */
+  children?: ReactNode;
+}
+
+function RegionCells<TData extends RowData>({ row, columns }: { row: GridRow<TData>; columns: GridColumn<TData>[] }) {
+  const { grid, layout, dynamicRowHeight, rowHeight } = useGridUi<TData>();
+  return (
+    <>
+      {columns.map((column) => {
+        const cell = row.getAllCellsByColumnId()[column.id];
+        if (!cell) return null;
+        const selected = cell.getIsSelected();
+        return (
+          <Cell
+            key={cell.id}
+            cell={cell}
+            align={grid.actions.getAlign(column.id).align}
+            ariaColIndex={layout.ariaColIndex.get(column.id)}
+            selected={selected}
+            focused={cell.getIsFocused()}
+            edges={selected ? cell.getSelectionEdges() : null}
+            rowHeight={dynamicRowHeight ? rowHeight : undefined}
+            width={column.getSize()}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+export function Row<TData extends RowData>({ row, index, start, selected, detail, children }: RowProps<TData>) {
+  const ui = useGridUi<TData>();
+  const { grid, layout, rowVirtualizer, dynamicRowHeight, rowHeight, headerRowCount } = ui;
+  const { options } = grid;
+
+  const onClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (options.selectionMode && options.selectionMode !== 'none' && !options.checkboxSelection) {
+      grid.selection.handleRowClick(row.id, index, e);
+    }
+    options.onRowClick?.(row, e);
+  };
+
+  return (
+    <div
+      role="row"
+      aria-rowindex={headerRowCount + index + 1}
+      aria-selected={options.selectionMode && options.selectionMode !== 'none' ? selected : undefined}
+      aria-expanded={row.getCanExpand() || detail !== undefined ? row.getIsExpanded() : undefined}
+      data-index={index}
+      data-row-id={row.id}
+      ref={dynamicRowHeight || detail ? rowVirtualizer.measureElement : undefined}
+      onClick={onClick}
+      onDoubleClick={(e) => options.onRowDoubleClick?.(row, e)}
+      className={`dg-row absolute start-0 top-0 flex flex-col ${ui.classNames.row ?? ''}`}
+      style={{
+        transform: `translateY(${start}px)`,
+        width: layout.totalWidth,
+        height: dynamicRowHeight || detail ? undefined : rowHeight,
+      }}
+    >
+      <div className="flex" style={{ minHeight: rowHeight, height: dynamicRowHeight ? undefined : rowHeight }}>
+        {children ?? (
+          <>
+            {layout.start.length ? (
+              <div className="dg-pinned-start sticky start-0 z-10 flex bg-dg-bg" style={{ width: layout.startWidth }}>
+                <RegionCells row={row} columns={layout.start} />
+              </div>
+            ) : null}
+            <div className="flex bg-dg-bg" style={{ width: layout.centerWidth }}>
+              <div aria-hidden className="shrink-0" style={{ width: layout.centerOffset }} />
+              <RegionCells row={row} columns={layout.visibleCenter} />
+            </div>
+            {layout.end.length ? (
+              <div className="dg-pinned-end sticky end-0 z-10 flex bg-dg-bg" style={{ width: layout.endWidth }}>
+                <RegionCells row={row} columns={layout.end} />
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+      {detail}
+    </div>
+  );
+}
+
+export function SkeletonRow({ start, index }: { start: number; index: number }) {
+  const { layout, rowHeight, headerRowCount } = useGridUi();
+  return (
+    <div
+      role="row"
+      aria-rowindex={headerRowCount + index + 1}
+      aria-busy="true"
+      className="absolute start-0 top-0 flex items-center border-b border-dg-border"
+      style={{ transform: `translateY(${start}px)`, width: layout.totalWidth, height: rowHeight }}
+    >
+      {layout.displayColumns.slice(0, 12).map((c) => (
+        <div key={c.id} className="dg-cell shrink-0" style={{ width: c.getSize() }}>
+          <div className="dg-skeleton h-3 w-3/4 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}

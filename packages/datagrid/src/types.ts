@@ -1,0 +1,436 @@
+import type { ComponentType, ReactNode } from 'react';
+import type {
+  Cell,
+  Column,
+  ColumnDef,
+  Header,
+  Row,
+  RowData,
+} from '@tanstack/react-table';
+import type { GridFeatures } from './core/features';
+import type { GridLocale } from './features/i18n/locales/en';
+import type { ThemeInput } from './theme/tokens';
+
+export type { GridFeatures } from './core/features';
+export type { GridLocale } from './features/i18n/locales/en';
+export type { GridTheme, ThemeInput } from './theme/tokens';
+
+/* -------------------------------------------------------------------------- */
+/* Primitive types                                                            */
+/* -------------------------------------------------------------------------- */
+
+export type Align = 'left' | 'center' | 'right';
+export type Density = 'compact' | 'standard' | 'comfortable';
+export type ColorMode = 'light' | 'dark';
+export type PinSide = 'left' | 'right';
+export type FilterType = 'text' | 'number' | 'date' | 'set';
+export type SelectionMode = 'none' | 'single' | 'multiple';
+export type SidebarTab = 'columns' | 'filters' | 'views';
+
+/**
+ * A function type that is checked bivariantly, so a callback written for a
+ * specific row type (`(row: Person) => boolean`) can be stored in column meta,
+ * which is shared by every row type.
+ */
+export type BivariantFn<TArgs extends unknown[], TReturn> = {
+  bivarianceHack(...args: TArgs): TReturn;
+}['bivarianceHack'];
+
+export type ExportCellValue = string | number | boolean | Date | null;
+
+export type AggregationKind = 'sum' | 'avg' | 'min' | 'max' | 'count';
+
+/** Props passed to a custom cell editor (Phase 2). */
+export interface CellEditorProps {
+  value: unknown;
+  row: unknown;
+  columnId: string;
+  onChange: (value: unknown) => void;
+  onCommit: () => void;
+  onCancel: () => void;
+  error?: string;
+  options?: ReadonlyArray<{ label: string; value: unknown }>;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Column definitions                                                         */
+/* -------------------------------------------------------------------------- */
+
+/** Extra options a grid column understands, stored on `columnDef.meta`. */
+export interface GridColumnMeta {
+  /** Cell content alignment. Numbers default to right, text to left. */
+  align?: Align;
+  /** Header label alignment. Independent from `align` and from parent groups. */
+  headerAlign?: Align;
+  /** Plain-text label used in menus, the sidebar and exports when `header` is a function. */
+  label?: string;
+  pinnable?: boolean;
+  movable?: boolean;
+  resizable?: boolean;
+  sortable?: boolean;
+  filterable?: boolean;
+  filterType?: FilterType;
+  /** Static options for the set filter. Client grids derive them from data when omitted. */
+  filterOptions?: ReadonlyArray<string>;
+  hideable?: boolean;
+  /** Keeps the column at its position: it cannot be dragged and others cannot be dropped past it. */
+  lockPosition?: boolean;
+  exportable?: boolean;
+  /** Formats the value for display, copy and export. */
+  valueFormatter?: BivariantFn<[value: unknown, row: unknown], string>;
+  /** Overrides the value written to CSV/Excel. */
+  exportValue?: BivariantFn<[value: unknown, row: unknown], ExportCellValue>;
+  /** Marks the value as numeric for default alignment, filters and Excel output. */
+  dataType?: 'text' | 'number' | 'date' | 'boolean';
+  /* Phase 2 */
+  editable?: boolean | BivariantFn<[row: unknown], boolean>;
+  editor?: 'text' | 'number' | 'select' | 'date' | 'checkbox' | ComponentType<CellEditorProps>;
+  editorOptions?: ReadonlyArray<{ label: string; value: unknown }>;
+  validate?: BivariantFn<[value: unknown, row: unknown], string | null | undefined>;
+  aggregation?: AggregationKind | BivariantFn<[values: unknown[]], unknown>;
+}
+
+/** A TanStack Table v9 column definition typed for the grid's feature set. */
+export type GridColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
+  GridFeatures,
+  TData,
+  TValue
+>;
+
+export type GridColumn<TData extends RowData> = Column<GridFeatures, TData, unknown>;
+export type GridRow<TData extends RowData> = Row<GridFeatures, TData>;
+export type GridCell<TData extends RowData> = Cell<GridFeatures, TData, unknown>;
+export type GridHeader<TData extends RowData> = Header<GridFeatures, TData, unknown>;
+
+/* -------------------------------------------------------------------------- */
+/* Config                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface SortItem {
+  id: string;
+  desc: boolean;
+}
+
+export interface FilterItem {
+  id: string;
+  value: unknown;
+}
+
+export interface AlignmentConfig {
+  align?: Align;
+  headerAlign?: Align;
+}
+
+/** Serializable grid layout: everything a user can change about the grid. */
+export interface GridConfig {
+  version: number;
+  columnOrder: string[];
+  columnSizing: Record<string, number>;
+  columnVisibility: Record<string, boolean>;
+  columnPinning: { left: string[]; right: string[] };
+  sorting: SortItem[];
+  columnFilters: FilterItem[];
+  globalFilter?: string;
+  alignment: Record<string, AlignmentConfig>;
+  grouping?: string[];
+  sidebarOpen?: boolean;
+  density?: Density;
+}
+
+/** Describes one change to the config, for auditing or analytics. */
+export type ConfigChangeMeta =
+  | { type: 'order'; columnId: string; from: number; to: number }
+  | { type: 'resize'; columnIds: string[] }
+  | { type: 'visibility'; columnIds: string[]; visible: boolean }
+  | { type: 'pin'; columnIds: string[]; from: PinSide | false; to: PinSide | false }
+  | { type: 'sort'; sorting: SortItem[] }
+  | { type: 'filter'; columnId: string | null; value: unknown }
+  | { type: 'globalFilter'; value: string }
+  | { type: 'align'; columnId: string; target: 'cell' | 'header'; from: Align | undefined; to: Align | undefined }
+  | { type: 'grouping'; grouping: string[] }
+  | { type: 'sidebar'; open: boolean }
+  | { type: 'density'; density: Density }
+  | { type: 'reset'; columnId?: string }
+  | { type: 'set'; source: 'api' | 'view' | 'import' | 'undo' | 'redo' | 'storage' };
+
+/** Key-value storage used for config and saved views. May be sync or async. */
+export interface StorageAdapter {
+  get(key: string): string | null | Promise<string | null>;
+  set(key: string, value: string): void | Promise<void>;
+  remove(key: string): void | Promise<void>;
+}
+
+export interface GridView {
+  id: string;
+  name: string;
+  config: GridConfig;
+  /** Built-in views passed through the `views` prop are read-only. */
+  readOnly?: boolean;
+}
+
+export interface ViewsState {
+  views: GridView[];
+  activeViewId: string | null;
+  defaultViewId: string | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Data                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export interface FetchPageParams<TCursor = unknown> {
+  /** `undefined` for the first page, then the previous page's `nextCursor`. */
+  pageParam: TCursor | undefined;
+  pageSize: number;
+  sorting: SortItem[];
+  columnFilters: FilterItem[];
+  globalFilter: string;
+  grouping: string[];
+  signal: AbortSignal;
+}
+
+export interface FetchPageResult<TData, TCursor = unknown> {
+  rows: TData[];
+  /** `null` or `undefined` means there are no more pages. */
+  nextCursor?: TCursor | null;
+  totalCount?: number;
+}
+
+export type FetchPage<TData, TCursor = unknown> = (
+  params: FetchPageParams<TCursor>,
+) => Promise<FetchPageResult<TData, TCursor>>;
+
+export interface FetchAllParams {
+  sorting: SortItem[];
+  columnFilters: FilterItem[];
+  globalFilter: string;
+  signal: AbortSignal;
+  onProgress: (loaded: number, total?: number) => void;
+}
+
+/**
+ * Rows supplied by an external loader such as React Query's `useInfiniteQuery`.
+ * See `useInfiniteQueryDataSource` in the `react-query` entry.
+ */
+export interface ExternalDataSource<TData> {
+  rows: TData[];
+  hasNextPage: boolean;
+  isFetching: boolean;
+  isLoading: boolean;
+  error: unknown;
+  fetchNextPage: () => void;
+  retry: () => void;
+  totalCount?: number;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Selection                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Row selection keyed by row id. `mode: 'all'` means every row on the server is
+ * selected except `excludedIds`, so selecting across pages never loads them.
+ */
+export type SelectionState =
+  | { mode: 'some'; selectedIds: string[] }
+  | { mode: 'all'; excludedIds: string[] };
+
+/* -------------------------------------------------------------------------- */
+/* Events & extensibility                                                     */
+/* -------------------------------------------------------------------------- */
+
+export interface CellEventParams<TData extends RowData> {
+  row: GridRow<TData>;
+  columnId: string;
+  value: unknown;
+  event: React.MouseEvent<HTMLElement>;
+}
+
+export interface ContextMenuItem {
+  id: string;
+  label: string;
+  onSelect: () => void;
+  disabled?: boolean;
+  shortcut?: string;
+  separatorBefore?: boolean;
+}
+
+export interface ContextMenuParams<TData extends RowData> {
+  kind: 'header' | 'cell';
+  columnId: string;
+  row?: GridRow<TData>;
+  value?: unknown;
+  defaultItems: ContextMenuItem[];
+}
+
+export type ExportFormat = 'csv' | 'xlsx';
+export type ExportScope = 'selected' | 'loaded' | 'all';
+
+export interface ExportOptions {
+  format: ExportFormat;
+  scope?: ExportScope;
+  fileName?: string;
+  includeHeaders?: boolean;
+}
+
+export interface CellEditParams<TData> {
+  row: TData;
+  rowId: string;
+  columnId: string;
+  oldValue: unknown;
+  newValue: unknown;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Component props                                                            */
+/* -------------------------------------------------------------------------- */
+
+export interface HotkeysOptions {
+  enabled?: boolean;
+  /** Override or disable (`null`) individual shortcuts by action id. */
+  bindings?: Partial<Record<GridHotkeyAction, string | null>>;
+}
+
+export type GridHotkeyAction =
+  | 'copy'
+  | 'selectAll'
+  | 'toggleRowSelection'
+  | 'focusSearch'
+  | 'openFilter'
+  | 'alignLeft'
+  | 'alignCenter'
+  | 'alignRight'
+  | 'cyclePin'
+  | 'toggleSidebar'
+  | 'undo'
+  | 'redo'
+  | 'export'
+  | 'help'
+  | 'paste'
+  | 'toggleExpand';
+
+export interface SidebarOptions {
+  enabled?: boolean;
+  position?: 'left' | 'right';
+  tabs?: SidebarTab[];
+  defaultTab?: SidebarTab;
+}
+
+export type ClassNameSlot =
+  | 'root'
+  | 'toolbar'
+  | 'header'
+  | 'headerCell'
+  | 'filterRow'
+  | 'body'
+  | 'row'
+  | 'cell'
+  | 'sidebar'
+  | 'menu'
+  | 'overlay';
+
+export interface DataGridProps<TData extends RowData> {
+  columns: ReadonlyArray<GridColumnDef<TData>>;
+  /** Client-side rows. Mutually exclusive with `fetchPage` and `dataSource`. */
+  data?: ReadonlyArray<TData>;
+  /** Server-side infinite loading. */
+  fetchPage?: FetchPage<TData>;
+  /** Rows loaded by an external loader such as React Query. */
+  dataSource?: ExternalDataSource<TData>;
+  fetchAllForExport?: (params: FetchAllParams) => Promise<TData[]>;
+  getFilterOptions?: (columnId: string) => Promise<string[]> | string[];
+  pageSize?: number;
+  /** Rows from the end at which the next page is requested. Default 10. */
+  threshold?: number;
+  getRowId: (row: TData, index: number) => string;
+  /** Sorting runs on the server. Defaults to `true` when `fetchPage` or `dataSource` is set. */
+  manualSorting?: boolean;
+  /** Filtering runs on the server. Defaults to `true` when `fetchPage` or `dataSource` is set. */
+  manualFiltering?: boolean;
+
+  rowHeight?: number;
+  /** Measure each row's real height (variable row heights). */
+  dynamicRowHeight?: boolean;
+  overscan?: number;
+  columnOverscan?: number;
+  height?: number | string;
+  defaultColumn?: Partial<GridColumnDef<TData>>;
+
+  selectionMode?: SelectionMode;
+  checkboxSelection?: boolean;
+  isRowSelectable?: (row: TData) => boolean;
+  enableCellSelection?: boolean;
+  copyHeaders?: boolean;
+  floatingFilters?: boolean;
+  showToolbar?: boolean;
+
+  theme?: ThemeInput;
+  colorMode?: ColorMode;
+  locale?: Partial<GridLocale>;
+  dir?: 'ltr' | 'rtl';
+  classNames?: Partial<Record<ClassNameSlot, string>>;
+  sidebar?: SidebarOptions;
+
+  initialConfig?: Partial<GridConfig>;
+  config?: GridConfig;
+  onConfigChange?: (config: GridConfig, change: ConfigChangeMeta) => void;
+  storage?: StorageAdapter;
+  storageKey?: string;
+  configVersion?: number;
+  migrate?: (config: Record<string, unknown>, fromVersion: number) => Partial<GridConfig>;
+  views?: GridView[];
+
+  hotkeys?: HotkeysOptions;
+
+  onRowClick?: (row: GridRow<TData>, event: React.MouseEvent<HTMLElement>) => void;
+  onRowDoubleClick?: (row: GridRow<TData>, event: React.MouseEvent<HTMLElement>) => void;
+  onCellClick?: (params: CellEventParams<TData>) => void;
+  onCellContextMenu?: (params: CellEventParams<TData>) => void;
+  onSortChange?: (sorting: SortItem[]) => void;
+  onFilterChange?: (filters: FilterItem[], globalFilter: string) => void;
+  onColumnMove?: (columnId: string, columnOrder: string[]) => void;
+  onColumnResize?: (columnSizing: Record<string, number>) => void;
+  onColumnPin?: (columnIds: string[], side: PinSide | false) => void;
+  onColumnVisibilityChange?: (visibility: Record<string, boolean>) => void;
+  onSelectionChange?: (selection: SelectionState, selectedRows: TData[]) => void;
+  onScrollEnd?: () => void;
+  onExport?: (options: ExportOptions) => void;
+  onRenderError?: (error: unknown, info: { rowId: string; columnId: string }) => void;
+
+  getContextMenuItems?: (params: ContextMenuParams<TData>) => ContextMenuItem[];
+  emptyState?: ReactNode;
+  loadingState?: ReactNode;
+  errorState?: (error: unknown, retry: () => void) => ReactNode;
+  toolbar?: (defaultToolbar: ReactNode) => ReactNode;
+
+  /* Phase 2 */
+  onCellEdit?: (params: CellEditParams<TData>) => Promise<void> | void;
+  renderDetail?: (row: GridRow<TData>) => ReactNode;
+  detailHeight?: 'auto' | number;
+  expandMode?: 'single' | 'multiple';
+  showGroupPanel?: boolean;
+  showFooterTotals?: boolean;
+
+  'aria-label'?: string;
+}
+
+/** Imperative API available through `ref`. */
+export interface DataGridRef<TData extends RowData> {
+  getConfig: () => GridConfig;
+  setConfig: (config: Partial<GridConfig>) => void;
+  resetConfig: () => void;
+  exportConfig: () => string;
+  importConfig: (json: string) => void;
+  undo: () => void;
+  redo: () => void;
+  getSelectedRows: () => TData[];
+  getSelectionState: () => SelectionState;
+  clearSelection: () => void;
+  selectAll: (acrossPages?: boolean) => void;
+  exportData: (options: ExportOptions) => Promise<void>;
+  copySelection: () => Promise<string>;
+  autosizeColumns: (columnIds?: string[]) => void;
+  scrollToRow: (index: number) => void;
+  refresh: () => void;
+  focus: () => void;
+}

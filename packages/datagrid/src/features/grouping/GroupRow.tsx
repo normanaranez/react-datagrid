@@ -1,0 +1,85 @@
+'use client';
+import type { RowData } from '@tanstack/react-table';
+import type { GridColumn, GridRow } from '../../types';
+import { useGridUi } from '../../components/GridContext';
+import { Row } from '../../components/Body/Row';
+import { IconChevronDown, IconChevronRight } from '../../components/Icons';
+import { formatValue } from '../../core/format';
+import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
+
+const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
+
+function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridRow<TData>; columns: GridColumn<TData>[]; first: string | undefined }) {
+  const { grid, rowHeight } = useGridUi<TData>();
+  const leaves = leafRowsOf(row);
+  const groupColumnId = row.groupingColumnId;
+  return (
+    <>
+      {columns.map((column) => {
+        const isLabelCell = column.id === first;
+        const align = grid.actions.getAlign(column.id).align;
+        let content: React.ReactNode = null;
+        if (isLabelCell) {
+          const expanded = row.getIsExpanded();
+          content = (
+            <span className="flex min-w-0 items-center gap-1" style={{ paddingInlineStart: row.depth * 16 }}>
+              <button
+                type="button"
+                aria-label={expanded ? grid.locale.collapseRow : grid.locale.expandRow}
+                aria-expanded={expanded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  row.toggleExpanded();
+                }}
+                className="rounded p-0.5 hover:bg-dg-hover"
+              >
+                {expanded ? <IconChevronDown /> : <IconChevronRight />}
+              </button>
+              <span className="truncate font-semibold">
+                {groupColumnId ? `${grid.getLabel(groupColumnId)}: ` : ''}
+                {formatValue(row.groupingValue, row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
+              </span>
+              <span className="text-dg-muted">{grid.locale.groupRowCount(leaves.length)}</span>
+            </span>
+          );
+        } else if (column.columnDef.meta?.aggregation) {
+          content = formatValue(getAggregatedValue(leaves, column), undefined, column.columnDef.meta, grid.locale.code);
+        }
+        return (
+          <div
+            key={column.id}
+            role="gridcell"
+            className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : align]}`}
+            style={{ width: column.getSize(), height: rowHeight }}
+          >
+            {content}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** A group header row: expand toggle, group value, row count and aggregations. */
+export function GroupRow<TData extends RowData>({ row, index, start }: { row: GridRow<TData>; index: number; start: number }) {
+  const { layout } = useGridUi<TData>();
+  const first = layout.displayColumns.find((c) => !c.id.startsWith('__'))?.id;
+  return (
+    <Row row={row} index={index} start={start} selected={false}>
+      {layout.start.length ? (
+        <div className="sticky start-0 z-10 flex" style={{ width: layout.startWidth }}>
+          <GroupCells row={row} columns={layout.start} first={first} />
+        </div>
+      ) : null}
+      <div className="flex" style={{ width: layout.centerWidth }}>
+        <div aria-hidden className="shrink-0 bg-dg-header" style={{ width: layout.centerOffset }} />
+        <GroupCells row={row} columns={layout.visibleCenter} first={first} />
+      </div>
+      {layout.end.length ? (
+        <div className="sticky end-0 z-10 flex" style={{ width: layout.endWidth }}>
+          <GroupCells row={row} columns={layout.end} first={first} />
+        </div>
+      ) : null}
+    </Row>
+  );
+}

@@ -1,0 +1,65 @@
+import type { GridTheme } from '../tokens';
+import { defaultTheme } from './default';
+
+const font =
+  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif';
+
+/** Bootstrap 5: #0d6efd primary, #dee2e6 borders, 0.375rem radius. */
+export const bootstrapTheme: GridTheme = {
+  name: 'bootstrap',
+  light: {
+    ...defaultTheme.light,
+    bg: '#ffffff',
+    headerBg: '#ffffff',
+    headerText: '#212529',
+    border: '#dee2e6',
+    rowHover: 'rgba(0, 0, 0, 0.075)',
+    rowSelected: '#cfe2ff',
+    rowStripe: 'rgba(0, 0, 0, 0.05)',
+    rangeBg: 'rgba(13, 110, 253, 0.12)',
+    rangeBorder: '#0d6efd',
+    text: '#212529',
+    textMuted: '#6c757d',
+    accent: '#0d6efd',
+    danger: '#dc3545',
+    radius: '0.375rem',
+    font,
+    fontSize: '16px',
+    headerFontWeight: '700',
+    focusRing: 'rgba(13, 110, 253, 0.5)',
+    menuShadow: '0 0.5rem 1rem rgba(0, 0, 0, 0.15)',
+    inputBorder: '#dee2e6',
+  },
+  dark: {
+    ...defaultTheme.dark,
+    bg: '#212529',
+    headerBg: '#212529',
+    headerText: '#dee2e6',
+    border: '#495057',
+    rowHover: 'rgba(255, 255, 255, 0.075)',
+    rowSelected: '#031633',
+    rowStripe: 'rgba(255, 255, 255, 0.05)',
+    rangeBg: 'rgba(110, 168, 254, 0.18)',
+    rangeBorder: '#6ea8fe',
+    text: '#dee2e6',
+    textMuted: 'rgba(222, 226, 230, 0.75)',
+    accent: '#6ea8fe',
+    accentText: '#000000',
+    danger: '#ea868f',
+    radius: '0.375rem',
+    font,
+    fontSize: '16px',
+    headerFontWeight: '700',
+    focusRing: 'rgba(110, 168, 254, 0.5)',
+    menuBg: '#343a40',
+    inputBg: '#212529',
+    inputBorder: '#495057',
+    overlayBg: 'rgba(33, 37, 41, 0.75)',
+    skeleton: '#343a40',
+  },
+  density: {
+    compact: { rowHeight: 31, headerHeight: 33, cellPaddingX: 4 },
+    standard: { rowHeight: 41, headerHeight: 43, cellPaddingX: 8 },
+    comfortable: { rowHeight: 52, headerHeight: 52, cellPaddingX: 12 },
+  },
+};

@@ -1,0 +1,657 @@
+'use client';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ForwardedRef,
+  type ReactElement,
+  type Ref,
+} from 'react';
+import { useFormatForDisplay } from '@tanstack/react-hotkeys';
+import type { RowData } from '@tanstack/react-table';
+import type { DataGridProps, DataGridRef, ExportOptions, GridColumn, GridColumnDef } from './types';
+import { useDataGrid } from './core/useDataGrid';
+import { isSystemColumn } from './core/columns';
+import { getLeafIds } from './core/columnTree';
+import { GridUiContext, type GridUiContextValue } from './components/GridContext';
+import type { ColumnLayout } from './components/layout';
+import { Header } from './components/Header/Header';
+import { VirtualBody, LOADING_MORE_ROWS } from './components/Body/VirtualBody';
+import { Toolbar } from './components/Toolbar/Toolbar';
+import { ColumnsSidebar } from './components/Sidebar/ColumnsSidebar';
+import { Empty, ErrorState, Loading } from './components/Overlay/Overlays';
+import { ShortcutsDialog } from './components/Overlay/ShortcutsDialog';
+import { FilterChips } from './features/filter/FilterChips';
+import { createSelectionColumn } from './features/selection/SelectionColumn';
+import { createExpandColumn, toggleDetail } from './features/detail/useMasterDetail';
+import { useGridVirtualizer } from './features/virtual/useGridVirtualizer';
+import { useGridHotkeys, resolveHotkeys, type NavigationKey } from './features/hotkeys/useGridHotkeys';
+import { LocaleProvider } from './features/i18n/LocaleProvider';
+import { mergeBounds, rangeToMatrix } from './features/range/useCellRange';
+import { toTsv, writeClipboard } from './features/range/clipboard';
+import { buildExportHeaderRows, getCopyValue, getExportValue } from './features/export/buildExportTable';
+import type { ExportTable } from './features/export/exportModel';
+import { exportCsv } from './features/export/exportCsv';
+import { useThemeContext } from './theme/ThemeProvider';
+import { resolveTheme, themeToCssVars } from './theme/tokens';
+import { defaultTheme } from './theme/presets/default';
+import { parseConfig } from './features/persistence/config';
+import { GroupPanel, GROUP_PANEL_ID } from './features/grouping/GroupPanel';
+import { ColumnDndContext } from './features/dnd/HeaderDndContext';
+import { FooterTotals } from './features/grouping/FooterTotals';
+
+function sumSizes<TData extends RowData>(cols: GridColumn<TData>[]): number {
+  let s = 0;
+  for (const c of cols) s += c.getSize();
+  return s;
+}
+
+function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: ForwardedRef<DataGridRef<TData>>) {
+  const {
+    selectionMode = 'none',
+    checkboxSelection = selectionMode === 'multiple',
+    overscan = 8,
+    columnOverscan = 2,
+    threshold = 10,
+    floatingFilters = false,
+    showToolbar = true,
+    copyHeaders = false,
+    classNames = {},
+    sidebar,
+    height = 480,
+  } = props;
+  const sidebarEnabled = sidebar?.enabled ?? false;
+  const isRtl = props.dir === 'rtl';
+
+  /* ------------------------------ grid model ----------------------------- */
+
+  const systemColumns = useMemo(() => {
+    const cols: GridColumnDef<TData>[] = [];
+    if (props.renderDetail) cols.push(createExpandColumn<TData>());
+    if (checkboxSelection && selectionMode !== 'none') cols.push(createSelectionColumn<TData>());
+    return cols;
+  }, [checkboxSelection, selectionMode, props.renderDetail]);
+
+  const grid = useDataGrid<TData>({ ...props, selectionMode, systemColumns });
+  const { table, config, rows, data, locale } = grid;
+
+  /* -------------------------------- theme -------------------------------- */
+
+  const themeCtx = useThemeContext();
+  const theme = useMemo(() => resolveTheme(props.theme ?? themeCtx.theme, defaultTheme), [props.theme, themeCtx.theme]);
+  const colorMode = props.colorMode ?? themeCtx.colorMode ?? 'light';
+  const density = config.density ?? themeCtx.density ?? 'standard';
+  const cssVars = useMemo(() => themeToCssVars(theme, colorMode, density), [theme, colorMode, density]);
+  const rowHeight = props.rowHeight ?? theme.density[density].rowHeight;
+  const headerHeight = theme.density[density].headerHeight;
+
+  /* -------------------------------- layout ------------------------------- */
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
+
+  const start = table.getStartVisibleLeafColumns();
+  const center = table.getCenterVisibleLeafColumns();
+  const end = table.getEndVisibleLeafColumns();
+  const startWidth = sumSizes(start);
+  const centerWidth = sumSizes(center);
+  const endWidth = sumSizes(end);
+  const centerSizes = useMemo(() => center.map((c) => c.getSize()), [center]);
+
+  const headerLevels = table.getHeaderGroups().length;
+  const headerRowCount = headerLevels + (floatingFilters ? 1 : 0);
+  const loadingMore = data.isServer && data.hasNextPage && rows.length > 0 && data.isFetching;
+  const rowCount = rows.length + (loadingMore ? LOADING_MORE_ROWS : 0);
+
+  const { rowVirtualizer, columnVirtualizer } = useGridVirtualizer({
+    scrollRef,
+    rowCount,
+    rowHeight,
+    getRowKey: (i) => rows[i]?.id ?? `__skeleton_${i}`,
+    dynamicRowHeight: !!props.dynamicRowHeight || !!props.renderDetail,
+    overscan,
+    centerColumnSizes: centerSizes,
+    startPinnedWidth: startWidth,
+    endPinnedWidth: endWidth,
+    columnOverscan,
+    isRtl,
+    headerHeight: headerHeight * headerRowCount,
+  });
+
+  const virtualColumns = columnVirtualizer.getVirtualItems();
+  const layout: ColumnLayout<TData> = useMemo(() => {
+    const first = virtualColumns[0]?.index ?? 0;
+    const last = virtualColumns[virtualColumns.length - 1]?.index ?? center.length - 1;
+    const visibleCenter = center.slice(first, last + 1);
+    let offset = 0;
+    for (let i = 0; i < first; i++) offset += center[i]?.getSize() ?? 0;
+    const displayColumns = [...start, ...center, ...end];
+    return {
+      start,
+      center,
+      end,
+      startWidth,
+      centerWidth,
+      endWidth,
+      totalWidth: startWidth + centerWidth + endWidth,
+      visibleCenter,
+      centerOffset: offset,
+      centerRange: [offset, offset + sumSizes(visibleCenter)],
+      displayColumns,
+      ariaColIndex: new Map(displayColumns.map((c, i) => [c.id, i + 1])),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start, center, end, startWidth, centerWidth, endWidth, virtualColumns]);
+
+  /* --------------------------- keyboard & focus -------------------------- */
+
+  const keyboardNav = useRef(false);
+  const focused = table.getFocusedCell();
+  const focusedKey = focused ? `${focused.row.id}::${focused.column.id}` : null;
+
+  useEffect(() => {
+    if (!focused || !keyboardNav.current) return;
+    keyboardNav.current = false;
+    const rowIndex = rows.findIndex((r) => r.id === focused.row.id);
+    if (rowIndex >= 0) rowVirtualizer.scrollToIndex(rowIndex, { align: 'auto' });
+    const centerIndex = center.findIndex((c) => c.id === focused.column.id);
+    if (centerIndex >= 0) columnVirtualizer.scrollToIndex(centerIndex, { align: 'auto' });
+    const id = requestAnimationFrame(() => {
+      const el = scrollRef.current?.querySelector<HTMLElement>(
+        `[data-row-id="${CSS.escape(focused.row.id)}"] [data-col-id="${CSS.escape(focused.column.id)}"]`,
+      );
+      el?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedKey]);
+
+  const navColumns = useMemo(() => layout.displayColumns.filter((c) => !isSystemColumn(c.id)), [layout.displayColumns]);
+
+  const navigate = useCallback(
+    (key: NavigationKey, extend: boolean) => {
+      keyboardNav.current = true;
+      const swap = (d: 'left' | 'right') => (isRtl ? (d === 'left' ? 'right' : 'left') : d);
+      if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
+        const dir = key === 'left' || key === 'right' ? swap(key) : key;
+        if (!table.getFocusedCell()) {
+          const r = rows[0];
+          const c = navColumns[0];
+          if (r && c) table.setFocusedCell(r.id, c.id);
+          return;
+        }
+        if (extend) table.extendCellSelection(dir);
+        else table.moveCellSelection(dir);
+        return;
+      }
+      const cur = table.getFocusedCell();
+      const rowIndex = cur ? rows.findIndex((r) => r.id === cur.row.id) : 0;
+      const colId = cur?.column.id ?? navColumns[0]?.id;
+      const page = Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 400) / rowHeight) - headerRowCount);
+      let r = rowIndex;
+      let c = colId;
+      if (key === 'home') c = navColumns[0]?.id;
+      else if (key === 'end') c = navColumns[navColumns.length - 1]?.id;
+      else if (key === 'pageUp') r = Math.max(0, rowIndex - page);
+      else if (key === 'pageDown') r = Math.min(rows.length - 1, rowIndex + page);
+      else if (key === 'gridStart') {
+        r = 0;
+        c = navColumns[0]?.id;
+      } else if (key === 'gridEnd') {
+        r = rows.length - 1;
+        c = navColumns[navColumns.length - 1]?.id;
+      }
+      const row = rows[r];
+      if (row && c) table.setFocusedCell(row.id, c);
+    },
+    [table, rows, navColumns, isRtl, rowHeight, headerRowCount],
+  );
+
+  /** Column the keyboard is on: the focused header or the focused cell. */
+  const getFocusedColumnId = useCallback((): string | null => {
+    const active = document.activeElement as HTMLElement | null;
+    const header = active?.closest<HTMLElement>('[role="columnheader"][data-col-id]');
+    if (header && rootRef.current?.contains(header)) return header.dataset.colId ?? null;
+    return table.getFocusedCell()?.column.id ?? null;
+  }, [table]);
+
+  /* ------------------------------ clipboard ------------------------------ */
+
+  const copySelection = useCallback(async (): Promise<string> => {
+    const bounds = mergeBounds(table.getCellSelectionBounds());
+    const indexes = table.getCellSelectionColumnIndexes();
+    const byIndex: string[] = [];
+    for (const [id, i] of Object.entries(indexes)) byIndex[i] = id;
+    const modelRows = table.getRowModel().rows;
+    let text = '';
+    if (bounds && table.getSelectedCellCount() > 1) {
+      const cols: number[] = [];
+      for (let c = bounds.minColumnIndex; c <= bounds.maxColumnIndex; c++) {
+        const id = byIndex[c];
+        if (id && !isSystemColumn(id)) cols.push(c);
+      }
+      const matrix = rangeToMatrix(
+        { ...bounds, minColumnIndex: 0, maxColumnIndex: cols.length - 1 },
+        (r, ci) => {
+          const row = modelRows[r];
+          const id = byIndex[cols[ci] as number] as string;
+          return row ? getCopyValue(row.getValue(id), row.original, grid.getColumnInfo(id)?.meta) : '';
+        },
+        copyHeaders ? (ci) => grid.getLabel(byIndex[cols[ci] as number] as string) : undefined,
+      );
+      text = toTsv(matrix);
+    } else {
+      const selected = modelRows.filter((r) => grid.selection.isSelected(r.id));
+      const source = selected;
+      if (source.length) {
+        const cols = navColumns.filter((c) => c.columnDef.meta?.exportable !== false);
+        const matrix: unknown[][] = source.map((row) =>
+          cols.map((c) => getCopyValue(row.getValue(c.id), row.original, c.columnDef.meta)),
+        );
+        if (copyHeaders) matrix.unshift(cols.map((c) => grid.getLabel(c.id)));
+        text = toTsv(matrix);
+      } else {
+        const f = table.getFocusedCell();
+        if (f) text = toTsv([[getCopyValue(f.getValue(), f.row.original, f.column.columnDef.meta)]]);
+      }
+    }
+    if (text) await writeClipboard(text);
+    return text;
+  }, [table, grid, navColumns, copyHeaders]);
+
+  /* -------------------------------- export ------------------------------- */
+
+  const [exportProgress, setExportProgress] = useState<{ loaded: number; total?: number } | null>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportAbort = useRef<AbortController | null>(null);
+
+  const exportData = useCallback(
+    async (options: ExportOptions) => {
+      const scope = options.scope ?? (data.isServer ? 'loaded' : 'all');
+      const cols = navColumns.filter((c) => c.columnDef.meta?.exportable !== false);
+      const leaves = cols.map((c) => {
+        const node = grid.columnIndex.get(c.id);
+        const path: { id: string; label: string }[] = [];
+        let cur = node;
+        while (cur) {
+          path.unshift({ id: cur.id, label: grid.getLabel(cur.id) });
+          cur = cur.parentId ? grid.columnIndex.get(cur.parentId) : undefined;
+        }
+        return { id: c.id, path };
+      });
+      const valueOf = (original: TData, index: number, col: GridColumn<TData>) =>
+        getExportValue(col.accessorFn ? col.accessorFn(original, index) : undefined, original, col.columnDef.meta);
+
+      let originals: TData[];
+      if (scope === 'all' && data.isServer && props.fetchAllForExport) {
+        const controller = new AbortController();
+        exportAbort.current = controller;
+        setExportProgress({ loaded: 0 });
+        try {
+          originals = await props.fetchAllForExport({
+            sorting: config.sorting,
+            columnFilters: config.columnFilters,
+            globalFilter: config.globalFilter ?? '',
+            signal: controller.signal,
+            onProgress: (loaded, total) => setExportProgress(total === undefined ? { loaded } : { loaded, total }),
+          });
+        } finally {
+          setExportProgress(null);
+          exportAbort.current = null;
+        }
+        if (controller.signal.aborted) return;
+        if (grid.selection.state.mode === 'all' && options.scope === 'selected') {
+          const excluded = new Set(grid.selection.state.excludedIds);
+          originals = originals.filter((o, i) => !excluded.has(props.getRowId(o, i)));
+        }
+      } else if (scope === 'selected') {
+        originals = rows.filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
+      } else {
+        originals = rows.filter((r) => !r.getIsGrouped()).map((r) => r.original);
+      }
+
+      const exportTable: ExportTable = {
+        headerRows: buildExportHeaderRows(leaves),
+        columns: cols.map((c) => ({ id: c.id, label: grid.getLabel(c.id), width: c.getSize() })),
+        rows: originals.map((o, i) => cols.map((c) => valueOf(o, i, c))),
+      };
+      const fileName = options.fileName ?? 'export';
+      const includeHeaders = options.includeHeaders ?? true;
+      if (options.format === 'xlsx') {
+        const { exportExcel } = await import('./features/export/exportExcel');
+        await exportExcel(exportTable, fileName, includeHeaders);
+      } else {
+        exportCsv(exportTable, fileName, includeHeaders);
+      }
+      props.onExport?.({ ...options, scope });
+    },
+    [navColumns, grid, data.isServer, props, config, rows],
+  );
+
+  /* ------------------------------- autosize ------------------------------ */
+
+  const autosize = useCallback(
+    (columnIds?: string[]) => {
+      const root = scrollRef.current;
+      if (!root) return;
+      const ids = columnIds ?? navColumns.map((c) => c.id);
+      const sizes: Record<string, number> = {};
+      for (const id of ids) {
+        const col = table.getColumn(id);
+        if (!col || isSystemColumn(id) || col.columnDef.meta?.resizable === false) continue;
+        const selector = `[data-col-id="${CSS.escape(id)}"]`;
+        let max = 0;
+        root.querySelectorAll<HTMLElement>(`.dg-cell${selector} > .dg-cell-content`).forEach((el) => {
+          max = Math.max(max, el.scrollWidth);
+        });
+        const header = root.querySelector<HTMLElement>(`[role="columnheader"]${selector}`);
+        if (header) {
+          const label = header.firstElementChild?.nextElementSibling ?? header.firstElementChild;
+          max = Math.max(max, (label as HTMLElement | null)?.scrollWidth ?? 0, 0) + 48;
+        }
+        const padding = theme.density[density].cellPaddingX * 2 + 4;
+        const min = col.columnDef.minSize ?? 48;
+        const maxSize = col.columnDef.maxSize ?? 1000;
+        sizes[id] = Math.round(Math.min(maxSize, Math.max(min, max + padding)));
+      }
+      if (Object.keys(sizes).length) grid.actions.setColumnSizes(sizes);
+    },
+    [navColumns, table, grid.actions, theme, density],
+  );
+
+  /* -------------------------------- hotkeys ------------------------------ */
+
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [filterOpenFor, setFilterOpenFor] = useState<string | null>(null);
+  const format = useFormatForDisplay();
+  const bindings = useMemo(() => resolveHotkeys(props.hotkeys), [props.hotkeys]);
+  const formatHotkey = useCallback(
+    (action: string) => {
+      const k = bindings[action as keyof typeof bindings];
+      return k && props.hotkeys?.enabled !== false ? format(k as Parameters<typeof format>[0]) : undefined;
+    },
+    [bindings, format, props.hotkeys?.enabled],
+  );
+
+  const alignFocused = (align: 'left' | 'center' | 'right') => {
+    const id = getFocusedColumnId();
+    if (!id) return;
+    const isHeader = !!(document.activeElement as HTMLElement | null)?.closest('[role="columnheader"]');
+    const isGroup = (grid.columnIndex.get(id)?.children.length ?? 0) > 0;
+    grid.actions.setAlign(id, isHeader && isGroup ? 'header' : 'cell', align);
+  };
+
+  useGridHotkeys(rootRef, scrollRef, props.hotkeys, {
+    navigate,
+    actions: {
+      copy: () => void copySelection(),
+      selectAll: () => table.selectAllCells(),
+      toggleRowSelection: () => {
+        const f = table.getFocusedCell();
+        if (f) grid.selection.toggle(f.row.id, rows.findIndex((r) => r.id === f.row.id));
+      },
+      focusSearch: () => searchRef.current?.focus(),
+      openFilter: () => {
+        const id = getFocusedColumnId();
+        if (id) setFilterOpenFor(id);
+      },
+      alignLeft: () => alignFocused('left'),
+      alignCenter: () => alignFocused('center'),
+      alignRight: () => alignFocused('right'),
+      cyclePin: () => {
+        const id = getFocusedColumnId();
+        if (id) grid.actions.cyclePin(id);
+      },
+      toggleSidebar: () => {
+        if (sidebarEnabled) grid.actions.toggleSidebar();
+      },
+      undo: grid.configApi.undo,
+      redo: grid.configApi.redo,
+      export: () => setExportMenuOpen(true),
+      help: () => setShortcutsOpen(true),
+      toggleExpand: () => {
+        const f = table.getFocusedCell();
+        if (!f) return;
+        if (f.row.getIsGrouped()) f.row.toggleExpanded();
+        else if (props.renderDetail) toggleDetail(table, f.row, props.expandMode ?? 'multiple');
+      },
+    },
+  });
+
+  /** Header drop: onto the group panel groups by the column, otherwise reorders. */
+  const onHeaderDrop = useCallback(
+    (activeId: string, overId: string) => {
+      if (overId === GROUP_PANEL_ID) {
+        const grouping = grid.config.grouping ?? [];
+        const isLeaf = (grid.columnIndex.get(activeId)?.children.length ?? 0) === 0;
+        if (!isLeaf || grouping.includes(activeId)) return false;
+        grid.actions.setGrouping([...grouping, activeId]);
+        return true;
+      }
+      return grid.actions.moveColumn(activeId, overId);
+    },
+    [grid],
+  );
+
+  /* ------------------------------ ref API -------------------------------- */
+
+  useImperativeHandle(
+    ref,
+    (): DataGridRef<TData> => ({
+      getConfig: () => grid.config,
+      setConfig: (c) => grid.configApi.setConfig(c, 'api'),
+      resetConfig: () => grid.configApi.reset(),
+      exportConfig: () => JSON.stringify(grid.config, null, 2),
+      importConfig: (json) => {
+        const parsed = parseConfig(json);
+        if (parsed && typeof parsed === 'object') grid.configApi.setConfig(parsed as Record<string, never>, 'import');
+      },
+      undo: grid.configApi.undo,
+      redo: grid.configApi.redo,
+      getSelectedRows: grid.selection.selectedRows,
+      getSelectionState: () => grid.selection.state,
+      clearSelection: grid.selection.clear,
+      selectAll: (acrossPages) =>
+        acrossPages ? grid.selection.selectAllAcrossPages() : grid.selection.setRows(rows.map((r) => r.id), true),
+      exportData,
+      copySelection,
+      autosizeColumns: autosize,
+      scrollToRow: (index) => rowVirtualizer.scrollToIndex(index, { align: 'start' }),
+      refresh: data.refresh,
+      focus: () => scrollRef.current?.focus(),
+    }),
+    [grid, rows, exportData, copySelection, autosize, rowVirtualizer, data.refresh],
+  );
+
+  /* ------------------------- apply default view -------------------------- */
+
+  const defaultApplied = useRef(false);
+  useEffect(() => {
+    if (defaultApplied.current || !grid.configApi.hydrated) return;
+    const { defaultViewId, activeViewId } = grid.views.state;
+    if (defaultViewId && !activeViewId) {
+      defaultApplied.current = true;
+      grid.views.apply(defaultViewId);
+    }
+  }, [grid.configApi.hydrated, grid.views]);
+
+  /* -------------------------------- render ------------------------------- */
+
+  const ctx: GridUiContextValue<TData> = {
+    grid,
+    rootRef,
+    scrollRef,
+    searchRef,
+    portal,
+    layout,
+    rowVirtualizer,
+    columnVirtualizer,
+    dynamicRowHeight: !!props.dynamicRowHeight || !!props.renderDetail,
+    headerRowCount,
+    classNames,
+    rowHeight,
+    headerHeight,
+    isRtl,
+    floatingFilters,
+    filterOpenFor,
+    setFilterOpenFor,
+    autosize,
+    exportData,
+    exportProgress,
+    cancelExport: () => exportAbort.current?.abort(),
+    exportMenuOpen,
+    setExportMenuOpen,
+    openShortcuts: () => setShortcutsOpen(true),
+    formatHotkey,
+    ...(props.getFilterOptions ? { getFilterOptions: props.getFilterOptions } : {}),
+    ...(props.getContextMenuItems ? { getContextMenuItems: props.getContextMenuItems } : {}),
+    ...(props.onRenderError ? { onRenderError: props.onRenderError } : {}),
+  };
+
+  const showSidebar = sidebarEnabled && !!config.sidebarOpen;
+  const sidebarLeft = sidebar?.position === 'left';
+  const isInitialLoading = data.status === 'loading' && rows.length === 0;
+  const isEmpty = !isInitialLoading && rows.length === 0 && data.status !== 'error';
+  const sel = grid.selection.state;
+  const loadedSelected = rows.length > 0 && rows.every((r) => grid.selection.isSelected(r.id));
+  const moreThanLoaded = data.hasNextPage || (data.totalCount !== undefined && data.totalCount > rows.length);
+
+  const defaultToolbar = showToolbar ? (
+    <Toolbar sidebarEnabled={sidebarEnabled} viewsEnabled={!!props.storage || !!props.views?.length || (sidebar?.tabs?.includes('views') ?? false)} />
+  ) : null;
+
+  return (
+    <LocaleProvider locale={props.locale}>
+      <GridUiContext.Provider value={ctx as unknown as GridUiContextValue}>
+        <div
+          ref={rootRef}
+          dir={props.dir}
+          data-dg-mode={colorMode}
+          data-dg-theme={theme.name}
+          data-dg-density={density}
+          className={`dg-root relative flex flex-col overflow-hidden border border-dg-border ${classNames.root ?? ''}`}
+          style={{ ...(cssVars as CSSProperties), height }}
+        >
+          {props.toolbar ? props.toolbar(defaultToolbar) : defaultToolbar}
+          <ColumnDndContext axis={props.showGroupPanel ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
+          {grid.options.showGroupPanel ? <GroupPanel /> : null}
+          <FilterChips />
+          {sel.mode === 'some' && checkboxSelection && selectionMode === 'multiple' && loadedSelected && moreThanLoaded ? (
+            <div role="status" className="flex items-center justify-center gap-2 border-b border-dg-border bg-dg-selected px-2 py-1 text-xs">
+              <span>{locale.rowsSelected(sel.selectedIds.length)}</span>
+              <button type="button" className="font-semibold text-dg-accent underline" onClick={grid.selection.selectAllAcrossPages}>
+                {locale.selectAllAcrossPages(data.totalCount)}
+              </button>
+            </div>
+          ) : null}
+          {sel.mode === 'all' ? (
+            <div role="status" className="flex items-center justify-center gap-2 border-b border-dg-border bg-dg-selected px-2 py-1 text-xs">
+              <span>{locale.allRowsSelected(grid.selection.count)}</span>
+              <button type="button" className="font-semibold text-dg-accent underline" onClick={grid.selection.clear}>
+                {locale.clearSelection}
+              </button>
+            </div>
+          ) : null}
+          <div className="flex min-h-0 flex-1">
+            {showSidebar && sidebarLeft ? <ColumnsSidebar options={sidebar ?? {}} /> : null}
+            <div
+              ref={scrollRef}
+              role="grid"
+              tabIndex={focusedKey ? -1 : 0}
+              aria-label={props['aria-label'] ?? locale.grid}
+              aria-rowcount={headerRowCount + (data.totalCount ?? rows.length)}
+              aria-colcount={layout.displayColumns.length}
+              aria-multiselectable={selectionMode === 'multiple' || undefined}
+              aria-busy={data.isFetching || undefined}
+              onFocus={(e) => {
+                if (e.target === e.currentTarget && !table.getFocusedCell()) {
+                  const r = rows[0];
+                  const c = navColumns[0];
+                  if (r && c) {
+                    keyboardNav.current = true;
+                    table.setFocusedCell(r.id, c.id);
+                  }
+                }
+              }}
+              className="relative min-w-0 flex-1 overflow-auto outline-none"
+              style={{ overflowAnchor: 'none' }}
+            >
+              <Header />
+              {isInitialLoading ? (
+                props.loadingState ? <Loading>{props.loadingState}</Loading> : (
+                  <div aria-busy="true" className="relative" style={{ height: rowHeight * 8 }}>
+                    {Array.from({ length: 8 }, (_, i) => (
+                      <SkeletonPlaceholder key={i} top={i * rowHeight} height={rowHeight} width={layout.totalWidth} columns={layout.displayColumns.slice(0, 12)} />
+                    ))}
+                  </div>
+                )
+              ) : data.status === 'error' && rows.length === 0 ? (
+                <ErrorState error={data.error} retry={data.retry} {...(props.errorState ? { render: props.errorState } : {})} />
+              ) : isEmpty ? (
+                <Empty>{props.emptyState}</Empty>
+              ) : (
+                <VirtualBody threshold={threshold} />
+              )}
+              {data.status === 'error' && rows.length > 0 ? (
+                <ErrorState error={data.error} retry={data.retry} {...(props.errorState ? { render: props.errorState } : {})} />
+              ) : null}
+              {props.showFooterTotals ? <FooterTotals /> : null}
+            </div>
+            {showSidebar && !sidebarLeft ? <ColumnsSidebar options={sidebar ?? {}} /> : null}
+          </div>
+          </ColumnDndContext>
+          <div className="flex items-center justify-between border-t border-dg-border px-2 py-1 text-xs text-dg-muted" aria-live="polite">
+            <span>{locale.rowsCount(rows.length, data.totalCount)}</span>
+            <span>
+              {data.status === 'loadingMore' ? locale.loadingMore : null}
+              {grid.selection.count ? ` ${locale.rowsSelected(grid.selection.count)}` : null}
+            </span>
+          </div>
+          <div ref={setPortal} />
+          <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        </div>
+      </GridUiContext.Provider>
+    </LocaleProvider>
+  );
+}
+
+function SkeletonPlaceholder<TData extends RowData>({
+  top,
+  height,
+  width,
+  columns,
+}: {
+  top: number;
+  height: number;
+  width: number;
+  columns: GridColumn<TData>[];
+}) {
+  return (
+    <div className="absolute start-0 flex items-center border-b border-dg-border" style={{ top, height, width }}>
+      {columns.map((c) => (
+        <div key={c.id} className="dg-cell shrink-0" style={{ width: c.getSize() }}>
+          <div className="dg-skeleton h-3 w-3/4 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The data grid component.
+ *
+ * @example
+ * <DataGrid columns={columns} data={rows} getRowId={(r) => r.id} />
+ */
+export const DataGrid = forwardRef(DataGridInner) as <TData extends RowData>(
+  props: DataGridProps<TData> & { ref?: Ref<DataGridRef<TData>> },
+) => ReactElement;
+
+export { getLeafIds };

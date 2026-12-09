@@ -1,0 +1,649 @@
+'use client';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useDebouncedCallback, useThrottledCallback } from '@tanstack/react-pacer';
+import {
+  functionalUpdate,
+  useTable,
+  type CellSelectionState,
+  type ColumnFiltersState,
+  type ColumnPinningState,
+  type ColumnSizingState,
+  type ColumnVisibilityState,
+  type ExpandedState,
+  type GroupingState,
+  type ReactTable,
+  type RowData,
+  type SortingState,
+  type Updater,
+  type columnResizingState,
+} from '@tanstack/react-table';
+import type {
+  Align,
+  AlignmentConfig,
+  ConfigChangeMeta,
+  DataGridProps,
+  Density,
+  GridColumnDef,
+  GridConfig,
+  GridRow,
+  PinSide,
+} from '../types';
+import { gridFeatures, type GridFeatures } from './features';
+import {
+  buildTreeFromDefs,
+  getDefaultAlignment,
+  indexColumnDefs,
+  isSystemColumn,
+  asShape,
+  prepareColumnDefs,
+  type ColumnInfo,
+} from './columns';
+import {
+  getLeafIds,
+  getPinSide,
+  getRootId,
+  indexTree,
+  moveColumn as moveColumnInTree,
+  orderTree,
+  pinColumn as pinColumnInTree,
+  type ColumnNode,
+} from './columnTree';
+import { CONFIG_VERSION, type ConfigDefaults } from '../features/persistence/config';
+import { useGridConfig, type GridConfigApi } from '../features/persistence/useGridConfig';
+import { useViews, type ViewsApi } from '../features/persistence/views';
+import { useInfiniteRows, type DataQuery, type InfiniteStatus } from '../features/infinite/useInfiniteRows';
+import { useRowSelection, countSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
+import { mergeLocale } from '../features/i18n/LocaleProvider';
+import type { GridLocale } from '../features/i18n/locales/en';
+import { isFilterEmpty } from '../features/filter/filterFns';
+
+export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, 'theme' | 'colorMode' | 'classNames'> & {
+  /** Display-only columns prepended and pinned to the start (e.g. the checkbox column). */
+  systemColumns?: GridColumnDef<TData>[];
+};
+
+export interface DataState {
+  status: InfiniteStatus;
+  error: unknown;
+  hasNextPage: boolean;
+  isFetching: boolean;
+  totalCount: number | undefined;
+  isServer: boolean;
+  fetchNextPage: () => void;
+  retry: () => void;
+  refresh: () => void;
+}
+
+export interface GridActions {
+  moveColumn: (activeId: string, overId: string) => boolean;
+  canMoveColumn: (id: string) => boolean;
+  pinColumn: (id: string, side: PinSide | false) => void;
+  cyclePin: (id: string) => void;
+  getPinSide: (id: string) => PinSide | false;
+  setAlign: (id: string, target: 'cell' | 'header', align: Align) => void;
+  getAlign: (id: string) => Required<AlignmentConfig>;
+  setVisibility: (ids: string[], visible: boolean) => void;
+  setColumnFilter: (id: string, value: unknown) => void;
+  clearFilters: () => void;
+  setGlobalFilter: (value: string) => void;
+  setSorting: (sorting: SortingState) => void;
+  toggleSidebar: (open?: boolean) => void;
+  setDensity: (density: Density) => void;
+  setGrouping: (grouping: string[]) => void;
+  setColumnSizes: (sizes: Record<string, number>) => void;
+  resetColumn: (id: string) => void;
+  resetColumns: () => void;
+}
+
+export interface DataGridInstance<TData extends RowData> {
+  table: ReactTable<GridFeatures, TData>;
+  rows: GridRow<TData>[];
+  config: GridConfig;
+  configApi: GridConfigApi;
+  /** Column hierarchy in the current display order. */
+  columnTree: ColumnNode[];
+  columnIndex: Map<string, ColumnNode>;
+  getColumnInfo: (id: string) => ColumnInfo | undefined;
+  getLabel: (id: string) => string;
+  data: DataState;
+  selection: RowSelectionApi & { count: number | undefined; selectedRows: () => TData[] };
+  actions: GridActions;
+  views: ViewsApi;
+  locale: GridLocale;
+  options: UseDataGridOptions<TData>;
+}
+
+const EMPTY: never[] = [];
+const noop = () => undefined;
+
+/**
+ * The grid's logic without any markup: column model and rules, config with
+ * undo/redo and persistence, data loading, sorting, filtering, selection and
+ * saved views. `DataGrid` renders this; the headless entry exports it as is.
+ */
+export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<TData>): DataGridInstance<TData> {
+  const {
+    columns,
+    data: clientData,
+    fetchPage,
+    dataSource,
+    pageSize = 100,
+    getRowId,
+    selectionMode = 'none',
+    isRowSelectable,
+    systemColumns,
+    storage,
+    storageKey = 'datagrid',
+    configVersion = CONFIG_VERSION,
+  } = options;
+  const isServer = !!fetchPage || !!dataSource;
+  const manualSorting = options.manualSorting ?? isServer;
+  const manualFiltering = options.manualFiltering ?? isServer;
+  const locale = useMemo(() => mergeLocale(options.locale), [options.locale]);
+
+  /* ----------------------------- column model ----------------------------- */
+
+  const shapes = useMemo(() => columns.map(asShape), [columns]);
+  const tree = useMemo(() => buildTreeFromDefs(shapes), [shapes]);
+  const columnInfo = useMemo(() => indexColumnDefs(shapes), [shapes]);
+  const systemIds = useMemo(
+    () => (systemColumns ?? []).map((c) => asShape(c).id ?? ''),
+    [systemColumns],
+  );
+
+  const defaults: ConfigDefaults = useMemo(() => {
+    const visibility: Record<string, boolean> = {};
+    return {
+      tree,
+      alignment: {},
+      columnVisibility: visibility,
+      density: options.initialConfig?.density ?? 'standard',
+      sidebarOpen: options.initialConfig?.sidebarOpen ?? false,
+      version: configVersion,
+    };
+  }, [tree, configVersion, options.initialConfig?.density, options.initialConfig?.sidebarOpen]);
+
+  const configApi = useGridConfig({
+    defaults,
+    ...(options.initialConfig ? { initialConfig: options.initialConfig } : {}),
+    ...(options.config ? { config: options.config } : {}),
+    ...(options.onConfigChange ? { onConfigChange: options.onConfigChange } : {}),
+    ...(storage ? { storage } : {}),
+    storageKey,
+    ...(options.migrate ? { migrate: options.migrate } : {}),
+  });
+  const { config, update } = configApi;
+  const configRef = useRef(config);
+  configRef.current = config;
+
+  const orderedTree = useMemo(() => orderTree(tree, config.columnOrder), [tree, config.columnOrder]);
+  const columnIndex = useMemo(() => indexTree(orderedTree), [orderedTree]);
+
+  /* ------------------------------- data ---------------------------------- */
+
+  const query: DataQuery = useMemo(
+    () => ({
+      sorting: config.sorting,
+      columnFilters: config.columnFilters,
+      globalFilter: config.globalFilter ?? '',
+      grouping: config.grouping ?? [],
+    }),
+    [config.sorting, config.columnFilters, config.globalFilter, config.grouping],
+  );
+  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query });
+
+  const rowsData: TData[] = useMemo(() => {
+    if (dataSource) return dataSource.rows;
+    if (fetchPage) return infinite.rows;
+    return (clientData ?? EMPTY) as TData[];
+  }, [dataSource, fetchPage, infinite.rows, clientData]);
+
+  const data: DataState = useMemo(() => {
+    if (dataSource) {
+      return {
+        status: dataSource.error ? 'error' : dataSource.isLoading ? 'loading' : dataSource.isFetching ? 'loadingMore' : 'success',
+        error: dataSource.error,
+        hasNextPage: dataSource.hasNextPage,
+        isFetching: dataSource.isFetching,
+        totalCount: dataSource.totalCount,
+        isServer: true,
+        fetchNextPage: dataSource.fetchNextPage,
+        retry: dataSource.retry,
+        refresh: dataSource.retry,
+      };
+    }
+    if (fetchPage) {
+      return {
+        status: infinite.status,
+        error: infinite.error,
+        hasNextPage: infinite.hasNextPage,
+        isFetching: infinite.isFetching,
+        totalCount: infinite.totalCount,
+        isServer: true,
+        fetchNextPage: infinite.fetchNextPage,
+        retry: infinite.retry,
+        refresh: infinite.refresh,
+      };
+    }
+    return {
+      status: 'success',
+      error: null,
+      hasNextPage: false,
+      isFetching: false,
+      totalCount: clientData?.length,
+      isServer: false,
+      fetchNextPage: noop,
+      retry: noop,
+      refresh: noop,
+    };
+  }, [dataSource, fetchPage, infinite, clientData]);
+
+  /* --------------------------- transient state --------------------------- */
+
+  const [columnResizing, setColumnResizing] = useState<columnResizingState>({
+    columnSizingStart: [],
+    deltaOffset: null,
+    deltaPercentage: null,
+    isResizingColumn: false,
+    startOffset: null,
+    startSize: null,
+  });
+  const [cellSelection, setCellSelection] = useState<CellSelectionState>([]);
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+
+  /* ------------------------------ handlers ------------------------------- */
+
+  const stripSystem = useCallback((ids: string[]) => ids.filter((id) => !isSystemColumn(id)), []);
+
+  const onSortChange = options.onSortChange;
+  const onFilterChange = options.onFilterChange;
+  const onColumnVisibilityChange = options.onColumnVisibilityChange;
+  const onColumnPin = options.onColumnPin;
+  const onColumnMove = options.onColumnMove;
+
+  const setSortingConfig = useCallback(
+    (updater: Updater<SortingState>) => {
+      const next = functionalUpdate(updater, configRef.current.sorting);
+      update((c) => ({ ...c, sorting: next }), { type: 'sort', sorting: next });
+      onSortChange?.(next);
+    },
+    [update, onSortChange],
+  );
+
+  const setFiltersConfig = useCallback(
+    (updater: Updater<ColumnFiltersState>) => {
+      const prev = configRef.current.columnFilters;
+      const next = functionalUpdate(updater, prev).filter((f) => !isFilterEmpty(f.value));
+      const changed =
+        next.find((f) => prev.find((p) => p.id === f.id)?.value !== f.value) ??
+        prev.find((p) => !next.some((f) => f.id === p.id));
+      update((c) => ({ ...c, columnFilters: next }), {
+        type: 'filter',
+        columnId: changed?.id ?? null,
+        value: changed ? next.find((f) => f.id === changed.id)?.value : undefined,
+      });
+      onFilterChange?.(next, configRef.current.globalFilter ?? '');
+    },
+    [update, onFilterChange],
+  );
+
+  const setGlobalFilterConfig = useCallback(
+    (updater: Updater<unknown>) => {
+      const raw = functionalUpdate(updater, configRef.current.globalFilter ?? '');
+      const next = typeof raw === 'string' ? raw : '';
+      if (next === (configRef.current.globalFilter ?? '')) return;
+      update((c) => ({ ...c, globalFilter: next }), { type: 'globalFilter', value: next }, { coalesceKey: 'search' });
+      onFilterChange?.(configRef.current.columnFilters, next);
+    },
+    [update, onFilterChange],
+  );
+
+  const emitResize = useDebouncedCallback(
+    (sizing: Record<string, number>) => options.onColumnResize?.(sizing),
+    { wait: 200 },
+  );
+  const commitSizing = useCallback(
+    (next: ColumnSizingState) => {
+      const ids = Object.keys(next).filter((id) => next[id] !== configRef.current.columnSizing[id]);
+      update((c) => ({ ...c, columnSizing: next }), { type: 'resize', columnIds: ids }, { coalesceKey: 'resize' });
+      emitResize(next);
+    },
+    [update, emitResize],
+  );
+  // Resizing fires on every pointer move: throttle commits to one per frame.
+  const throttledSizing = useThrottledCallback(commitSizing, { wait: 16, leading: true, trailing: true });
+  const setSizingConfig = useCallback(
+    (updater: Updater<ColumnSizingState>) => throttledSizing(functionalUpdate(updater, configRef.current.columnSizing)),
+    [throttledSizing],
+  );
+
+  const setVisibilityConfig = useCallback(
+    (updater: Updater<ColumnVisibilityState>) => {
+      const prev = configRef.current.columnVisibility;
+      const next = functionalUpdate(updater, prev);
+      const changed = Object.keys(next).filter((id) => (next[id] ?? true) !== (prev[id] ?? true));
+      if (changed.length === 0) return;
+      const visible = next[changed[0] as string] ?? true;
+      update((c) => ({ ...c, columnVisibility: next }), { type: 'visibility', columnIds: changed, visible });
+      onColumnVisibilityChange?.(next);
+    },
+    [update, onColumnVisibilityChange],
+  );
+
+  const setOrderConfig = useCallback(
+    (updater: Updater<string[]>) => {
+      const next = stripSystem(functionalUpdate(updater, configRef.current.columnOrder));
+      update((c) => ({ ...c, columnOrder: next }), { type: 'order', columnId: '', from: -1, to: -1 });
+    },
+    [update, stripSystem],
+  );
+
+  const setPinningConfig = useCallback(
+    (updater: Updater<ColumnPinningState>) => {
+      const prev = configRef.current.columnPinning;
+      const next = functionalUpdate(updater, { start: [...systemIds, ...prev.left], end: prev.right });
+      const pinning = { left: stripSystem(next.start), right: stripSystem(next.end) };
+      update((c) => ({ ...c, columnPinning: pinning }), { type: 'pin', columnIds: [], from: false, to: false });
+    },
+    [update, stripSystem, systemIds],
+  );
+
+  const setGroupingConfig = useCallback(
+    (updater: Updater<GroupingState>) => {
+      const next = functionalUpdate(updater, configRef.current.grouping ?? []);
+      update((c) => ({ ...c, grouping: next }), { type: 'grouping', grouping: next });
+    },
+    [update],
+  );
+
+  /* ------------------------------- table --------------------------------- */
+
+  const preparedColumns = useMemo(
+    () => [...(systemColumns ?? []), ...prepareColumnDefs(columns)],
+    [columns, systemColumns],
+  );
+
+  const tableColumnOrder = useMemo(() => [...systemIds, ...config.columnOrder], [systemIds, config.columnOrder]);
+  const tablePinning = useMemo<ColumnPinningState>(
+    () => ({ start: [...systemIds, ...config.columnPinning.left], end: config.columnPinning.right }),
+    [systemIds, config.columnPinning],
+  );
+
+  const table = useTable<GridFeatures, TData>({
+    features: gridFeatures,
+    columns: preparedColumns,
+    data: rowsData,
+    getRowId: (row: TData, index: number) => getRowId(row, index),
+    state: {
+      columnOrder: tableColumnOrder,
+      columnSizing: config.columnSizing,
+      columnVisibility: config.columnVisibility,
+      columnPinning: tablePinning,
+      sorting: config.sorting,
+      columnFilters: config.columnFilters,
+      globalFilter: config.globalFilter ?? '',
+      grouping: config.grouping ?? [],
+      columnResizing,
+      cellSelection,
+      expanded,
+    },
+    onSortingChange: setSortingConfig,
+    onColumnFiltersChange: setFiltersConfig,
+    onGlobalFilterChange: setGlobalFilterConfig,
+    onColumnSizingChange: setSizingConfig,
+    onColumnVisibilityChange: setVisibilityConfig,
+    onColumnOrderChange: setOrderConfig,
+    onColumnPinningChange: setPinningConfig,
+    onGroupingChange: setGroupingConfig,
+    onColumnResizingChange: setColumnResizing,
+    onCellSelectionChange: setCellSelection,
+    onExpandedChange: setExpanded,
+    manualSorting,
+    manualFiltering,
+    ...(options.renderDetail ? { getRowCanExpand: () => true } : {}),
+    manualGrouping: isServer,
+    globalFilterFn: 'gridGlobal',
+    columnResizeMode: 'onChange',
+    columnResizeDirection: options.dir === 'rtl' ? 'rtl' : 'ltr',
+    enableCellSelection: options.enableCellSelection ?? true,
+    enableCellRangeSelection: true,
+    enableCellSelectionDrag: true,
+    enableMultiSort: true,
+    isMultiSortEvent: (e: unknown) => typeof e === 'object' && e !== null && 'shiftKey' in e && e.shiftKey === true,
+    autoResetCellSelection: false,
+    defaultColumn: {
+      size: 150,
+      minSize: 48,
+      maxSize: 1000,
+      ...options.defaultColumn,
+    },
+  });
+
+  const rows = table.getRowModel().rows;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+
+  /* ------------------------------ selection ------------------------------ */
+
+  const selectableFn = useCallback(
+    (id: string) => {
+      if (!isRowSelectable) return true;
+      const row = rowsRef.current.find((r) => r.id === id);
+      return row ? isRowSelectable(row.original) : true;
+    },
+    [isRowSelectable],
+  );
+  const onSelectionChange = options.onSelectionChange;
+  const selectionBase = useRowSelection({
+    mode: selectionMode,
+    getRowIdAt: (i) => rowsRef.current[i]?.id,
+    isSelectable: selectableFn,
+    onChange: (state) => {
+      if (!onSelectionChange) return;
+      const set = new Set(state.mode === 'all' ? state.excludedIds : state.selectedIds);
+      const selected = rowsRef.current
+        .filter((r) => (state.mode === 'all' ? !set.has(r.id) : set.has(r.id)))
+        .map((r) => r.original);
+      onSelectionChange(state, selected);
+    },
+  });
+  const selection = useMemo(
+    () => ({
+      ...selectionBase,
+      count: countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : rows.length)),
+      selectedRows: () => rowsRef.current.filter((r) => selectionBase.isSelected(r.id)).map((r) => r.original),
+    }),
+    [selectionBase, data.totalCount, data.isServer, rows.length],
+  );
+
+  /* ------------------------------- actions ------------------------------- */
+
+  const getColumnInfo = useCallback((id: string) => columnInfo.get(id), [columnInfo]);
+  const getLabel = useCallback((id: string) => columnInfo.get(id)?.label ?? id, [columnInfo]);
+
+  const actions: GridActions = useMemo(() => {
+    const meta = (id: string) => columnInfo.get(id)?.meta ?? {};
+    const canMove = (id: string) => meta(id).movable !== false && !meta(id).lockPosition;
+    const sortByOrder = (ids: string[], order: string[]) => {
+      const pos = new Map(order.map((c, i) => [c, i]));
+      return [...ids].sort((a, b) => (pos.get(a) ?? 0) - (pos.get(b) ?? 0));
+    };
+    const pinSideOf = (id: string): PinSide | false => {
+      const node = columnIndex.get(getRootId(columnIndex, id));
+      return node ? getPinSide(configRef.current.columnPinning, getLeafIds(node)) : false;
+    };
+    const pin = (id: string, side: PinSide | false) => {
+      if (meta(getRootId(columnIndex, id)).pinnable === false) return;
+      const c = configRef.current;
+      const from = pinSideOf(id);
+      if (from === side) return;
+      const next = pinColumnInTree(tree, c.columnOrder, c.columnPinning, id, side);
+      const root = columnIndex.get(getRootId(columnIndex, id));
+      const ids = root ? getLeafIds(root) : [id];
+      update((cfg) => ({ ...cfg, columnPinning: next }), { type: 'pin', columnIds: ids, from, to: side });
+      onColumnPin?.(ids, side);
+    };
+    const getAlign = (id: string) => ({ ...getDefaultAlignment(columnInfo.get(id)), ...configRef.current.alignment[id] });
+
+    return {
+      canMoveColumn: canMove,
+      moveColumn: (activeId, overId) => {
+        const c = configRef.current;
+        const a = columnIndex.get(activeId);
+        const o = columnIndex.get(overId);
+        if (!a || !o || !canMove(activeId)) return false;
+        let pinning = c.columnPinning;
+        let pinChange: { from: PinSide | false; to: PinSide | false } | null = null;
+        // Top-level columns may cross pin zones; their pin state follows the drop target.
+        if (a.parentId === null && o.parentId === null) {
+          const from = getPinSide(pinning, getLeafIds(a));
+          const to = getPinSide(pinning, getLeafIds(o));
+          if (from !== to) {
+            if (meta(activeId).pinnable === false) return false;
+            pinning = pinColumnInTree(tree, c.columnOrder, pinning, activeId, to);
+            pinChange = { from, to };
+          }
+        }
+        const order = moveColumnInTree(tree, c.columnOrder, activeId, overId, {
+          canMove,
+          isLocked: (id) => !!meta(id).lockPosition,
+        });
+        if (!order) return false;
+        pinning = { left: sortByOrder(pinning.left, order), right: sortByOrder(pinning.right, order) };
+        const from = c.columnOrder.indexOf(getLeafIds(a)[0] ?? activeId);
+        const to = order.indexOf(getLeafIds(a)[0] ?? activeId);
+        update((cfg) => ({ ...cfg, columnOrder: order, columnPinning: pinning }), {
+          type: 'order',
+          columnId: activeId,
+          from,
+          to,
+        });
+        if (pinChange) onColumnPin?.(getLeafIds(a), pinChange.to);
+        onColumnMove?.(activeId, order);
+        return true;
+      },
+      pinColumn: pin,
+      cyclePin: (id) => {
+        const side = pinSideOf(id);
+        pin(id, side === false ? 'left' : side === 'left' ? 'right' : false);
+      },
+      getPinSide: pinSideOf,
+      getAlign,
+      setAlign: (id, target, align) => {
+        const prev = getAlign(id);
+        const key = target === 'cell' ? 'align' : 'headerAlign';
+        if (prev[key] === align) return;
+        update(
+          (c) => ({ ...c, alignment: { ...c.alignment, [id]: { ...c.alignment[id], [key]: align } } }),
+          { type: 'align', columnId: id, target, from: prev[key], to: align },
+        );
+      },
+      setVisibility: (ids, visible) => {
+        const leafIds = ids.flatMap((id) => {
+          const node = columnIndex.get(id);
+          return node ? getLeafIds(node) : [id];
+        });
+        const hideable = leafIds.filter((id) => visible || meta(id).hideable !== false);
+        setVisibilityConfig((prev) => {
+          const next = { ...prev };
+          for (const id of hideable) next[id] = visible;
+          return next;
+        });
+      },
+      setColumnFilter: (id, value) =>
+        setFiltersConfig((prev) => {
+          const rest = prev.filter((f) => f.id !== id);
+          return value === undefined || isFilterEmpty(value) ? rest : [...rest, { id, value }];
+        }),
+      clearFilters: () => {
+        update((c) => ({ ...c, columnFilters: [], globalFilter: '' }), { type: 'filter', columnId: null, value: undefined });
+        onFilterChange?.([], '');
+      },
+      setGlobalFilter: (value) => setGlobalFilterConfig(value),
+      setSorting: (sorting) => setSortingConfig(sorting),
+      toggleSidebar: (open) => {
+        const next = open ?? !configRef.current.sidebarOpen;
+        update((c) => ({ ...c, sidebarOpen: next }), { type: 'sidebar', open: next }, { history: false });
+      },
+      setDensity: (density) => update((c) => ({ ...c, density }), { type: 'density', density }),
+      setGrouping: (grouping) => setGroupingConfig(grouping),
+      setColumnSizes: (sizes) =>
+        update((c) => ({ ...c, columnSizing: { ...c.columnSizing, ...sizes } }), {
+          type: 'resize',
+          columnIds: Object.keys(sizes),
+        }),
+      resetColumn: (id) => {
+        const node = columnIndex.get(id);
+        const ids = node ? [...new Set([id, ...getLeafIds(node)])] : [id];
+        update(
+          (c) => {
+            const sizing = { ...c.columnSizing };
+            const visibility = { ...c.columnVisibility };
+            const alignment = { ...c.alignment };
+            for (const x of ids) {
+              delete sizing[x];
+              delete visibility[x];
+              delete alignment[x];
+            }
+            return {
+              ...c,
+              columnSizing: sizing,
+              columnVisibility: visibility,
+              alignment,
+              columnPinning: {
+                left: c.columnPinning.left.filter((x) => !ids.includes(x)),
+                right: c.columnPinning.right.filter((x) => !ids.includes(x)),
+              },
+            };
+          },
+          { type: 'reset', columnId: id },
+        );
+      },
+      resetColumns: () => configApi.reset(),
+    };
+  }, [
+    columnInfo,
+    columnIndex,
+    tree,
+    update,
+    configApi,
+    setVisibilityConfig,
+    setFiltersConfig,
+    setGlobalFilterConfig,
+    setSortingConfig,
+    setGroupingConfig,
+    onColumnPin,
+    onColumnMove,
+    onFilterChange,
+  ]);
+
+  /* -------------------------------- views -------------------------------- */
+
+  const views = useViews({
+    ...(options.views ? { builtIn: options.views } : {}),
+    ...(storage ? { storage } : {}),
+    storageKey,
+    config,
+    applyConfig: (c) => configApi.setConfig(c, 'view'),
+    copySuffix: locale.copySuffix,
+  });
+
+  return {
+    table,
+    rows,
+    config,
+    configApi,
+    columnTree: orderedTree,
+    columnIndex,
+    getColumnInfo,
+    getLabel,
+    data,
+    selection,
+    actions,
+    views,
+    locale,
+    options,
+  };
+}
+
+export type ConfigChange = ConfigChangeMeta;
