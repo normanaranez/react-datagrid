@@ -412,8 +412,75 @@ export interface DataGridProps<TData extends RowData> {
   showGroupPanel?: boolean;
   showFooterTotals?: boolean;
 
+  /**
+   * Show rows as a tree (like AG Grid's tree data). Give one of `getDataPath`,
+   * `getChildren` or `getParentId`. Not combined with `renderDetail` or row grouping.
+   */
+  treeData?: TreeDataOptions<TData>;
+
   'aria-label'?: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Tree data                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** Options shared by every way of describing a tree. */
+export interface TreeDataCommonOptions<TData extends RowData> {
+  /** The automatic tree column (id `dg-tree`). */
+  column?: {
+    /** Header text. Default: the locale's `treeColumn` ("Group"). */
+    header?: string;
+    size?: number;
+    minSize?: number;
+    /** Show the number of children after a parent's label. */
+    showChildCount?: boolean;
+    /** Custom label content; indentation and the expand button are added around it. */
+    renderLabel?: (row: GridRow<TData>, label: string) => ReactNode;
+  };
+  /** How many levels start expanded: 0 = none (default), 1 = top level, -1 = all. */
+  defaultExpanded?: number;
+  /** Decide per row whether it starts expanded. Overrides `defaultExpanded`. */
+  isOpenByDefault?: (row: TData, depth: number) => boolean;
+  /**
+   * By default, when a parent matches a filter all of its children are shown.
+   * Set this to show only the children that match too (ancestors of matches are always kept).
+   */
+  excludeChildrenWhenFiltering?: boolean;
+  /** Selecting a parent selects all its descendants. Default true. */
+  selectDescendants?: boolean;
+}
+
+/**
+ * How the grid finds each row's place in the tree:
+ * - `getDataPath`: flat rows with a path, e.g. `['Documents', 'Work', 'report.pdf']`.
+ *   Missing parents are created automatically ("filler" rows with no data).
+ * - `getChildren`: nested rows, e.g. `(row) => row.children`.
+ * - `getParentId`: flat rows pointing at their parent's row id (`null` for top level).
+ * With `getChildren` and `getParentId`, `getLabel` gives the tree column's text.
+ */
+export type TreeDataOptions<TData extends RowData> = TreeDataCommonOptions<TData> &
+  (
+    | {
+        getDataPath: (row: TData) => readonly string[];
+        /** Tree column text. Default: the last path segment. */
+        getLabel?: (row: TData) => string;
+        getChildren?: never;
+        getParentId?: never;
+      }
+    | {
+        getChildren: (row: TData) => readonly TData[] | null | undefined;
+        getLabel: (row: TData) => string;
+        getDataPath?: never;
+        getParentId?: never;
+      }
+    | {
+        getParentId: (row: TData) => string | null | undefined;
+        getLabel: (row: TData) => string;
+        getDataPath?: never;
+        getChildren?: never;
+      }
+  );
 
 /** Imperative API available through `ref`. */
 export interface DataGridRef<TData extends RowData> {
@@ -434,4 +501,8 @@ export interface DataGridRef<TData extends RowData> {
   scrollToRow: (index: number) => void;
   refresh: () => void;
   focus: () => void;
+  /** Tree data: expand every parent row. */
+  expandAll: () => void;
+  /** Tree data: collapse every parent row. */
+  collapseAll: () => void;
 }

@@ -126,6 +126,8 @@ export interface GridLocale {
   invalidValue: string;
   expandRow: string;
   collapseRow: string;
+  /** Default header of the tree data column. */
+  treeColumn: string;
   expandAll: string;
   collapseAll: string;
   groupPanelPlaceholder: string;
@@ -284,6 +286,7 @@ export const en: GridLocale = {
   invalidValue: 'Invalid value',
   expandRow: 'Expand row',
   collapseRow: 'Collapse row',
+  treeColumn: 'Group',
   expandAll: 'Expand all',
   collapseAll: 'Collapse all',
   groupPanelPlaceholder: 'Drag a column header here to group by it',

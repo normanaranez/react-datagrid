@@ -1,0 +1,75 @@
+# Tree Data
+
+Show rows as a tree that can be expanded and collapsed: a file system, an org chart, a bill of materials. Set `treeData` to tell the grid where each row sits.
+
+<Example name="TreeData" />
+
+## Three ways to describe the tree
+
+| Option | Your data looks like | Example |
+| --- | --- | --- |
+| `getDataPath` | Flat rows, each with a path | `(r) => r.path` → `['Documents', 'Work', 'report.pdf']` |
+| `getChildren` | Nested rows | `(r) => r.children` |
+| `getParentId` | Flat rows pointing at their parent's id | `(r) => r.managerId` (`null` = top level) |
+
+With `getDataPath`, parents that have no row of their own (like the folders above) are created automatically. These **filler rows** have no data, so their cells are empty unless the column aggregates (see below). If a real row for that path turns up later in the data, it takes the filler's place.
+
+With `getChildren` and `getParentId`, also pass `getLabel` to say what the tree column shows. With `getParentId`, rows whose parent can't be found, and rows in a cycle, are shown at the top level.
+
+<Example name="TreeDataOrgChart" />
+
+## The tree column
+
+The grid adds a column with id `dg-tree` (exported as `TREE_COLUMN_ID`). It holds the indentation, the expand button and the label. It is a normal column: you can move, resize, pin, sort and filter it, and its layout is saved with the rest of the config.
+
+```tsx
+treeData={{
+  getDataPath: (r) => r.path,
+  column: {
+    header: 'Name',          // default: the locale's "Group"
+    size: 300,
+    showChildCount: true,    // "Work (4)"
+    renderLabel: (row, label) => <><FileIcon row={row} /> {label}</>,
+  },
+}}
+```
+
+## Expanding
+
+| Option | |
+| --- | --- |
+| `defaultExpanded` | How many levels start open: `0` none (default), `1` top level, `-1` all |
+| `isOpenByDefault` | `(row, depth) => boolean`, decided per row. Overrides `defaultExpanded` |
+
+These apply the first time each parent appears, so rows loaded later follow the same rule and rows the user has collapsed stay collapsed. The header menu on the tree column has **Expand all** and **Collapse all**, and so does the ref: `ref.current.expandAll()` and `ref.current.collapseAll()`.
+
+## Aggregating parents
+
+Give a column `meta.aggregation` (`'sum'`, `'avg'`, `'min'`, `'max'`, `'count'`, or a function) and parent rows show it over all the leaf rows beneath them. In the file example, every folder shows the total size of its files.
+
+## Filtering
+
+Filters and quick search run on the whole tree:
+
+- A row that matches keeps all its ancestors, so you can see where it is.
+- When a parent matches, all its children are shown too. Set `excludeChildrenWhenFiltering: true` to show only the children that match.
+
+## Selection
+
+With `selectDescendants` (default `true`), ticking a parent ticks everything under it. A parent whose descendants are only partly selected shows a mixed checkbox. Filler rows are never returned from `getSelectedRows()`, because they have no data.
+
+## Keyboard
+
+The grid gets `role="treegrid"`, and each row gets `aria-level`. In the tree column:
+
+| Key | |
+| --- | --- |
+| `→` | Expand the row |
+| `←` | Collapse the row, or move to its parent if it is already collapsed |
+| `Alt+Enter` | Toggle the row |
+
+## Things to know
+
+- Sorting sorts siblings within each parent; the tree shape never changes.
+- Tree data and `renderDetail` (master-detail) can't be used together; when `treeData` is set, `renderDetail` is ignored.
+- Exports include every row, with the tree column's labels indented by depth.

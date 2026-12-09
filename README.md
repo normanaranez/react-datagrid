@@ -22,6 +22,9 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
   alignment, a header menu and a columns/filters sidebar.
 - **Selection** — single/multiple row selection with checkboxes, select-all across pages,
   cell range selection and clipboard copy.
+- **Tree data** — hierarchical rows from paths (`getDataPath`), nested `getChildren` or
+  `getParentId`, with automatic parent rows, parent aggregates, tree-aware filtering and selection,
+  and `treegrid` keyboard navigation.
 - **Export** — CSV and Excel (`.xlsx`) export of selected, loaded or all rows.
 - **Persistence & views** — save column layout, sort and filters to `localStorage`,
   `sessionStorage` or your own backend through a storage adapter; saved views; undo/redo;

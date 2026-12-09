@@ -4,6 +4,7 @@ import type { ContextMenuItem, GridColumn } from '../../types';
 import { useGridUi } from '../GridContext';
 import { Menu, type MenuEntry } from '../Menu/Menu';
 import { getLeafIds } from '../../core/columnTree';
+import { TREE_COLUMN_ID } from '../../features/tree/treeData';
 import {
   IconAlignCenter,
   IconAlignLeft,
@@ -80,6 +81,13 @@ export function useHeaderMenuItems<TData extends RowData>(column: GridColumn<TDa
   }
   if (meta.hideable !== false) {
     items.push({ id: 'hide', label: t.hideColumn, icon: <IconClose />, separatorBefore: true, onSelect: () => grid.actions.setVisibility([id], false) });
+  }
+  const tree = grid.tree;
+  if (tree && id === TREE_COLUMN_ID) {
+    items.push(
+      { id: 'expandAll', label: t.expandAll, separatorBefore: true, onSelect: tree.expandAll },
+      { id: 'collapseAll', label: t.collapseAll, onSelect: tree.collapseAll },
+    );
   }
   items.push(
     { id: 'reset', label: t.resetColumn, separatorBefore: meta.hideable === false, onSelect: () => grid.actions.resetColumn(id) },

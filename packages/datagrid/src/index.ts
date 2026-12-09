@@ -36,5 +36,6 @@ export type {
   ColumnFilterValue,
 } from './features/filter/filterFns';
 export { matchFilter } from './features/filter/filterFns';
+export { TREE_COLUMN_ID } from './features/tree/treeData';
 
 export type * from './types';

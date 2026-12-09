@@ -54,3 +54,14 @@ export { formatValue } from './core/format';
 export { en } from './features/i18n/locales/en';
 
 export type * from './types';
+export {
+  TREE_COLUMN_ID,
+  buildTree,
+  filterTree,
+  descendantsOf,
+  leafDescendantsOf,
+  setTreeRowSelected,
+  treeCheckState,
+  defaultExpandedIds,
+} from './features/tree/treeData';
+export type { TreeModel, TreeSource, VisibleTree } from './features/tree/treeData';

@@ -56,6 +56,9 @@ import { useRowSelection, countSelected, type RowSelectionApi } from '../feature
 import { mergeLocale } from '../features/i18n/LocaleProvider';
 import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
+import { useTreeColumns, useTreeModel, type TreeState } from '../features/tree/useTreeData';
+import { setTreeRowSelected, treeCheckState } from '../features/tree/treeData';
+import type { SelectionState } from '../types';
 
 export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, 'theme' | 'colorMode' | 'classNames'> & {
   /** Display-only columns prepended and pinned to the start (e.g. the checkbox column). */
@@ -106,7 +109,14 @@ export interface DataGridInstance<TData extends RowData> {
   getColumnInfo: (id: string) => ColumnInfo | undefined;
   getLabel: (id: string) => string;
   data: DataState;
-  selection: RowSelectionApi & { count: number | undefined; selectedRows: () => TData[] };
+  selection: RowSelectionApi & {
+    count: number | undefined;
+    selectedRows: () => TData[];
+    /** Checkbox state; with tree data a parent is `mixed` when some of its rows are selected. */
+    checkState: (id: string) => 'checked' | 'mixed' | 'unchecked';
+  };
+  /** Tree data state, or null when `treeData` isn't set. */
+  tree: (TreeState<TData> & { expandAll: () => void; collapseAll: () => void }) | null;
   actions: GridActions;
   views: ViewsApi;
   locale: GridLocale;
@@ -123,7 +133,7 @@ const noop = () => undefined;
  */
 export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<TData>): DataGridInstance<TData> {
   const {
-    columns,
+    columns: userColumns,
     data: clientData,
     fetchPage,
     dataSource,
@@ -140,6 +150,9 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const manualSorting = options.manualSorting ?? isServer;
   const manualFiltering = options.manualFiltering ?? isServer;
   const locale = useMemo(() => mergeLocale(options.locale), [options.locale]);
+  // Tree data adds its own column and wraps the others' accessors.
+  const treeColumns = useTreeColumns(userColumns, options.treeData, locale);
+  const columns = treeColumns.columns;
 
   /* ----------------------------- column model ----------------------------- */
 
@@ -252,6 +265,23 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   });
   const [cellSelection, setCellSelection] = useState<CellSelectionState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({});
+
+  /* ------------------------------ tree data ------------------------------ */
+
+  const treeState = useTreeModel<TData>({
+    kind: treeColumns.kind,
+    data: rowsData,
+    optionsRef: treeColumns.optionsRef,
+    treeRef: treeColumns.treeRef,
+    getRowId,
+    columns,
+    clientFiltering: !manualFiltering,
+    columnFilters: config.columnFilters,
+    globalFilter: config.globalFilter ?? '',
+    setExpanded,
+  });
+  const treeStateRef = useRef(treeState);
+  treeStateRef.current = treeState;
 
   /* ------------------------------ handlers ------------------------------- */
 
@@ -374,8 +404,12 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const table = useTable<GridFeatures, TData>({
     features: gridFeatures,
     columns: preparedColumns,
-    data: rowsData,
-    getRowId: (row: TData, index: number) => getRowId(row, index),
+    data: treeState ? treeState.visible.roots : rowsData,
+    getRowId: (row: TData, index: number) => {
+      const t = treeStateRef.current;
+      return t ? (t.idOf(row) || getRowId(row, index)) : getRowId(row, index);
+    },
+    ...(treeState ? { getSubRows: (row: TData) => treeStateRef.current?.visible.children.get(row) } : {}),
     state: {
       columnOrder: tableColumnOrder,
       columnSizing: config.columnSizing,
@@ -401,8 +435,9 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     onCellSelectionChange: setCellSelection,
     onExpandedChange: setExpanded,
     manualSorting,
-    manualFiltering,
-    ...(options.renderDetail ? { getRowCanExpand: () => true } : {}),
+    // With tree data the grid filters the tree itself (keeping ancestors of matches).
+    manualFiltering: manualFiltering || !!treeState,
+    ...(options.renderDetail && !treeState ? { getRowCanExpand: () => true } : {}),
     manualGrouping: isServer,
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
@@ -431,33 +466,75 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const selectableFn = useCallback(
     (id: string) => {
       if (!isRowSelectable) return true;
+      const t = treeStateRef.current;
+      if (t) {
+        // Tree rows may be collapsed (not in `rows`); filler rows have no data to check.
+        const node = t.nodeById.get(id);
+        return node === undefined || t.model.fillers.has(node) ? true : isRowSelectable(node);
+      }
       const row = rowsRef.current.find((r) => r.id === id);
       return row ? isRowSelectable(row.original) : true;
     },
     [isRowSelectable],
   );
+  /** Selected data rows: with tree data, every node (expanded or not), fillers excluded. */
+  const selectedData = useCallback((state: SelectionState): TData[] => {
+    const set = new Set(state.mode === 'all' ? state.excludedIds : state.selectedIds);
+    const has = (id: string) => (state.mode === 'all' ? !set.has(id) : set.has(id));
+    const t = treeStateRef.current;
+    if (t) return t.model.all.filter((n) => !t.model.fillers.has(n) && has(t.idOf(n)));
+    return rowsRef.current.filter((r) => has(r.id)).map((r) => r.original);
+  }, []);
   const onSelectionChange = options.onSelectionChange;
   const selectionBase = useRowSelection({
     mode: selectionMode,
     getRowIdAt: (i) => rowsRef.current[i]?.id,
     isSelectable: selectableFn,
-    onChange: (state) => {
-      if (!onSelectionChange) return;
-      const set = new Set(state.mode === 'all' ? state.excludedIds : state.selectedIds);
-      const selected = rowsRef.current
-        .filter((r) => (state.mode === 'all' ? !set.has(r.id) : set.has(r.id)))
-        .map((r) => r.original);
-      onSelectionChange(state, selected);
-    },
+    onChange: (state) => onSelectionChange?.(state, selectedData(state)),
   });
-  const selection = useMemo(
-    () => ({
+
+  // Tree data: selecting a parent selects its descendants, and parents follow their children.
+  const selectDescendants = !!treeState && selectionMode === 'multiple' && options.treeData?.selectDescendants !== false;
+  const selection = useMemo(() => {
+    const t = treeState;
+    const nodeSelectable = (n: TData) => (t ? selectableFn(t.idOf(n)) : true);
+    const setTree = (base: SelectionState, id: string, value: boolean): boolean => {
+      const node = t?.nodeById.get(id);
+      if (!t || node === undefined || !selectableFn(id)) return false;
+      selectionBase.setState(setTreeRowSelected(base, t.model, node, value, t.idOf, nodeSelectable));
+      return true;
+    };
+    const checkState = (id: string): 'checked' | 'mixed' | 'unchecked' => {
+      const node = t?.nodeById.get(id);
+      if (selectDescendants && t && node !== undefined) {
+        return treeCheckState(selectionBase.state, t.model, node, t.idOf, nodeSelectable);
+      }
+      return selectionBase.isSelected(id) ? 'checked' : 'unchecked';
+    };
+    const toggle: RowSelectionApi['toggle'] = (id, index, shiftKey) => {
+      if (selectDescendants && !shiftKey && setTree(selectionBase.state, id, checkState(id) !== 'checked')) return;
+      selectionBase.toggle(id, index, shiftKey);
+    };
+    const handleRowClick: RowSelectionApi['handleRowClick'] = (id, index, event) => {
+      if (selectDescendants && !event.shiftKey) {
+        const additive = event.metaKey || event.ctrlKey;
+        const base: SelectionState = additive ? selectionBase.state : { mode: 'some', selectedIds: [] };
+        if (setTree(base, id, additive ? checkState(id) !== 'checked' : true)) return;
+      }
+      selectionBase.handleRowClick(id, index, event);
+    };
+    const totalRows = t ? t.model.all.length - t.model.fillers.size : rows.length;
+    return {
       ...selectionBase,
-      count: countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : rows.length)),
-      selectedRows: () => rowsRef.current.filter((r) => selectionBase.isSelected(r.id)).map((r) => r.original),
-    }),
-    [selectionBase, data.totalCount, data.isServer, rows.length],
-  );
+      toggle,
+      handleRowClick,
+      checkState,
+      count: t
+        ? selectedData(selectionBase.state).length
+        : countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : totalRows)),
+      selectedRows: () => selectedData(selectionBase.state),
+    };
+  }, [selectionBase, data.totalCount, data.isServer, rows.length, treeState, selectDescendants, selectableFn, selectedData]);
 
   /* ------------------------------- actions ------------------------------- */
 
@@ -635,9 +712,25 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     copySuffix: locale.copySuffix,
   });
 
+  const treeApi = useMemo(
+    () =>
+      treeState
+        ? {
+            ...treeState,
+            expandAll: () => setExpanded(Object.fromEntries(treeState.allIds.filter((id) => {
+              const node = treeState.nodeById.get(id);
+              return node !== undefined && (treeState.model.children.get(node)?.length ?? 0) > 0;
+            }).map((id) => [id, true]))),
+            collapseAll: () => setExpanded({}),
+          }
+        : null,
+    [treeState],
+  );
+
   return {
     table,
     rows,
+    tree: treeApi,
     config,
     configApi,
     columnTree: orderedTree,

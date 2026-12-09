@@ -45,7 +45,8 @@ function SelectAllCheckbox() {
   const { grid } = useGridUi();
   const { selection, rows, locale } = grid;
   if (grid.options.selectionMode !== 'multiple') return null;
-  const loadedIds = rows.map((r) => r.id);
+  // With tree data, "all" includes collapsed rows.
+  const loadedIds = grid.tree ? grid.tree.allIds : rows.map((r) => r.id);
   const selectedLoaded = loadedIds.filter((id) => selection.isSelected(id)).length;
   const all = loadedIds.length > 0 && selectedLoaded === loadedIds.length;
   return (
@@ -64,13 +65,17 @@ function SelectAllCheckbox() {
 function RowCheckbox<TData extends RowData>({ ctx }: { ctx: CellContext<GridFeatures, TData, unknown> }) {
   const { grid } = useGridUi<TData>();
   const { row } = ctx;
-  const selectable = grid.options.isRowSelectable ? grid.options.isRowSelectable(row.original) : true;
+  const filler = grid.tree?.model.fillers.has(row.original) ?? false;
+  const selectable = grid.options.isRowSelectable && !filler ? grid.options.isRowSelectable(row.original) : true;
+  const state = grid.selection.checkState(row.id);
   return (
     <Checkbox
-      checked={grid.selection.isSelected(row.id)}
+      checked={state === 'checked'}
+      indeterminate={state === 'mixed'}
       disabled={!selectable}
       label={grid.locale.selectRow}
-      onChange={(e) => grid.selection.toggle(row.id, row.index, e.shiftKey)}
+      // Shift-click ranges use the row's position on screen (row.index is its index among siblings).
+      onChange={(e) => grid.selection.toggle(row.id, grid.rows.findIndex((r) => r.id === row.id), e.shiftKey)}
     />
   );
 }

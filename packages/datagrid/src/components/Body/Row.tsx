@@ -58,6 +58,7 @@ export function Row<TData extends RowData>({ row, index, start, selected, detail
     <div
       role="row"
       aria-rowindex={headerRowCount + index + 1}
+      aria-level={grid.tree ? row.depth + 1 : undefined}
       aria-selected={options.selectionMode && options.selectionMode !== 'none' ? selected : undefined}
       aria-expanded={row.getCanExpand() || detail !== undefined ? row.getIsExpanded() : undefined}
       data-index={index}

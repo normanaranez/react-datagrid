@@ -29,6 +29,7 @@ import { ShortcutsDialog } from './components/Overlay/ShortcutsDialog';
 import { FilterChips } from './features/filter/FilterChips';
 import { createSelectionColumn } from './features/selection/SelectionColumn';
 import { createExpandColumn, toggleDetail } from './features/detail/useMasterDetail';
+import { TREE_COLUMN_ID } from './features/tree/treeData';
 import { useGridVirtualizer } from './features/virtual/useGridVirtualizer';
 import { useGridHotkeys, resolveHotkeys, type NavigationKey } from './features/hotkeys/useGridHotkeys';
 import { LocaleProvider } from './features/i18n/LocaleProvider';
@@ -72,10 +73,11 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
 
   const systemColumns = useMemo(() => {
     const cols: GridColumnDef<TData>[] = [];
-    if (props.renderDetail) cols.push(createExpandColumn<TData>());
+    // Tree data uses row expansion itself, so it takes precedence over master-detail.
+    if (props.renderDetail && !props.treeData) cols.push(createExpandColumn<TData>());
     if (checkboxSelection && selectionMode !== 'none') cols.push(createSelectionColumn<TData>());
     return cols;
-  }, [checkboxSelection, selectionMode, props.renderDetail]);
+  }, [checkboxSelection, selectionMode, props.renderDetail, props.treeData]);
 
   const grid = useDataGrid<TData>({ ...props, selectionMode, systemColumns });
   const { table, config, rows, data, locale } = grid;
@@ -181,6 +183,25 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       const swap = (d: 'left' | 'right') => (isRtl ? (d === 'left' ? 'right' : 'left') : d);
       if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
         const dir = key === 'left' || key === 'right' ? swap(key) : key;
+        // Tree data: on the tree column, → expands and ← collapses (or goes to the parent).
+        const focused = table.getFocusedCell();
+        if (!extend && focused && focused.column.id === TREE_COLUMN_ID && (key === 'left' || key === 'right')) {
+          const row = focused.row;
+          const forward = key === 'right';
+          if (forward && row.getCanExpand() && !row.getIsExpanded()) {
+            row.toggleExpanded(true);
+            return;
+          }
+          if (!forward && row.getCanExpand() && row.getIsExpanded()) {
+            row.toggleExpanded(false);
+            return;
+          }
+          const parent = row.getParentRow();
+          if (!forward && parent) {
+            table.setFocusedCell(parent.id, TREE_COLUMN_ID);
+            return;
+          }
+        }
         if (!table.getFocusedCell()) {
           const r = rows[0];
           const c = navColumns[0];
@@ -419,7 +440,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       toggleExpand: () => {
         const f = table.getFocusedCell();
         if (!f) return;
-        if (f.row.getIsGrouped()) f.row.toggleExpanded();
+        if (f.row.getIsGrouped() || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
         else if (props.renderDetail) toggleDetail(table, f.row, props.expandMode ?? 'multiple');
       },
     },
@@ -459,13 +480,17 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       getSelectionState: () => grid.selection.state,
       clearSelection: grid.selection.clear,
       selectAll: (acrossPages) =>
-        acrossPages ? grid.selection.selectAllAcrossPages() : grid.selection.setRows(rows.map((r) => r.id), true),
+        acrossPages
+          ? grid.selection.selectAllAcrossPages()
+          : grid.selection.setRows(grid.tree ? grid.tree.allIds : rows.map((r) => r.id), true),
       exportData,
       copySelection,
       autosizeColumns: autosize,
       scrollToRow: (index) => rowVirtualizer.scrollToIndex(index, { align: 'start' }),
       refresh: data.refresh,
       focus: () => scrollRef.current?.focus(),
+      expandAll: () => grid.tree?.expandAll(),
+      collapseAll: () => grid.tree?.collapseAll(),
     }),
     [grid, rows, exportData, copySelection, autosize, rowVirtualizer, data.refresh],
   );
@@ -563,10 +588,10 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
             {showSidebar && sidebarLeft ? <ColumnsSidebar options={sidebar ?? {}} /> : null}
             <div
               ref={scrollRef}
-              role="grid"
+              role={grid.tree ? 'treegrid' : 'grid'}
               tabIndex={focusedKey ? -1 : 0}
               aria-label={props['aria-label'] ?? locale.grid}
-              aria-rowcount={headerRowCount + (data.totalCount ?? rows.length)}
+              aria-rowcount={headerRowCount + (grid.tree ? rows.length : (data.totalCount ?? rows.length))}
               aria-colcount={layout.displayColumns.length}
               aria-multiselectable={selectionMode === 'multiple' || undefined}
               aria-busy={data.isFetching || undefined}
