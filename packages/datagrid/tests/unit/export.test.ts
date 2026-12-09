@@ -121,7 +121,7 @@ describe('exportCsv', () => {
     const blob = blobs[0] as Blob;
     expect(blob.type).toBe('text/csv;charset=utf-8');
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     expect(new TextDecoder().decode(bytes.slice(3))).toBe('A\r\né');
 
     exportCsv({ headerRows: [], columns: [], rows: [] }, 'already.csv');

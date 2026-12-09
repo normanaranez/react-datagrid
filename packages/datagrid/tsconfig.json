@@ -4,5 +4,5 @@
     "types": ["vitest/globals", "@testing-library/jest-dom"],
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "bench", "vite.config.ts"]
 }
