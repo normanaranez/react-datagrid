@@ -1,4 +1,4 @@
-import { DataGrid, type StorageAdapter } from '@yourscope/datagrid';
+import { DataGrid, type StorageAdapter } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

@@ -1,4 +1,4 @@
-import { DataGrid, type GridColumnDef } from '@yourscope/datagrid';
+import { DataGrid, type GridColumnDef } from '@normanaranez/react-datagrid';
 import { groupedPersonColumns } from './columns';
 import { people, type Person } from './mockApi';
 

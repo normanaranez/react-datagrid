@@ -3,7 +3,7 @@
 ## Install
 
 ```bash
-pnpm add @yourscope/datagrid
+pnpm add @normanaranez/react-datagrid
 ```
 
 React 18 or newer is required (the grid is tested with React 19). `@tanstack/react-query` is an optional peer dependency, needed only for the React Query adapter.
@@ -13,14 +13,14 @@ React 18 or newer is required (the grid is tested with React 19). `@tanstack/rea
 The grid ships one stylesheet. It contains only the classes the grid uses and no global reset, so it won't change the rest of your app:
 
 ```tsx
-import '@yourscope/datagrid/styles.css';
+import '@normanaranez/react-datagrid/styles.css';
 ```
 
 If your app uses Tailwind v4 and you want to restyle the grid with utility classes, you can let your build scan the package as well:
 
 ```css
 @import 'tailwindcss';
-@source '../node_modules/@yourscope/datagrid/dist';
+@source '../node_modules/@normanaranez/react-datagrid/dist';
 ```
 
 ## Your first grid
@@ -51,7 +51,7 @@ export default function Page() {
 
 | Import | What it gives you |
 | --- | --- |
-| `@yourscope/datagrid` | `DataGrid`, themes, storage adapters, types |
-| `@yourscope/datagrid/headless` | `useDataGrid` and the pure helpers, with no UI |
-| `@yourscope/datagrid/react-query` | `useGridInfiniteQuery` |
-| `@yourscope/datagrid/styles.css` | The stylesheet |
+| `@normanaranez/react-datagrid` | `DataGrid`, themes, storage adapters, types |
+| `@normanaranez/react-datagrid/headless` | `useDataGrid` and the pure helpers, with no UI |
+| `@normanaranez/react-datagrid/react-query` | `useGridInfiniteQuery` |
+| `@normanaranez/react-datagrid/styles.css` | The stylesheet |

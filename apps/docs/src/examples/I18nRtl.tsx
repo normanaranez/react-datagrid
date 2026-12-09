@@ -1,4 +1,4 @@
-import { DataGrid, type GridLocale } from '@yourscope/datagrid';
+import { DataGrid, type GridLocale } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

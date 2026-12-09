@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { DataGrid, type DataGridRef } from '@yourscope/datagrid';
+import { DataGrid, type DataGridRef } from '@normanaranez/react-datagrid';
 import { allPeople, type Person } from './mockApi';
 import { personColumns } from './columns';
 

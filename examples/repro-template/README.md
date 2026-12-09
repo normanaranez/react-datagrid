@@ -1,13 +1,13 @@
 # DataGrid reproduction template
 
-The smallest possible app that renders a `DataGrid` from `@yourscope/datagrid`.
+The smallest possible app that renders a `DataGrid` from `@normanaranez/react-datagrid`.
 Use it to build a **minimal reproduction** for a bug report — issues without one
 are labelled `needs-repro` and closed after 14 days.
 
 ## Option A: StackBlitz (no install)
 
-1. Open <https://stackblitz.com/github/yourorg/datagrid/tree/main/examples/repro-template>.
-2. In `package.json`, replace `"workspace:*"` for `@yourscope/datagrid` with the
+1. Open <https://stackblitz.com/github/normanaranez/react-datagrid/tree/main/examples/repro-template>.
+2. In `package.json`, replace `"workspace:*"` for `@normanaranez/react-datagrid` with the
    version you are using (e.g. `"^0.3.1"`) — `workspace:` only works inside this
    monorepo. StackBlitz reinstalls automatically.
 3. Edit `src/App.tsx` until it shows the bug.
@@ -22,7 +22,7 @@ local build of the library:
 
 ```sh
 pnpm install
-pnpm --filter @yourscope/datagrid build   # the template imports the built package
+pnpm --filter @normanaranez/react-datagrid build   # the template imports the built package
 pnpm --filter repro-template dev
 ```
 

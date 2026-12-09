@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataGrid, type SelectionState } from '@yourscope/datagrid';
+import { DataGrid, type SelectionState } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { fetchPeople } from './mockApi';
 

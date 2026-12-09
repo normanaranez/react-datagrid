@@ -209,12 +209,12 @@ importers:
 
   apps/docs:
     dependencies:
+      '@normanaranez/react-datagrid':
+        specifier: workspace:*
+        version: link:../../packages/datagrid
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
-      '@yourscope/datagrid':
-        specifier: workspace:*
-        version: link:../../packages/datagrid
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -279,7 +279,7 @@ importers:
 
   examples/repro-template:
     dependencies:
-      '@yourscope/datagrid':
+      '@normanaranez/react-datagrid':
         specifier: workspace:*
         version: link:../../packages/datagrid
       react:

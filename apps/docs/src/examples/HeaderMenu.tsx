@@ -1,4 +1,4 @@
-import { DataGrid, type ContextMenuItem, type ContextMenuParams } from '@yourscope/datagrid';
+import { DataGrid, type ContextMenuItem, type ContextMenuParams } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { people, type Person } from './mockApi';
 

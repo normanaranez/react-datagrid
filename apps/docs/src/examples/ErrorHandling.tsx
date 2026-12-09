@@ -1,4 +1,4 @@
-import { DataGrid, type GridColumnDef } from '@yourscope/datagrid';
+import { DataGrid, type GridColumnDef } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { createFetchPeople, type Person } from './mockApi';
 

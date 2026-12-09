@@ -737,7 +737,8 @@
         "name": "enabled",
         "type": "boolean",
         "optional": true,
-        "description": ""
+        "description": "Whether the sidebar (and its toolbar toggle) is available. It starts closed unless `initialConfig.sidebarOpen` is true.",
+        "defaultValue": "true"
       },
       {
         "name": "position",

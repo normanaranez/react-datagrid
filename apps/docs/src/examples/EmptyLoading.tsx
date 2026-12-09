@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataGrid } from '@yourscope/datagrid';
+import { DataGrid } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { createFetchPeople, people, type Person } from './mockApi';
 

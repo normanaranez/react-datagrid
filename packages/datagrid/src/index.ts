@@ -1,8 +1,8 @@
 /**
- * @yourscope/datagrid — an AG Grid-style data grid for React.
+ * @normanaranez/react-datagrid — an AG Grid-style data grid for React.
  *
  * Main entry: the `DataGrid` component, theming, locales, storage adapters and
- * every public type. Import `@yourscope/datagrid/styles.css` once in your app.
+ * every public type. Import `@normanaranez/react-datagrid/styles.css` once in your app.
  */
 export { DataGrid } from './DataGrid';
 export { useDataGrid } from './core/useDataGrid';

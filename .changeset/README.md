@@ -1,7 +1,7 @@
 # Changesets
 
 This folder is managed by [Changesets](https://github.com/changesets/changesets).
-Every pull request that changes the published behaviour of `@yourscope/datagrid`
+Every pull request that changes the published behaviour of `@normanaranez/react-datagrid`
 should include a changeset describing the change for the changelog.
 
 ## Adding a changeset

@@ -29,10 +29,10 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      { find: /^@yourscope\/datagrid\/headless$/, replacement: lib('headless.ts') },
-      { find: /^@yourscope\/datagrid\/react-query$/, replacement: lib('reactQuery.ts') },
-      { find: /^@yourscope\/datagrid\/styles\.css$/, replacement: lib('styles.css') },
-      { find: /^@yourscope\/datagrid$/, replacement: lib('index.ts') },
+      { find: /^@normanaranez\/react-datagrid\/headless$/, replacement: lib('headless.ts') },
+      { find: /^@normanaranez\/react-datagrid\/react-query$/, replacement: lib('reactQuery.ts') },
+      { find: /^@normanaranez\/react-datagrid\/styles\.css$/, replacement: lib('styles.css') },
+      { find: /^@normanaranez\/react-datagrid$/, replacement: lib('index.ts') },
     ],
   },
 })

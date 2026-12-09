@@ -1,8 +1,17 @@
 {
-  "name": "@yourscope/datagrid",
+  "name": "@normanaranez/react-datagrid",
   "version": "0.0.0",
   "description": "AG Grid-style data grid for React built on TanStack Table, Virtual and Tailwind CSS",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/normanaranez/react-datagrid.git",
+    "directory": "packages/datagrid"
+  },
+  "homepage": "https://normanaranez.github.io/react-datagrid/",
+  "bugs": {
+    "url": "https://github.com/normanaranez/react-datagrid/issues"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

@@ -16,8 +16,8 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
-      "@yourscope/datagrid": ["../../packages/datagrid/src/index.ts"],
-      "@yourscope/datagrid/headless": ["../../packages/datagrid/src/headless.ts"]
+      "@normanaranez/react-datagrid": ["../../packages/datagrid/src/index.ts"],
+      "@normanaranez/react-datagrid/headless": ["../../packages/datagrid/src/headless.ts"]
     },
     "strict": true,
 

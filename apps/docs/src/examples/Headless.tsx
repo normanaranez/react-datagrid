@@ -1,4 +1,4 @@
-import { useDataGrid } from '@yourscope/datagrid/headless';
+import { useDataGrid } from '@normanaranez/react-datagrid/headless';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

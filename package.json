@@ -1,5 +1,5 @@
 {
-  "name": "datagrid-monorepo",
+  "name": "react-datagrid",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter docs dev",
-    "build": "pnpm --filter @yourscope/datagrid build && pnpm --filter docs build",
+    "build": "pnpm --filter @normanaranez/react-datagrid build && pnpm --filter docs build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "oxlint packages apps",

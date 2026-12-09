@@ -1,4 +1,4 @@
-import { DataGrid, localStorageAdapter } from '@yourscope/datagrid';
+import { DataGrid, localStorageAdapter } from '@normanaranez/react-datagrid';
 import { groupedPersonColumns } from './columns';
 import { fetchAllPeople, fetchPeople, getFilterOptions } from './mockApi';
 

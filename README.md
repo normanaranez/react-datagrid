@@ -1,15 +1,15 @@
-# @yourscope/datagrid
+# @normanaranez/react-datagrid
 
 An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack.com/table),
 [TanStack Virtual](https://tanstack.com/virtual) and Tailwind CSS. Ships a batteries-included
 `<DataGrid>` component and a headless entry point for fully custom UIs.
 
-[Documentation](https://yourorg.github.io/datagrid/) ·
-[Getting started](https://yourorg.github.io/datagrid/getting-started) ·
-[Props](https://yourorg.github.io/datagrid/api/props) ·
-[Playground](https://yourorg.github.io/datagrid/playground)
+[Documentation](https://normanaranez.github.io/react-datagrid/) ·
+[Getting started](https://normanaranez.github.io/react-datagrid/getting-started) ·
+[Props](https://normanaranez.github.io/react-datagrid/api/props) ·
+[Playground](https://normanaranez.github.io/react-datagrid/playground)
 
-> **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://yourorg.github.io/datagrid/changelog).
+> **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://normanaranez.github.io/react-datagrid/changelog).
 
 ## Features
 
@@ -32,16 +32,16 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
   semantics, localizable strings and RTL support.
 - **Phase 2 (in progress)** — cell editing with validation, row grouping with aggregations,
   master/detail rows and footer totals.
-- **React Query adapter** — `@yourscope/datagrid/react-query` for cached infinite loading.
-- **Headless** — `@yourscope/datagrid/headless` exposes `useDataGrid` and the virtualization,
+- **React Query adapter** — `@normanaranez/react-datagrid/react-query` for cached infinite loading.
+- **Headless** — `@normanaranez/react-datagrid/headless` exposes `useDataGrid` and the virtualization,
   filter, selection, clipboard, export and persistence helpers without any markup.
 
 ## Install
 
 ```sh
-npm install @yourscope/datagrid
+npm install @normanaranez/react-datagrid
 # or
-pnpm add @yourscope/datagrid
+pnpm add @normanaranez/react-datagrid
 ```
 
 Peer dependencies: `react` and `react-dom` 18 or newer (tested with React 19). `@tanstack/react-query` 5 is
@@ -50,7 +50,7 @@ optional and only needed for the React Query adapter.
 Import the stylesheet once, e.g. in your app entry:
 
 ```ts
-import '@yourscope/datagrid/styles.css';
+import '@normanaranez/react-datagrid/styles.css';
 ```
 
 The stylesheet is precompiled — you don't need Tailwind in your app.
@@ -58,8 +58,8 @@ The stylesheet is precompiled — you don't need Tailwind in your app.
 ## Quick start
 
 ```tsx
-import { DataGrid, localStorageAdapter, type GridColumnDef } from '@yourscope/datagrid';
-import '@yourscope/datagrid/styles.css';
+import { DataGrid, localStorageAdapter, type GridColumnDef } from '@normanaranez/react-datagrid';
+import '@normanaranez/react-datagrid/styles.css';
 
 interface Person {
   id: string;
@@ -103,7 +103,7 @@ export function PeopleGrid() {
 
 `columns` are TanStack Table column definitions; grid-specific options live in `meta`
 (`align`, `filterType`, `dataType`, `valueFormatter`, `pinnable`, `editable`, ...).
-See [ColumnDef & meta](https://yourorg.github.io/datagrid/api/column-def).
+See [ColumnDef & meta](https://normanaranez.github.io/react-datagrid/api/column-def).
 
 ### Server-side infinite loading
 
@@ -126,11 +126,11 @@ See [ColumnDef & meta](https://yourorg.github.io/datagrid/api/column-def).
 
 Sorting and filtering default to server-side (`manualSorting` / `manualFiltering`) in this mode.
 
-With React Query, `useGridInfiniteQuery` from `@yourscope/datagrid/react-query` wraps the same
+With React Query, `useGridInfiniteQuery` from `@normanaranez/react-datagrid/react-query` wraps the same
 `fetchPage` in `useInfiniteQuery` so pages are cached:
 
 ```tsx
-import { useGridInfiniteQuery } from '@yourscope/datagrid/react-query';
+import { useGridInfiniteQuery } from '@normanaranez/react-datagrid/react-query';
 
 const { dataSource } = useGridInfiniteQuery({ queryKey: ['people'], fetchPage, pageSize: 100 });
 return <DataGrid columns={columns} getRowId={(row) => row.id} dataSource={dataSource} />;
@@ -154,7 +154,7 @@ gridRef.current?.exportData({ format: 'xlsx', scope: 'all', fileName: 'people' }
 Pick a preset, override individual tokens, or both. Tokens map to `--dg-*` CSS variables.
 
 ```tsx
-import { DataGrid, DataGridThemeProvider, materialTheme } from '@yourscope/datagrid';
+import { DataGrid, DataGridThemeProvider, materialTheme } from '@normanaranez/react-datagrid';
 
 // One grid
 <DataGrid theme={materialTheme} colorMode="dark" {...props} />
@@ -174,13 +174,13 @@ import { DataGrid, DataGridThemeProvider, materialTheme } from '@yourscope/datag
 Presets: `defaultTheme`, `materialTheme`, `antdTheme`, `bootstrapTheme`, `chakraTheme`,
 `shadcnTheme` (also available as `themes.<name>`). For finer control, the `classNames` prop
 lets you add classes to slots such as `root`, `header`, `row`, `cell` and `toolbar`.
-See [Theming](https://yourorg.github.io/datagrid/theming).
+See [Theming](https://normanaranez.github.io/react-datagrid/theming).
 
 ## Documentation
 
-- [Getting started](https://yourorg.github.io/datagrid/getting-started)
-- [Props](https://yourorg.github.io/datagrid/api/props) · [Events](https://yourorg.github.io/datagrid/api/events) · [Ref methods](https://yourorg.github.io/datagrid/api/ref) · [GridConfig](https://yourorg.github.io/datagrid/api/config)
-- [Features](https://yourorg.github.io/datagrid/features/infinite-scroll) · [Theming](https://yourorg.github.io/datagrid/theming) · [Hotkeys](https://yourorg.github.io/datagrid/hotkeys) · [Headless](https://yourorg.github.io/datagrid/headless) · [Performance](https://yourorg.github.io/datagrid/performance)
+- [Getting started](https://normanaranez.github.io/react-datagrid/getting-started)
+- [Props](https://normanaranez.github.io/react-datagrid/api/props) · [Events](https://normanaranez.github.io/react-datagrid/api/events) · [Ref methods](https://normanaranez.github.io/react-datagrid/api/ref) · [GridConfig](https://normanaranez.github.io/react-datagrid/api/config)
+- [Features](https://normanaranez.github.io/react-datagrid/features/infinite-scroll) · [Theming](https://normanaranez.github.io/react-datagrid/theming) · [Hotkeys](https://normanaranez.github.io/react-datagrid/hotkeys) · [Headless](https://normanaranez.github.io/react-datagrid/headless) · [Performance](https://normanaranez.github.io/react-datagrid/performance)
 
 The docs site lives in [`apps/docs`](apps/docs) and runs locally with `pnpm dev`.
 
@@ -212,8 +212,8 @@ pnpm dev          # docs site with every example, at http://localhost:5173
 | `pnpm lint` | Lints with oxlint |
 | `pnpm test` | Unit, component and SSR tests (Vitest) |
 | `pnpm test:e2e` | Playwright tests against a production build of the docs |
-| `pnpm --filter @yourscope/datagrid size` | Checks bundle sizes against their budgets |
-| `pnpm --filter @yourscope/datagrid bench` | Times 100k-row filtering, export and clipboard against budgets |
+| `pnpm --filter @normanaranez/react-datagrid size` | Checks bundle sizes against their budgets |
+| `pnpm --filter @normanaranez/react-datagrid bench` | Times 100k-row filtering, export and clipboard against budgets |
 | `pnpm changeset` | Records a change for the next release |
 
 Visual snapshots are generated on Linux; update them with `pnpm test:e2e --update-snapshots`.
@@ -226,7 +226,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and ou
 
 - Found a bug? Open an issue with a minimal reproduction — start from
   [`examples/repro-template`](examples/repro-template).
-- Have a question? Ask in [Discussions](https://github.com/yourorg/datagrid/discussions).
+- Have a question? Ask in [Discussions](https://github.com/normanaranez/react-datagrid/discussions).
 - Security issue? See [SECURITY.md](SECURITY.md) — please don't open a public issue.
 
 ## License

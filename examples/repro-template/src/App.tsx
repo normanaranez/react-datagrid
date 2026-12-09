@@ -1,10 +1,10 @@
 /**
- * Minimal reproduction for @yourscope/datagrid.
+ * Minimal reproduction for @normanaranez/react-datagrid.
  *
  * Edit this file until it shows the bug, then remove everything that isn't
  * needed to trigger it. See README.md for how to share it.
  */
-import { DataGrid, type GridColumnDef } from '@yourscope/datagrid';
+import { DataGrid, type GridColumnDef } from '@normanaranez/react-datagrid';
 
 interface Person {
   id: string;

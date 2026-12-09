@@ -1,4 +1,4 @@
-import { DataGrid, type GridView } from '@yourscope/datagrid';
+import { DataGrid, type GridView } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

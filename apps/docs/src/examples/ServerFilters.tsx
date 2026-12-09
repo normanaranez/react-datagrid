@@ -1,4 +1,4 @@
-import { DataGrid } from '@yourscope/datagrid';
+import { DataGrid } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { fetchPeople, getFilterOptions } from './mockApi';
 

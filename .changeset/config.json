@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "yourorg/datagrid" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "normanaranez/react-datagrid" }],
   "commit": false,
   "fixed": [],
   "linked": [],

@@ -1,4 +1,4 @@
-import { DataGrid, themes, type ThemeOverrides } from '@yourscope/datagrid';
+import { DataGrid, themes, type ThemeOverrides } from '@normanaranez/react-datagrid';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

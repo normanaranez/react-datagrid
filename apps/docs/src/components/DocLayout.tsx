@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { themes, type ThemeName } from '@yourscope/datagrid';
+import { themes, type ThemeName } from '@normanaranez/react-datagrid';
 import { nav } from '../nav';
 import { useDocsSettings } from './DocsSettings';
 

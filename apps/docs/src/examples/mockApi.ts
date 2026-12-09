@@ -3,7 +3,7 @@
  * latency, and server-side sorting, filtering, quick search and grouping.
  * It uses the grid's own filter functions so client and server agree.
  */
-import { matchFilter, matchGlobal } from '@yourscope/datagrid/headless';
+import { matchFilter, matchGlobal } from '@normanaranez/react-datagrid/headless';
 import type {
   ColumnFilterValue,
   FetchAllParams,
@@ -11,7 +11,7 @@ import type {
   FetchPageResult,
   FilterItem,
   SortItem,
-} from '@yourscope/datagrid/headless';
+} from '@normanaranez/react-datagrid/headless';
 
 export interface Person {
   id: string;
