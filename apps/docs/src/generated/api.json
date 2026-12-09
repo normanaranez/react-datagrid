@@ -1148,10 +1148,51 @@
         "description": ""
       },
       {
+        "name": "treeData",
+        "type": "TreeDataOptions<TData>",
+        "optional": true,
+        "description": "Show rows as a tree (like AG Grid's tree data). Give one of `getDataPath`,\n`getChildren` or `getParentId`. Not combined with `renderDetail` or row grouping."
+      },
+      {
         "name": "aria-label",
         "type": "string",
         "optional": true,
         "description": ""
+      }
+    ]
+  },
+  "TreeDataCommonOptions": {
+    "description": "Options shared by every way of describing a tree.",
+    "members": [
+      {
+        "name": "column",
+        "type": "{ /** Header text. Default: the locale's `treeColumn` (\"Group\"). */ header?: string; size?: number; minSize?: number; /** Show the number of children after a parent's label. */ showChildCount?: boolean; /** Custom label content; indentation and the expand button are added around it. */ renderLabel?: (row: GridRow<TData>, label: string) => ReactNode; }",
+        "optional": true,
+        "description": "The automatic tree column (id `dg-tree`)."
+      },
+      {
+        "name": "defaultExpanded",
+        "type": "number",
+        "optional": true,
+        "description": "How many levels start expanded: 0 = none (default), 1 = top level, -1 = all."
+      },
+      {
+        "name": "isOpenByDefault",
+        "type": "(row: TData, depth: number) => boolean",
+        "optional": true,
+        "description": "Decide per row whether it starts expanded. Overrides `defaultExpanded`."
+      },
+      {
+        "name": "excludeChildrenWhenFiltering",
+        "type": "boolean",
+        "optional": true,
+        "description": "By default, when a parent matches a filter all of its children are shown.\nSet this to show only the children that match too (ancestors of matches are always kept)."
+      },
+      {
+        "name": "selectDescendants",
+        "type": "boolean",
+        "optional": true,
+        "description": "Selecting a parent selects all its descendants. Default true."
       }
     ]
   },
@@ -1259,6 +1300,18 @@
         "type": "() => void",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "expandAll",
+        "type": "() => void",
+        "optional": false,
+        "description": "Tree data: expand every parent row."
+      },
+      {
+        "name": "collapseAll",
+        "type": "() => void",
+        "optional": false,
+        "description": "Tree data: collapse every parent row."
       }
     ]
   },
@@ -1741,9 +1794,15 @@
       },
       {
         "name": "selection",
-        "type": "RowSelectionApi & { count: number | undefined; selectedRows: () => TData[] }",
+        "type": "RowSelectionApi & { count: number | undefined; selectedRows: () => TData[]; /** Checkbox state; with tree data a parent is `mixed` when some of its rows are selected. */ checkState: (id: string) => 'checked' | 'mixed' | 'unchecked'; }",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "tree",
+        "type": "(TreeState<TData> & { expandAll: () => void; collapseAll: () => void }) | null",
+        "optional": false,
+        "description": "Tree data state, or null when `treeData` isn't set."
       },
       {
         "name": "actions",
@@ -2475,6 +2534,12 @@
         "type": "string",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "treeColumn",
+        "type": "string",
+        "optional": false,
+        "description": "Default header of the tree data column."
       },
       {
         "name": "expandAll",
