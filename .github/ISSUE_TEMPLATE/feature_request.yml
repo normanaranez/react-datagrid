@@ -1,0 +1,61 @@
+name: Feature request
+description: Suggest a new feature or an improvement to an existing one.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please search [existing issues](https://github.com/yourorg/datagrid/issues)
+        and [Discussions](https://github.com/yourorg/datagrid/discussions) first.
+        Larger ideas or new public API are best started as a Discussion.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and why is it hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? Sketch the props / API / UI if you can.
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use today, or how other grids (AG Grid, MUI X, TanStack Table...) solve it.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Columns (sizing, pinning, moving, grouping)
+        - Sorting / filtering
+        - Selection / clipboard
+        - Editing
+        - Data loading (infinite / server-side)
+        - Export
+        - Persistence / views
+        - Theming / styling
+        - Accessibility / keyboard
+        - Performance
+        - Headless API
+        - Docs
+        - Other
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd be willing to open a pull request for this.
+          required: false

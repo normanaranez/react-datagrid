@@ -1,0 +1,9 @@
+# Storage adapter
+
+Where persisted configs and saved views are kept. The built-in adapters are `localStorageAdapter(prefix)`, `sessionStorageAdapter(prefix)`, `memoryStorageAdapter()` and `noopStorageAdapter`. All are safe to use during server rendering.
+
+<PropsTable of="StorageAdapter" />
+
+Methods can return promises, so you can store layouts on your server. The grid shows its default layout until the stored one arrives, and writes are debounced.
+
+<Example name="ApiStorage" title="Saving to an API" />

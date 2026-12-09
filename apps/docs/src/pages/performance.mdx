@@ -1,0 +1,15 @@
+# Performance
+
+Run the benchmark below on your machine. It mounts 100,000 rows and scrolls through them for two seconds.
+
+<Example name="PerfBench" />
+
+## What makes it fast
+
+- Rows **and** columns are virtualized.
+- Cells are memoized and only re-render when their value, width or selection changes.
+- Column resizing updates are throttled to one per frame.
+- Filtering, quick search and persistence are debounced.
+- The Excel writer is only loaded when someone exports.
+
+The repository's `bench/` folder runs the same scenarios headlessly in CI and fails the build when they get slower than the budget.

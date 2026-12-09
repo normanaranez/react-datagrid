@@ -1,0 +1,14 @@
+# Ref methods
+
+Pass a ref to control the grid from outside.
+
+```tsx
+const grid = useRef<DataGridRef<Person>>(null);
+// …
+<DataGrid ref={grid} … />
+<button onClick={() => grid.current?.exportData({ format: 'xlsx' })}>Export</button>
+```
+
+<PropsTable of="DataGridRef" />
+
+<Example name="Export" title="Calling the ref" />

@@ -1,0 +1,57 @@
+# Getting Started
+
+## Install
+
+```bash
+pnpm add @yourscope/datagrid
+```
+
+React 19 is required. `@tanstack/react-query` is an optional peer dependency, needed only for the React Query adapter.
+
+## Import the styles
+
+The grid ships one stylesheet. It contains only the classes the grid uses and no global reset, so it won't change the rest of your app:
+
+```tsx
+import '@yourscope/datagrid/styles.css';
+```
+
+If your app uses Tailwind v4 and you want to restyle the grid with utility classes, you can let your build scan the package as well:
+
+```css
+@import 'tailwindcss';
+@source '../node_modules/@yourscope/datagrid/dist';
+```
+
+## Your first grid
+
+Define the columns **outside** the component (or memoize them) so they keep the same identity between renders.
+
+<Example name="BasicGrid" />
+
+Every row needs a stable id: pass `getRowId`. The grid uses it for selection, persistence and virtualization.
+
+## Server data
+
+Replace `data` with `fetchPage` to load pages as the user scrolls. See [Infinite Scroll](/features/infinite-scroll).
+
+## Next.js and SSR
+
+Every component is marked `'use client'`. The grid renders a skeleton on the server and measures itself after hydration. Storage adapters do nothing on the server.
+
+```tsx
+// app/people/page.tsx (a Server Component)
+import { PeopleGrid } from './PeopleGrid'; // a 'use client' file that renders <DataGrid>
+export default function Page() {
+  return <PeopleGrid />;
+}
+```
+
+## Entry points
+
+| Import | What it gives you |
+| --- | --- |
+| `@yourscope/datagrid` | `DataGrid`, themes, storage adapters, types |
+| `@yourscope/datagrid/headless` | `useDataGrid` and the pure helpers, with no UI |
+| `@yourscope/datagrid/react-query` | `useGridInfiniteQuery` |
+| `@yourscope/datagrid/styles.css` | The stylesheet |

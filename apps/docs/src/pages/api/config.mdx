@@ -1,0 +1,27 @@
+# GridConfig schema
+
+`GridConfig` is the grid's whole layout as plain JSON: column order, sizes, visibility, pinning, sorting, filters, alignment and density. It is what gets persisted, what saved views store, and what `onConfigChange` gives you.
+
+<PropsTable of="GridConfig" />
+
+## Versions and migration
+
+Each saved config has a `version`. When you change your columns in a way old configs can't follow, raise `configVersion` and pass `migrate`:
+
+```tsx
+<DataGrid
+  configVersion={2}
+  migrate={(old, fromVersion) => {
+    if (fromVersion < 2) {
+      // "name" was split into firstName/lastName
+      const order = (old.columnOrder as string[]).flatMap((id) => (id === 'name' ? ['firstName', 'lastName'] : [id]));
+      return { columnOrder: order };
+    }
+    return old;
+  }}
+/>
+```
+
+Whatever you return is then checked: unknown column ids are dropped, new columns are added in their default position, and invalid values fall back to the defaults. A broken or hand-edited config can't break the grid.
+
+<Example name="ControlledConfig" title="A controlled config" />

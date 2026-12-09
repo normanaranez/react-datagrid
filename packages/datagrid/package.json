@@ -12,6 +12,7 @@
   "exports": {
     ".": { "types": "./dist/types/index.d.ts", "import": "./dist/index.js" },
     "./headless": { "types": "./dist/types/headless.d.ts", "import": "./dist/headless.js" },
+    "./react-query": { "types": "./dist/types/reactQuery.d.ts", "import": "./dist/react-query.js" },
     "./styles.css": "./dist/styles.css",
     "./package.json": "./package.json"
   },

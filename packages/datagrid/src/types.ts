@@ -310,6 +310,7 @@ export type GridHotkeyAction =
   | 'toggleExpand';
 
 export interface SidebarOptions {
+  /** Whether the sidebar (and its toolbar toggle) is available. It starts closed unless `initialConfig.sidebarOpen` is true. @default true */
   enabled?: boolean;
   position?: 'left' | 'right';
   tabs?: SidebarTab[];

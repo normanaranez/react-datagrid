@@ -1,0 +1,17 @@
+# Row Selection
+
+Set `selectionMode` to `"single"` or `"multiple"`. Click to select, <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd>+click to toggle, <Kbd>Shift</Kbd>+click for a range, <Kbd>Space</Kbd> on a focused row to toggle. `checkboxSelection` adds a checkbox column with a tri-state "select all".
+
+<Example name="RowSelection" />
+
+## Across pages
+
+With infinite loading, "select all" offers to select every row on the server, not just the loaded ones. The selection is then stored as "all except these ids":
+
+```ts
+type SelectionState =
+  | { mode: 'some'; selectedIds: string[] }
+  | { mode: 'all'; excludedIds: string[] };
+```
+
+<Example name="SelectAcrossPages" />

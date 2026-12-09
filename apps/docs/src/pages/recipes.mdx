@@ -1,0 +1,41 @@
+# Recipes
+
+## Keep the view in the URL
+
+<Example name="UrlState" />
+
+## GraphQL
+
+`fetchPage` is just a function, so any client works:
+
+```ts
+const fetchPage: FetchPage<Person> = async ({ pageParam, pageSize, sorting, columnFilters, signal }) => {
+  const res = await fetch('/graphql', {
+    method: 'POST',
+    signal,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      query: PEOPLE_QUERY,
+      variables: { after: pageParam ?? null, first: pageSize, sort: sorting, filters: columnFilters },
+    }),
+  });
+  const { data } = await res.json();
+  return {
+    rows: data.people.nodes,
+    nextCursor: data.people.pageInfo.hasNextPage ? data.people.pageInfo.endCursor : null,
+    totalCount: data.people.totalCount,
+  };
+};
+```
+
+## Live updates
+
+With `data`, replace the array (new reference) when rows change; selection and scroll position are kept because rows are matched by `getRowId`. With React Query, update the query cache with `queryClient.setQueryData` and the grid follows.
+
+## In a modal
+
+Give the grid a fixed `height` (or let it fill a flex container with `height="100%"`). Popovers render inside the grid, so they stay above the modal.
+
+## Save layouts per user
+
+Use a storage adapter that calls your API, and put the user id in `storageKey`. See [Storage adapter](/api/storage).

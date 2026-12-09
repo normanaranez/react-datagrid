@@ -1,0 +1,198 @@
+# @yourscope/datagrid
+
+An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack.com/table),
+[TanStack Virtual](https://tanstack.com/virtual) and Tailwind CSS. Ships a batteries-included
+`<DataGrid>` component and a headless entry point for fully custom UIs.
+
+[Documentation](https://yourorg.github.io/datagrid/) ·
+[Getting started](https://yourorg.github.io/datagrid/getting-started) ·
+[Props](https://yourorg.github.io/datagrid/api/props) ·
+[Playground](https://yourorg.github.io/datagrid/playground)
+
+> **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://yourorg.github.io/datagrid/changelog).
+
+## Features
+
+- **Fast with big data** — row and column virtualization, optional dynamic row heights.
+- **Three data modes** — client-side `data`, server-side infinite loading via `fetchPage`, or an
+  external loader (e.g. React Query) via `dataSource`.
+- **Sorting & filtering** — multi-column sort; text, number, date and set filters; floating
+  filters and a global quick filter; client- or server-side.
+- **Columns** — grouped headers, drag-to-reorder, resize, pin left/right, show/hide, per-column
+  alignment, a header menu and a columns/filters sidebar.
+- **Selection** — single/multiple row selection with checkboxes, select-all across pages,
+  cell range selection and clipboard copy.
+- **Export** — CSV and Excel (`.xlsx`) export of selected, loaded or all rows.
+- **Persistence & views** — save column layout, sort and filters to `localStorage`,
+  `sessionStorage` or your own backend through a storage adapter; saved views; undo/redo;
+  versioned config with migrations.
+- **Theming** — CSS-variable based tokens, light/dark mode, three densities, and presets
+  matching Material, Ant Design, Bootstrap, Chakra and shadcn/ui.
+- **Accessible & international** — keyboard navigation and configurable hotkeys, ARIA grid
+  semantics, localizable strings and RTL support.
+- **Phase 2 (in progress)** — cell editing with validation, row grouping with aggregations,
+  master/detail rows and footer totals.
+- **React Query adapter** — `@yourscope/datagrid/react-query` for cached infinite loading.
+- **Headless** — `@yourscope/datagrid/headless` exposes `useDataGrid` and the virtualization,
+  filter, selection, clipboard, export and persistence helpers without any markup.
+
+## Install
+
+```sh
+npm install @yourscope/datagrid
+# or
+pnpm add @yourscope/datagrid
+```
+
+Peer dependencies: `react` and `react-dom` 18 or newer. `@tanstack/react-query` 5 is optional.
+
+Import the stylesheet once, e.g. in your app entry:
+
+```ts
+import '@yourscope/datagrid/styles.css';
+```
+
+The stylesheet is precompiled — you don't need Tailwind in your app.
+
+## Quick start
+
+```tsx
+import { DataGrid, localStorageAdapter, type GridColumnDef } from '@yourscope/datagrid';
+import '@yourscope/datagrid/styles.css';
+
+interface Person {
+  id: string;
+  name: string;
+  age: number;
+  department: string;
+  joined: string;
+}
+
+// Define columns outside the component (or memoize them) so they stay stable.
+const columns: GridColumnDef<Person>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'age', header: 'Age', size: 90, meta: { dataType: 'number' } },
+  { accessorKey: 'department', header: 'Department', meta: { filterType: 'set' } },
+  { accessorKey: 'joined', header: 'Joined', meta: { dataType: 'date' } },
+];
+
+// Persists column layout, sort and filters between visits. Omit `storage` to disable.
+const storage = localStorageAdapter();
+
+const people: Person[] = [
+  { id: '1', name: 'Ada Lovelace', age: 36, department: 'Engineering', joined: '2019-03-14' },
+  { id: '2', name: 'Alan Turing', age: 41, department: 'Research', joined: '2020-11-23' },
+];
+
+export function PeopleGrid() {
+  return (
+    <DataGrid
+      columns={columns}
+      data={people}
+      getRowId={(row) => row.id}
+      height={420}
+      selectionMode="multiple"
+      checkboxSelection
+      storage={storage}
+      storageKey="people-grid"
+    />
+  );
+}
+```
+
+`columns` are TanStack Table column definitions; grid-specific options live in `meta`
+(`align`, `filterType`, `dataType`, `valueFormatter`, `pinnable`, `editable`, ...).
+See [ColumnDef & meta](https://yourorg.github.io/datagrid/api/column-def).
+
+### Server-side infinite loading
+
+```tsx
+<DataGrid
+  columns={columns}
+  getRowId={(row) => row.id}
+  pageSize={100}
+  fetchPage={async ({ pageParam, pageSize, sorting, columnFilters, globalFilter, signal }) => {
+    const res = await fetch('/api/people', {
+      method: 'POST',
+      body: JSON.stringify({ cursor: pageParam, pageSize, sorting, columnFilters, globalFilter }),
+      signal,
+    });
+    const { rows, nextCursor, totalCount } = await res.json();
+    return { rows, nextCursor, totalCount }; // nextCursor null/undefined = last page
+  }}
+/>
+```
+
+Sorting and filtering default to server-side (`manualSorting` / `manualFiltering`) in this mode.
+
+With React Query, `useGridInfiniteQuery` from `@yourscope/datagrid/react-query` wraps the same
+`fetchPage` in `useInfiniteQuery` so pages are cached:
+
+```tsx
+import { useGridInfiniteQuery } from '@yourscope/datagrid/react-query';
+
+const { dataSource } = useGridInfiniteQuery({ queryKey: ['people'], fetchPage, pageSize: 100 });
+return <DataGrid columns={columns} getRowId={(row) => row.id} dataSource={dataSource} />;
+```
+
+### Imperative API
+
+Pass a ref to call `getConfig`, `setConfig`, `resetConfig`, `undo`, `redo`, `getSelectedRows`,
+`selectAll`, `clearSelection`, `exportData`, `copySelection`, `autosizeColumns`, `scrollToRow`,
+`refresh` and more:
+
+```tsx
+const gridRef = useRef<DataGridRef<Person>>(null);
+// ...
+<DataGrid ref={gridRef} {...props} />
+gridRef.current?.exportData({ format: 'xlsx', scope: 'all', fileName: 'people' });
+```
+
+## Theming
+
+Pick a preset, override individual tokens, or both. Tokens map to `--dg-*` CSS variables.
+
+```tsx
+import { DataGrid, DataGridThemeProvider, materialTheme } from '@yourscope/datagrid';
+
+// One grid
+<DataGrid theme={materialTheme} colorMode="dark" {...props} />
+
+// Overrides on top of a base theme
+<DataGrid
+  theme={{ base: materialTheme, light: { accent: '#7c3aed', radius: '10px' } }}
+  {...props}
+/>
+
+// Every grid below the provider (a grid's own `theme` prop wins)
+<DataGridThemeProvider theme={materialTheme} colorMode="light" density="compact">
+  <App />
+</DataGridThemeProvider>
+```
+
+Presets: `defaultTheme`, `materialTheme`, `antdTheme`, `bootstrapTheme`, `chakraTheme`,
+`shadcnTheme` (also available as `themes.<name>`). For finer control, the `classNames` prop
+lets you add classes to slots such as `root`, `header`, `row`, `cell` and `toolbar`.
+See [Theming](https://yourorg.github.io/datagrid/theming).
+
+## Documentation
+
+- [Getting started](https://yourorg.github.io/datagrid/getting-started)
+- [Props](https://yourorg.github.io/datagrid/api/props) · [Events](https://yourorg.github.io/datagrid/api/events) · [Ref methods](https://yourorg.github.io/datagrid/api/ref) · [GridConfig](https://yourorg.github.io/datagrid/api/config)
+- [Features](https://yourorg.github.io/datagrid/features/infinite-scroll) · [Theming](https://yourorg.github.io/datagrid/theming) · [Hotkeys](https://yourorg.github.io/datagrid/hotkeys) · [Headless](https://yourorg.github.io/datagrid/headless) · [Performance](https://yourorg.github.io/datagrid/performance)
+
+The docs site lives in [`apps/docs`](apps/docs) and runs locally with `pnpm dev`.
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+- Found a bug? Open an issue with a minimal reproduction — start from
+  [`examples/repro-template`](examples/repro-template).
+- Have a question? Ask in [Discussions](https://github.com/yourorg/datagrid/discussions).
+- Security issue? See [SECURITY.md](SECURITY.md) — please don't open a public issue.
+
+## License
+
+[MIT](LICENSE) © 2026 DataGrid contributors

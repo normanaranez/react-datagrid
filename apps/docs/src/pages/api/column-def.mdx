@@ -1,0 +1,24 @@
+# ColumnDef & meta
+
+Columns are TanStack Table column definitions. Use `accessorKey` or `accessorFn` for leaf columns, and `columns: [...]` for a header group. Grid-specific options go in `meta`.
+
+```tsx
+const columns: GridColumnDef<Person>[] = [
+  { accessorKey: 'firstName', header: 'First name', size: 160 },
+  {
+    id: 'work',
+    header: 'Work',
+    columns: [
+      { accessorKey: 'salary', header: 'Salary', meta: { dataType: 'number', valueFormatter: (v) => usd.format(Number(v)) } },
+    ],
+  },
+];
+```
+
+## Column ids
+
+Each column's id is its `id`, or its `accessorKey` (with `.` replaced by `_`), or its `header` when it's a string. Ids must be unique and stable: they are what gets saved in the config.
+
+## meta
+
+<PropsTable of="GridColumnMeta" />

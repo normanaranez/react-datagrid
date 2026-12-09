@@ -15,6 +15,7 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         headless: 'src/headless.ts',
+        'react-query': 'src/reactQuery.ts',
       },
       formats: ['es'],
     },

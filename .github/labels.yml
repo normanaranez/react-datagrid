@@ -1,0 +1,31 @@
+# Source of truth for repository labels. Synced by .github/workflows/labels.yml.
+- name: bug
+  color: d73a4a
+  description: Something isn't working
+- name: enhancement
+  color: a2eeef
+  description: New feature or request
+- name: docs
+  color: 0075ca
+  description: Documentation and examples
+- name: needs-repro
+  color: fbca04
+  description: Needs a minimal reproduction; auto-closed after 14 days without one
+- name: good first issue
+  color: 7057ff
+  description: Good for newcomers
+- name: help wanted
+  color: 008672
+  description: Extra attention is needed
+- name: a11y
+  color: 5319e7
+  description: Accessibility, keyboard and screen-reader support
+- name: performance
+  color: f9a03f
+  description: Rendering speed, memory, bundle size
+- name: breaking
+  color: b60205
+  description: Changes public API or behaviour in a breaking way
+- name: phase-2
+  color: c5def5
+  description: Planned for phase 2 (editing, master/detail, grouping UI, totals)

@@ -1,0 +1,34 @@
+# Infinite Scroll
+
+Pass `fetchPage` and the grid loads the next page when the user scrolls within `threshold` rows of the end.
+
+<Example name="InfiniteScroll" />
+
+```ts
+type FetchPage<TData> = (params: FetchPageParams) => Promise<FetchPageResult<TData>>;
+```
+
+<PropsTable of="FetchPageParams" />
+
+<PropsTable of="FetchPageResult" />
+
+The cursor can be anything: an offset, a page number or an opaque token. Return `nextCursor: null` on the last page.
+
+The grid:
+
+- never sends two requests for the same page,
+- cancels in-flight requests (through `signal`) when sorting or filters change, and ignores late responses,
+- starts again from the first page when sorting or filters change,
+- shows a retry button when a page fails.
+
+## React Query
+
+`useGridInfiniteQuery` stores the pages in React Query's cache, so they are shared and cached like any other query.
+
+<Example name="InfiniteReactQuery" />
+
+## Bring your own
+
+For any other data layer, pass `dataSource` instead: an object with `rows`, `hasNextPage`, `isFetching`, `isLoading`, `error`, `fetchNextPage` and `retry`.
+
+<PropsTable of="ExternalDataSource" />

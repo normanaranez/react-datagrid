@@ -1,0 +1,89 @@
+name: Bug report
+description: Something in the grid doesn't work as documented.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+
+        **A minimal reproduction is required.** Issues without one are labelled `needs-repro`
+        and closed automatically after 14 days. The fastest way to make one:
+
+        1. Open the repro template on StackBlitz: https://stackblitz.com/github/yourorg/datagrid/tree/main/examples/repro-template
+           (or copy [`examples/repro-template`](https://github.com/yourorg/datagrid/tree/main/examples/repro-template) locally).
+        2. Change `src/App.tsx` until it shows the bug, keeping only what's needed.
+        3. Fork/save it and paste the link below.
+
+        Please search [existing issues](https://github.com/yourorg/datagrid/issues) first. Questions belong in
+        [Discussions](https://github.com/yourorg/datagrid/discussions).
+  - type: input
+    id: version
+    attributes:
+      label: "@yourscope/datagrid version"
+      description: Run `npm ls @yourscope/datagrid` (or `pnpm why`).
+      placeholder: "0.3.1"
+    validations:
+      required: true
+  - type: input
+    id: react-version
+    attributes:
+      label: React version
+      placeholder: "19.1.0"
+    validations:
+      required: false
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser(s)
+      multiple: true
+      options:
+        - Chrome / Chromium
+        - Edge
+        - Firefox
+        - Safari (macOS)
+        - Safari (iOS)
+        - Other (say which below)
+    validations:
+      required: true
+  - type: input
+    id: repro
+    attributes:
+      label: Minimal reproduction link
+      description: |
+        A StackBlitz / CodeSandbox fork of `examples/repro-template`, or a public GitHub repository.
+        Screenshots and code snippets are not a reproduction.
+      placeholder: https://stackblitz.com/edit/...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the reproduction
+        2. Click the "Age" header to sort
+        3. Scroll to the bottom
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include console errors and screenshots/recordings if helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: OS, screen reader, framework (Next.js, Remix...), anything else relevant.
+    validations:
+      required: false

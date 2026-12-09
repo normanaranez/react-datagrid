@@ -1,0 +1,11 @@
+# Pinning
+
+Pin columns to the left or right edge from the header menu, the sidebar, or with <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd>+<Kbd>Shift</Kbd>+<Kbd>P</Kbd> (left → right → none). Pinned columns stay in place while the middle scrolls sideways.
+
+<Example name="Pinning" />
+
+Pinning a column in a group pins the whole top-level group. In RTL layouts, "left" means the start edge, which is on the right.
+
+```tsx
+<DataGrid initialConfig={{ columnPinning: { left: ['name'], right: ['joined'] } }} />
+```

@@ -1,0 +1,17 @@
+# Config Persistence
+
+Give the grid a `storageKey` and its layout (order, sizes, visibility, pinning, sorting, filters, alignment, density) is saved and restored. Writes are debounced.
+
+<Example name="Persistence" />
+
+## Undo and redo
+
+Layout changes are kept in a history of up to 50 steps. Use <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd>+<Kbd>Z</Kbd> and <Kbd>Ctrl</Kbd>/<Kbd>⌘</Kbd>+<Kbd>Shift</Kbd>+<Kbd>Z</Kbd>, the toolbar buttons, or `ref.undo()` and `ref.redo()`. A drag that resizes a column counts as one step.
+
+## Controlled
+
+Pass `config` and `onConfigChange` to keep the config in your own state, a URL, or a store. See [GridConfig schema](/api/config) and the [URL recipe](/recipes).
+
+## Import and export
+
+`ref.exportConfig()` returns the config as JSON; `ref.importConfig(json)` checks it and applies it.

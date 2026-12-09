@@ -1,0 +1,24 @@
+# Filtering
+
+Each column gets a filter based on `meta.filterType` or, failing that, `meta.dataType`:
+
+| Type | Operators |
+| --- | --- |
+| text | contains, does not contain, equals, starts with, ends with, blank, not blank |
+| number | `=`, `≠`, `<`, `≤`, `>`, `≥`, between, blank |
+| date | on, before, after, between, today, last 7 days, this month |
+| set | pick values from a list (searchable, with select all) |
+
+Active filters show as chips above the grid. The search box in the toolbar searches every column.
+
+<Example name="Filtering" />
+
+## On the server
+
+With `fetchPage`, filters are sent to the server. Set filter options can come from `meta.filterOptions` or from `getFilterOptions(columnId)`, which may be async.
+
+<Example name="ServerFilters" />
+
+Filter values are plain JSON, so they persist and travel in the URL:
+
+<PropsTable of="NumberFilterValue" />

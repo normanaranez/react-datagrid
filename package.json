@@ -11,10 +11,15 @@
     "build": "pnpm --filter @yourscope/datagrid build && pnpm --filter docs build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "lint": "oxlint packages apps"
+    "lint": "oxlint packages apps",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "@playwright/test": "^1.65.2",
     "axe-core": "^4.14.1",
     "oxlint": "^1.97.0",

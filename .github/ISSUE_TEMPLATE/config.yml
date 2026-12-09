@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & help
+    url: https://github.com/yourorg/datagrid/discussions/categories/q-a
+    about: Ask usage questions and get help from the community in GitHub Discussions.
+  - name: Ideas & API proposals
+    url: https://github.com/yourorg/datagrid/discussions/categories/ideas
+    about: Discuss larger ideas and public API changes before opening an issue.
+  - name: Security vulnerability
+    url: https://github.com/yourorg/datagrid/security/advisories/new
+    about: Report vulnerabilities privately. Please do not open a public issue.

@@ -1,0 +1,31 @@
+# Theming
+
+A theme is a set of tokens: colours, radius, font, shadows and densities. The grid turns them into CSS variables (`--dg-*`) on its root element, and its Tailwind classes read those variables.
+
+<Example name="Theming" />
+
+## Presets
+
+`themes.default`, `themes.material`, `themes.antd`, `themes.bootstrap`, `themes.chakra` and `themes.shadcn`. Each has light and dark tokens. The shadcn preset reads your shadcn CSS variables (`--background`, `--primary`, …), so it follows your app's theme.
+
+## Your own
+
+Override a few tokens on top of a preset:
+
+<Example name="CustomTheme" />
+
+<PropsTable of="GridTokens" />
+
+## For the whole app
+
+`DataGridThemeProvider` sets the theme and mode for every grid inside it:
+
+```tsx
+<DataGridThemeProvider theme={themes.material} colorMode="dark">
+  <App />
+</DataGridThemeProvider>
+```
+
+## Class names
+
+For one-off changes, `classNames` adds classes to parts of the grid (`root`, `toolbar`, `header`, `headerCell`, `row`, `cell` and more).

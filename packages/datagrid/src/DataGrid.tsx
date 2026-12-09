@@ -65,7 +65,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     sidebar,
     height = 480,
   } = props;
-  const sidebarEnabled = sidebar?.enabled ?? false;
+  const sidebarEnabled = sidebar?.enabled ?? true;
   const isRtl = props.dir === 'rtl';
 
   /* ------------------------------ grid model ----------------------------- */
