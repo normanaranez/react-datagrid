@@ -1,0 +1,2608 @@
+{
+  "CellEditorProps": {
+    "description": "Props passed to a custom cell editor (Phase 2).",
+    "members": [
+      {
+        "name": "value",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "row",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnId",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "onChange",
+        "type": "(value: unknown) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "onCommit",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "onCancel",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "options",
+        "type": "ReadonlyArray<{ label: string; value: unknown }>",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "GridColumnMeta": {
+    "description": "Extra options a grid column understands, stored on `columnDef.meta`.",
+    "members": [
+      {
+        "name": "align",
+        "type": "Align",
+        "optional": true,
+        "description": "Cell content alignment. Numbers default to right, text to left."
+      },
+      {
+        "name": "headerAlign",
+        "type": "Align",
+        "optional": true,
+        "description": "Header label alignment. Independent from `align` and from parent groups."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": true,
+        "description": "Plain-text label used in menus, the sidebar and exports when `header` is a function."
+      },
+      {
+        "name": "pinnable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "movable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "resizable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "sortable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "filterable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "filterType",
+        "type": "FilterType",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "filterOptions",
+        "type": "ReadonlyArray<string>",
+        "optional": true,
+        "description": "Static options for the set filter. Client grids derive them from data when omitted."
+      },
+      {
+        "name": "hideable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "lockPosition",
+        "type": "boolean",
+        "optional": true,
+        "description": "Keeps the column at its position: it cannot be dragged and others cannot be dropped past it."
+      },
+      {
+        "name": "exportable",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "valueFormatter",
+        "type": "BivariantFn<[value: unknown, row: unknown], string>",
+        "optional": true,
+        "description": "Formats the value for display, copy and export."
+      },
+      {
+        "name": "exportValue",
+        "type": "BivariantFn<[value: unknown, row: unknown], ExportCellValue>",
+        "optional": true,
+        "description": "Overrides the value written to CSV/Excel."
+      },
+      {
+        "name": "dataType",
+        "type": "'text' | 'number' | 'date' | 'boolean'",
+        "optional": true,
+        "description": "Marks the value as numeric for default alignment, filters and Excel output."
+      },
+      {
+        "name": "editable",
+        "type": "boolean | BivariantFn<[row: unknown], boolean>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "editor",
+        "type": "'text' | 'number' | 'select' | 'date' | 'checkbox' | ComponentType<CellEditorProps>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "editorOptions",
+        "type": "ReadonlyArray<{ label: string; value: unknown }>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "validate",
+        "type": "BivariantFn<[value: unknown, row: unknown], string | null | undefined>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "aggregation",
+        "type": "AggregationKind | BivariantFn<[values: unknown[]], unknown>",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "SortItem": {
+    "description": "",
+    "members": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "desc",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "FilterItem": {
+    "description": "",
+    "members": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "AlignmentConfig": {
+    "description": "",
+    "members": [
+      {
+        "name": "align",
+        "type": "Align",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "headerAlign",
+        "type": "Align",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "GridConfig": {
+    "description": "Serializable grid layout: everything a user can change about the grid.",
+    "members": [
+      {
+        "name": "version",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnOrder",
+        "type": "string[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnSizing",
+        "type": "Record<string, number>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnVisibility",
+        "type": "Record<string, boolean>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnPinning",
+        "type": "{ left: string[]; right: string[] }",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sorting",
+        "type": "SortItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnFilters",
+        "type": "FilterItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "globalFilter",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "alignment",
+        "type": "Record<string, AlignmentConfig>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "grouping",
+        "type": "string[]",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "sidebarOpen",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "density",
+        "type": "Density",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "StorageAdapter": {
+    "description": "Key-value storage used for config and saved views. May be sync or async.",
+    "members": [
+      {
+        "name": "get",
+        "type": "(key: string) => string | null | Promise<string | null>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "set",
+        "type": "(key: string, value: string) => void | Promise<void>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "remove",
+        "type": "(key: string) => void | Promise<void>",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "GridView": {
+    "description": "",
+    "members": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "config",
+        "type": "GridConfig",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "readOnly",
+        "type": "boolean",
+        "optional": true,
+        "description": "Built-in views passed through the `views` prop are read-only."
+      }
+    ]
+  },
+  "ViewsState": {
+    "description": "",
+    "members": [
+      {
+        "name": "views",
+        "type": "GridView[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "activeViewId",
+        "type": "string | null",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "defaultViewId",
+        "type": "string | null",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "FetchPageParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "pageParam",
+        "type": "TCursor | undefined",
+        "optional": false,
+        "description": "`undefined` for the first page, then the previous page's `nextCursor`."
+      },
+      {
+        "name": "pageSize",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sorting",
+        "type": "SortItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnFilters",
+        "type": "FilterItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "globalFilter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "grouping",
+        "type": "string[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "signal",
+        "type": "AbortSignal",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "FetchPageResult": {
+    "description": "",
+    "members": [
+      {
+        "name": "rows",
+        "type": "TData[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "nextCursor",
+        "type": "TCursor | null",
+        "optional": true,
+        "description": "`null` or `undefined` means there are no more pages."
+      },
+      {
+        "name": "totalCount",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "FetchAllParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "sorting",
+        "type": "SortItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnFilters",
+        "type": "FilterItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "globalFilter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "signal",
+        "type": "AbortSignal",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "onProgress",
+        "type": "(loaded: number, total?: number) => void",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "ExternalDataSource": {
+    "description": "Rows supplied by an external loader such as React Query's `useInfiniteQuery`.\nSee `useInfiniteQueryDataSource` in the `react-query` entry.",
+    "members": [
+      {
+        "name": "rows",
+        "type": "TData[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "hasNextPage",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "isFetching",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "isLoading",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "error",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "fetchNextPage",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "retry",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "totalCount",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "CellEventParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "row",
+        "type": "GridRow<TData>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnId",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "event",
+        "type": "React.MouseEvent<HTMLElement>",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "ContextMenuItem": {
+    "description": "",
+    "members": [
+      {
+        "name": "id",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "onSelect",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "shortcut",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "separatorBefore",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "ContextMenuParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "kind",
+        "type": "'header' | 'cell'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnId",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "row",
+        "type": "GridRow<TData>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "unknown",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "defaultItems",
+        "type": "ContextMenuItem[]",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "ExportOptions": {
+    "description": "",
+    "members": [
+      {
+        "name": "format",
+        "type": "ExportFormat",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "scope",
+        "type": "ExportScope",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "fileName",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "includeHeaders",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "CellEditParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "row",
+        "type": "TData",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowId",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnId",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "oldValue",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "newValue",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "HotkeysOptions": {
+    "description": "",
+    "members": [
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "bindings",
+        "type": "Partial<Record<GridHotkeyAction, string | null>>",
+        "optional": true,
+        "description": "Override or disable (`null`) individual shortcuts by action id."
+      }
+    ]
+  },
+  "SidebarOptions": {
+    "description": "",
+    "members": [
+      {
+        "name": "enabled",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "position",
+        "type": "'left' | 'right'",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "tabs",
+        "type": "SidebarTab[]",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "defaultTab",
+        "type": "SidebarTab",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "DataGridProps": {
+    "description": "",
+    "members": [
+      {
+        "name": "columns",
+        "type": "ReadonlyArray<GridColumnDef<TData>>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "data",
+        "type": "ReadonlyArray<TData>",
+        "optional": true,
+        "description": "Client-side rows. Mutually exclusive with `fetchPage` and `dataSource`."
+      },
+      {
+        "name": "fetchPage",
+        "type": "FetchPage<TData>",
+        "optional": true,
+        "description": "Server-side infinite loading."
+      },
+      {
+        "name": "dataSource",
+        "type": "ExternalDataSource<TData>",
+        "optional": true,
+        "description": "Rows loaded by an external loader such as React Query."
+      },
+      {
+        "name": "fetchAllForExport",
+        "type": "(params: FetchAllParams) => Promise<TData[]>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "getFilterOptions",
+        "type": "(columnId: string) => Promise<string[]> | string[]",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "pageSize",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "threshold",
+        "type": "number",
+        "optional": true,
+        "description": "Rows from the end at which the next page is requested. Default 10."
+      },
+      {
+        "name": "getRowId",
+        "type": "(row: TData, index: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "manualSorting",
+        "type": "boolean",
+        "optional": true,
+        "description": "Sorting runs on the server. Defaults to `true` when `fetchPage` or `dataSource` is set."
+      },
+      {
+        "name": "manualFiltering",
+        "type": "boolean",
+        "optional": true,
+        "description": "Filtering runs on the server. Defaults to `true` when `fetchPage` or `dataSource` is set."
+      },
+      {
+        "name": "rowHeight",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "dynamicRowHeight",
+        "type": "boolean",
+        "optional": true,
+        "description": "Measure each row's real height (variable row heights)."
+      },
+      {
+        "name": "overscan",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "columnOverscan",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "height",
+        "type": "number | string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "defaultColumn",
+        "type": "Partial<GridColumnDef<TData>>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "selectionMode",
+        "type": "SelectionMode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "checkboxSelection",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "isRowSelectable",
+        "type": "(row: TData) => boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "enableCellSelection",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "copyHeaders",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "floatingFilters",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "showToolbar",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "theme",
+        "type": "ThemeInput",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "colorMode",
+        "type": "ColorMode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "locale",
+        "type": "Partial<GridLocale>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "dir",
+        "type": "'ltr' | 'rtl'",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "classNames",
+        "type": "Partial<Record<ClassNameSlot, string>>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "sidebar",
+        "type": "SidebarOptions",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "initialConfig",
+        "type": "Partial<GridConfig>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "config",
+        "type": "GridConfig",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onConfigChange",
+        "type": "(config: GridConfig, change: ConfigChangeMeta) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "storage",
+        "type": "StorageAdapter",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "storageKey",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "configVersion",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "migrate",
+        "type": "(config: Record<string, unknown>, fromVersion: number) => Partial<GridConfig>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "views",
+        "type": "GridView[]",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "hotkeys",
+        "type": "HotkeysOptions",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onRowClick",
+        "type": "(row: GridRow<TData>, event: React.MouseEvent<HTMLElement>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onRowDoubleClick",
+        "type": "(row: GridRow<TData>, event: React.MouseEvent<HTMLElement>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onCellClick",
+        "type": "(params: CellEventParams<TData>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onCellContextMenu",
+        "type": "(params: CellEventParams<TData>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onSortChange",
+        "type": "(sorting: SortItem[]) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onFilterChange",
+        "type": "(filters: FilterItem[], globalFilter: string) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onColumnMove",
+        "type": "(columnId: string, columnOrder: string[]) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onColumnResize",
+        "type": "(columnSizing: Record<string, number>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onColumnPin",
+        "type": "(columnIds: string[], side: PinSide | false) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onColumnVisibilityChange",
+        "type": "(visibility: Record<string, boolean>) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onSelectionChange",
+        "type": "(selection: SelectionState, selectedRows: TData[]) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onScrollEnd",
+        "type": "() => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onExport",
+        "type": "(options: ExportOptions) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onRenderError",
+        "type": "(error: unknown, info: { rowId: string; columnId: string }) => void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "getContextMenuItems",
+        "type": "(params: ContextMenuParams<TData>) => ContextMenuItem[]",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "emptyState",
+        "type": "ReactNode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "loadingState",
+        "type": "ReactNode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "errorState",
+        "type": "(error: unknown, retry: () => void) => ReactNode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "toolbar",
+        "type": "(defaultToolbar: ReactNode) => ReactNode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "onCellEdit",
+        "type": "(params: CellEditParams<TData>) => Promise<void> | void",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "renderDetail",
+        "type": "(row: GridRow<TData>) => ReactNode",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "detailHeight",
+        "type": "'auto' | number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "expandMode",
+        "type": "'single' | 'multiple'",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "showGroupPanel",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "showFooterTotals",
+        "type": "boolean",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "aria-label",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "DataGridRef": {
+    "description": "Imperative API available through `ref`.",
+    "members": [
+      {
+        "name": "getConfig",
+        "type": "() => GridConfig",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setConfig",
+        "type": "(config: Partial<GridConfig>) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resetConfig",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportConfig",
+        "type": "() => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "importConfig",
+        "type": "(json: string) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "undo",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "redo",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getSelectedRows",
+        "type": "() => TData[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getSelectionState",
+        "type": "() => SelectionState",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearSelection",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "selectAll",
+        "type": "(acrossPages?: boolean) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportData",
+        "type": "(options: ExportOptions) => Promise<void>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "copySelection",
+        "type": "() => Promise<string>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "autosizeColumns",
+        "type": "(columnIds?: string[]) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "scrollToRow",
+        "type": "(index: number) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "refresh",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "focus",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "GridTokens": {
+    "description": "Colour, typography and elevation tokens. Each maps to a `--dg-*` CSS variable.",
+    "members": [
+      {
+        "name": "bg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "headerBg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "headerText",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "border",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowHover",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowSelected",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowStripe",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rangeBg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rangeBorder",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "text",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "textMuted",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "accent",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "accentText",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "danger",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "radius",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "font",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "fontSize",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "headerFontWeight",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pinnedShadow",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "focusRing",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "menuBg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "menuShadow",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "inputBg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "inputBorder",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "overlayBg",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "skeleton",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "DensityTokens": {
+    "description": "Sizes that change with density.",
+    "members": [
+      {
+        "name": "rowHeight",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "headerHeight",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "cellPaddingX",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "GridTheme": {
+    "description": "",
+    "members": [
+      {
+        "name": "name",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "light",
+        "type": "GridTokens",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "dark",
+        "type": "GridTokens",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "density",
+        "type": "Record<Density, DensityTokens>",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "ThemeOverrides": {
+    "description": "Overrides applied on top of a base theme (the default theme when omitted).",
+    "members": [
+      {
+        "name": "base",
+        "type": "GridTheme",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "light",
+        "type": "Partial<GridTokens>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "dark",
+        "type": "Partial<GridTokens>",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "density",
+        "type": "Partial<Record<Density, Partial<DensityTokens>>>",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "DataState": {
+    "description": "",
+    "members": [
+      {
+        "name": "status",
+        "type": "InfiniteStatus",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "error",
+        "type": "unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "hasNextPage",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "isFetching",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "totalCount",
+        "type": "number | undefined",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "isServer",
+        "type": "boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "fetchNextPage",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "retry",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "refresh",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "GridActions": {
+    "description": "",
+    "members": [
+      {
+        "name": "moveColumn",
+        "type": "(activeId: string, overId: string) => boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "canMoveColumn",
+        "type": "(id: string) => boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pinColumn",
+        "type": "(id: string, side: PinSide | false) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "cyclePin",
+        "type": "(id: string) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getPinSide",
+        "type": "(id: string) => PinSide | false",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setAlign",
+        "type": "(id: string, target: 'cell' | 'header', align: Align) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getAlign",
+        "type": "(id: string) => Required<AlignmentConfig>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setVisibility",
+        "type": "(ids: string[], visible: boolean) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setColumnFilter",
+        "type": "(id: string, value: unknown) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearFilters",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setGlobalFilter",
+        "type": "(value: string) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setSorting",
+        "type": "(sorting: SortingState) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "toggleSidebar",
+        "type": "(open?: boolean) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setDensity",
+        "type": "(density: Density) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setGrouping",
+        "type": "(grouping: string[]) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setColumnSizes",
+        "type": "(sizes: Record<string, number>) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resetColumn",
+        "type": "(id: string) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resetColumns",
+        "type": "() => void",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "DataGridInstance": {
+    "description": "",
+    "members": [
+      {
+        "name": "table",
+        "type": "ReactTable<GridFeatures, TData>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rows",
+        "type": "GridRow<TData>[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "config",
+        "type": "GridConfig",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "configApi",
+        "type": "GridConfigApi",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnTree",
+        "type": "ColumnNode[]",
+        "optional": false,
+        "description": "Column hierarchy in the current display order."
+      },
+      {
+        "name": "columnIndex",
+        "type": "Map<string, ColumnNode>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getColumnInfo",
+        "type": "(id: string) => ColumnInfo | undefined",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getLabel",
+        "type": "(id: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "data",
+        "type": "DataState",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "selection",
+        "type": "RowSelectionApi & { count: number | undefined; selectedRows: () => TData[] }",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "actions",
+        "type": "GridActions",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "views",
+        "type": "ViewsApi",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "locale",
+        "type": "GridLocale",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "options",
+        "type": "UseDataGridOptions<TData>",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "GridLocale": {
+    "description": "Every user-visible string in the grid. Pass a partial object to override some.",
+    "members": [
+      {
+        "name": "code",
+        "type": "string",
+        "optional": false,
+        "description": "BCP 47 tag used for `Intl` number and date formatting."
+      },
+      {
+        "name": "grid",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "loading",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "loadingMore",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "noRows",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "noRowsFiltered",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "error",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "retry",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "endOfData",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowsCount",
+        "type": "(shown: number, total: number | undefined) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "renderError",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "search",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "searchPlaceholder",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearSearch",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "export",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportCsv",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportExcel",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportScope",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportScopeSelected",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportScopeLoaded",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportScopeAll",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "exportProgress",
+        "type": "(loaded: number, total?: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "cancel",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "density",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "densityCompact",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "densityStandard",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "densityComfortable",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "toggleSidebar",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "shortcuts",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "undo",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "redo",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sortAscending",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sortDescending",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearSort",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sortOrder",
+        "type": "(index: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearFilter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearAllFilters",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "activeFilters",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pinLeft",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pinRight",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "unpin",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "alignLeft",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "alignCenter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "alignRight",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "cellAlignment",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "headerAlignment",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "autosizeColumn",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "autosizeAll",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "hideColumn",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resetColumn",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resetColumns",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnMenu",
+        "type": "(column: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "resizeColumn",
+        "type": "(column: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "dragColumn",
+        "type": "(column: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "groupBy",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "ungroup",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterContains",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterNotContains",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterEquals",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterStartsWith",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterEndsWith",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterBlank",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterNotBlank",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterNotEquals",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterLessThan",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterLessThanOrEqual",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterGreaterThan",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterGreaterThanOrEqual",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterBetween",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterOn",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterBefore",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterAfter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterToday",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterLast7Days",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterThisMonth",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterValue",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterValueTo",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterOperator",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterSearchValues",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filterSelectAll",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "apply",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "reset",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "selectRow",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "selectAllRows",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "selectAllAcrossPages",
+        "type": "(total: number | undefined) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "allRowsSelected",
+        "type": "(count: number | undefined) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "rowsSelected",
+        "type": "(count: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "clearSelection",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columns",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "filters",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "views",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "searchColumns",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "noFilterableColumns",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "showColumn",
+        "type": "(column: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pin",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "alignment",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "viewName",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "saveView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "saveAsNewView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "renameView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "duplicateView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "deleteView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setDefaultView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "defaultView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "viewModified",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "noView",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "builtIn",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "copySuffix",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "newViewName",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "shortcutsTitle",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "close",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "shortcutLabels",
+        "type": "Record<string, string>",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "edit",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "invalidValue",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "expandRow",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "collapseRow",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "expandAll",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "collapseAll",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "groupPanelPlaceholder",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "total",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "groupRowCount",
+        "type": "(count: number) => string",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "TextFilterValue": {
+    "description": "",
+    "members": [
+      {
+        "name": "kind",
+        "type": "'text'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "op",
+        "type": "TextFilterOp",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "NumberFilterValue": {
+    "description": "",
+    "members": [
+      {
+        "name": "kind",
+        "type": "'number'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "op",
+        "type": "NumberFilterOp",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      },
+      {
+        "name": "valueTo",
+        "type": "number",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "DateFilterValue": {
+    "description": "",
+    "members": [
+      {
+        "name": "kind",
+        "type": "'date'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "op",
+        "type": "DateFilterOp",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "optional": true,
+        "description": "ISO date string `YYYY-MM-DD`."
+      },
+      {
+        "name": "valueTo",
+        "type": "string",
+        "optional": true,
+        "description": ""
+      }
+    ]
+  },
+  "SetFilterValue": {
+    "description": "",
+    "members": [
+      {
+        "name": "kind",
+        "type": "'set'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "values",
+        "type": "string[]",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  }
+}

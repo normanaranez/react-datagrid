@@ -60,6 +60,9 @@ function HeaderCellInner<TData extends RowData>({ header, ariaColIndex, dragDisa
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
+    // dnd-kit's keyboard sensor (Space picks the column up).
+    if (!isSystem) sortable.listeners?.onKeyDown?.(e);
+    if (e.defaultPrevented) return;
     if (e.key === 'Enter' && canSort) {
       e.preventDefault();
       column.toggleSorting(undefined, e.shiftKey);
@@ -83,7 +86,10 @@ function HeaderCellInner<TData extends RowData>({ header, ariaColIndex, dragDisa
   return (
     <div
       ref={sortable.setNodeRef}
+      {...(isSystem ? {} : sortable.attributes)}
+      {...(isSystem ? {} : sortable.listeners)}
       role="columnheader"
+      tabIndex={0}
       aria-colindex={ariaColIndex}
       aria-colspan={isGroup ? header.colSpan : undefined}
       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : canSort ? 'none' : undefined}
@@ -98,10 +104,6 @@ function HeaderCellInner<TData extends RowData>({ header, ariaColIndex, dragDisa
       }}
       className={`dg-cell group/header relative flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header text-dg-header-text select-none ${canSort ? 'cursor-pointer' : ''} ${over ? 'bg-dg-hover' : ''} ${ui.classNames.headerCell ?? ''}`}
       style={{ ...style, fontWeight: 'var(--dg-header-font-weight)' as CSSProperties['fontWeight'] }}
-      {...(isSystem ? {} : sortable.attributes)}
-      {...(isSystem ? {} : sortable.listeners)}
-      role="columnheader"
-      tabIndex={0}
     >
       {over ? <span aria-hidden className="absolute inset-y-1 start-0 w-0.5 rounded bg-dg-accent" /> : null}
       <div className={`flex min-w-0 flex-1 items-center gap-1 ${justify[headerAlign]}`}>
@@ -110,39 +112,52 @@ function HeaderCellInner<TData extends RowData>({ header, ariaColIndex, dragDisa
         </span>
         <SortIndicator direction={sorted} index={sortIndex} multi={multiSort} />
       </div>
-      {canFilter ? (
-        <button
-          ref={filterRef}
-          type="button"
-          aria-label={`${grid.locale.filter} ${label}`}
-          aria-haspopup="dialog"
-          aria-expanded={filterOpen}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            ui.setFilterOpenFor(filterOpen ? null : id);
-          }}
-          className={`rounded p-0.5 hover:bg-dg-hover ${filtered ? 'text-dg-accent' : 'text-dg-muted opacity-0 group-hover/header:opacity-100 focus-visible:opacity-100'}`}
-        >
-          <IconFilter fill={filtered ? 'currentColor' : 'none'} />
-        </button>
+      {filtered ? (
+        <span className="shrink-0 text-dg-accent" role="img" aria-label={grid.locale.activeFilters}>
+          <IconFilter fill="currentColor" width={12} height={12} />
+        </span>
       ) : null}
-      {!isSystem ? (
-        <button
-          ref={menuRef}
-          type="button"
-          aria-label={grid.locale.columnMenu(label)}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            setMenuOpen((o) => !o);
-          }}
-          className="rounded p-0.5 text-dg-muted opacity-0 group-hover/header:opacity-100 hover:bg-dg-hover focus-visible:opacity-100 aria-expanded:opacity-100"
+      {canFilter || !isSystem ? (
+        <span
+          className={`absolute inset-y-0 end-1.5 flex items-center gap-0.5 bg-dg-header ps-1 opacity-0 group-hover/header:opacity-100 focus-within:opacity-100 ${menuOpen || filterOpen ? 'opacity-100' : ''}`}
         >
-          <IconMenu />
-        </button>
+          {canFilter ? (
+            <button
+              ref={filterRef}
+              type="button"
+              aria-label={`${grid.locale.filter} ${label}`}
+              aria-haspopup="dialog"
+              aria-expanded={filterOpen}
+              onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                ui.setFilterOpenFor(filterOpen ? null : id);
+              }}
+              className={`rounded p-0.5 hover:bg-dg-hover ${filtered ? 'text-dg-accent' : 'text-dg-muted'}`}
+            >
+              <IconFilter fill={filtered ? 'currentColor' : 'none'} />
+            </button>
+          ) : null}
+          {!isSystem ? (
+            <button
+              ref={menuRef}
+              type="button"
+              aria-label={grid.locale.columnMenu(label)}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenuOpen((o) => !o);
+              }}
+              className="rounded p-0.5 text-dg-muted hover:bg-dg-hover"
+            >
+              <IconMenu />
+            </button>
+          ) : null}
+        </span>
       ) : null}
       {column.getCanResize() && !isSystem ? (
         <ResizeHandle header={header} label={grid.locale.resizeColumn(label)} onAutosize={() => ui.autosize(header.getLeafHeaders().map((h) => h.column.id))} />

@@ -1,2 +1,61 @@
 @import 'tailwindcss';
 @source '../../../packages/datagrid/src';
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  scroll-padding-top: 4.5rem;
+}
+
+/* Minimal typography for MDX pages. */
+.prose-docs {
+  line-height: 1.7;
+}
+.prose-docs > h1 {
+  @apply mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white;
+}
+.prose-docs > h2 {
+  @apply mt-10 mb-3 border-b border-zinc-200 pb-1 text-2xl font-semibold text-zinc-900 dark:border-zinc-800 dark:text-white;
+}
+.prose-docs > h3 {
+  @apply mt-6 mb-2 text-lg font-semibold text-zinc-900 dark:text-white;
+}
+.prose-docs > p,
+.prose-docs > ul,
+.prose-docs > ol {
+  @apply my-3;
+}
+.prose-docs > ul {
+  @apply list-disc ps-6;
+}
+.prose-docs > ol {
+  @apply list-decimal ps-6;
+}
+.prose-docs a {
+  @apply text-blue-700 underline underline-offset-2 dark:text-blue-300;
+}
+.prose-docs :not(pre) > code {
+  @apply rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] dark:bg-zinc-800;
+}
+.prose-docs > pre {
+  @apply my-4 overflow-auto rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800;
+}
+.prose-docs > table {
+  @apply my-4 w-full border-collapse text-sm;
+}
+.prose-docs > table th,
+.prose-docs > table td {
+  @apply border border-zinc-200 px-3 py-1.5 text-start align-top dark:border-zinc-800;
+}
+.prose-docs > table th {
+  @apply bg-zinc-50 font-semibold dark:bg-zinc-900;
+}
+.prose-docs blockquote {
+  @apply border-s-4 border-zinc-300 ps-4 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400;
+}
+
+/* Shiki dual themes */
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}

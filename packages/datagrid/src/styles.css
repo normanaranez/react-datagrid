@@ -3,6 +3,9 @@
  * so the host app's base styles are untouched) and maps the grid's CSS
  * variables into Tailwind colours: `bg-dg-header`, `text-dg-muted`, `border-dg`…
  */
+/* Declare Tailwind's standard layer order first, so a host app's preflight (base)
+   never overrides the grid's utilities regardless of stylesheet order. */
+@layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @source './';

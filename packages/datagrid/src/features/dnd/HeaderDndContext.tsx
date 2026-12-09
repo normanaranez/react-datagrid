@@ -48,7 +48,11 @@ export function ColumnDndContext({
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      // Enter is reserved for sorting on headers; Space picks a column up.
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] },
+    }),
   );
 
   const sameParent = (a: unknown, b: unknown) => {
@@ -89,7 +93,7 @@ export function ColumnDndContext({
         announcements,
         screenReaderInstructions: {
           draggable:
-            'To pick up a column, press Space or Enter. Use the arrow keys to move it within its group, then press Space or Enter to drop it, or Escape to cancel.',
+            'To pick up a column, press Space. Use the arrow keys to move it within its group, then press Space or Enter to drop it, or Escape to cancel.',
         },
         ...(container ? { container } : {}),
       }}
