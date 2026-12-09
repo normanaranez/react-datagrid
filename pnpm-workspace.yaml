@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - apps/*
+  - examples/*
+allowBuilds:
+  '@parcel/watcher': true
+minimumReleaseAgeExclude:
+  - write-excel-file@4.1.10
