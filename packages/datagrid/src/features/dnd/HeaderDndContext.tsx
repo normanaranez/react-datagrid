@@ -6,9 +6,11 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCenter,
+  pointerWithin,
   useSensor,
   useSensors,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
@@ -26,6 +28,26 @@ export function getDragData(data: unknown): ColumnDragData | null {
   if (typeof current !== 'object' || current === null || !('parentId' in current)) return null;
   return current as ColumnDragData;
 }
+
+/**
+ * Only columns with the same parent as the dragged one are drop targets, so a
+ * wide group header snaps to its nearest *sibling* instead of a child of some
+ * other group (which the move rules would then refuse). Targets that aren't
+ * columns (the group-by panel) win when the pointer is over them.
+ */
+export const siblingCollision: CollisionDetection = (args) => {
+  const active = getDragData(args.active.data);
+  const others = args.droppableContainers.filter((c) => getDragData(c.data) === null);
+  if (others.length > 0) {
+    const hits = pointerWithin({ ...args, droppableContainers: others });
+    if (hits.length > 0) return hits;
+  }
+  const siblings = args.droppableContainers.filter((c) => {
+    const data = getDragData(c.data);
+    return data !== null && active !== null && data.parentId === active.parentId;
+  });
+  return closestCenter({ ...args, droppableContainers: siblings });
+};
 
 /**
  * dnd-kit context for reordering columns. `onMove` applies the move rules and
@@ -64,7 +86,9 @@ export function ColumnDndContext({
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up column ${getLabel(String(active.id))}.`,
     onDragOver: ({ active, over }) =>
-      over
+      over && getDragData(over.data) === null
+        ? `Column ${getLabel(String(active.id))} is over the group-by panel.`
+        : over
         ? sameParent(active.data, over.data)
           ? `Column ${getLabel(String(active.id))} is over ${getLabel(String(over.id))}.`
           : `Column ${getLabel(String(active.id))} cannot move outside its group.`
@@ -84,7 +108,7 @@ export function ColumnDndContext({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={siblingCollision}
       modifiers={axis === 'free' ? [] : [axis === 'horizontal' ? restrictToHorizontalAxis : restrictToVerticalAxis]}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}

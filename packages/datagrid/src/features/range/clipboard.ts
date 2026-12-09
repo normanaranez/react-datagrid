@@ -9,7 +9,11 @@ export function toTsvField(value: unknown): string {
 }
 
 export function toTsv(rows: ReadonlyArray<ReadonlyArray<unknown>>): string {
-  return rows.map((r) => r.map(toTsvField).join('\t')).join('\n');
+  const text = rows.map((r) => r.map(toTsvField).join('\t')).join('\n');
+  // parseTsv drops one trailing newline (Excel adds one), so when the last row is
+  // blank, end with a newline to keep that row.
+  const last = rows.at(-1);
+  return rows.length > 1 && last !== undefined && last.every((v) => toTsvField(v) === '') ? `${text}\n` : text;
 }
 
 /** Parses TSV from the clipboard (Excel quoting rules) into a matrix of strings. */

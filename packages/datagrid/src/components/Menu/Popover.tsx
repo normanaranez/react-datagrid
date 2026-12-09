@@ -128,6 +128,12 @@ export function Popover({
       aria-modal={role === 'dialog' ? false : undefined}
       tabIndex={-1}
       onKeyDown={onKeyDown}
+      // React events bubble through portals: without this, a click in a header's
+      // menu or filter would also sort the column, and a press could start a drag.
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
       className={`fixed z-50 min-w-48 rounded-dg bg-dg-menu p-1 text-dg-text shadow-dg-menu outline-none ${className ?? ''}`}
       style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
     >

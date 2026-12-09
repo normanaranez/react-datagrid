@@ -32,5 +32,12 @@ export function formatValue(value: unknown, row: unknown, meta: GridColumnMeta |
     return Number.isNaN(d.getTime()) ? value : dateFormat(locale).format(d);
   }
   if (typeof value === 'boolean') return value ? '✓' : '';
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
   return String(value);
 }

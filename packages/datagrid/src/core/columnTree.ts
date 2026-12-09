@@ -181,11 +181,40 @@ export function distributeResize(
   children: ReadonlyArray<{ id: string; size: number; minSize?: number; maxSize?: number }>,
   delta: number,
 ): Record<string, number> {
-  const total = children.reduce((s, c) => s + c.size, 0) || 1;
-  const out: Record<string, number> = {};
-  for (const c of children) {
-    const next = c.size + (delta * c.size) / total;
-    out[c.id] = Math.round(Math.min(c.maxSize ?? Number.POSITIVE_INFINITY, Math.max(c.minSize ?? 20, next)));
+  const min = (c: (typeof children)[number]) => c.minSize ?? 20;
+  const max = (c: (typeof children)[number]) => c.maxSize ?? Number.POSITIVE_INFINITY;
+  const sizes = new Map(children.map((c) => [c.id, c.size]));
+  // Split proportionally; whatever a clamped child can't take goes to the rest.
+  let remaining = delta;
+  let free = children.slice();
+  while (Math.abs(remaining) > 1e-9 && free.length > 0) {
+    const total = free.reduce((s, c) => s + (sizes.get(c.id) ?? 0), 0) || free.length;
+    let used = 0;
+    const stillFree: typeof free = [];
+    for (const c of free) {
+      const current = sizes.get(c.id) ?? 0;
+      const share = (remaining * (total === free.length && current === 0 ? 1 : current)) / total;
+      const next = Math.min(max(c), Math.max(min(c), current + share));
+      used += next - current;
+      sizes.set(c.id, next);
+      if (next > min(c) && next < max(c)) stillFree.push(c);
+    }
+    remaining -= used;
+    if (stillFree.length === free.length && Math.abs(used) < 1e-9) break;
+    free = stillFree;
   }
+  // Round to whole pixels with the largest-remainder method, so the total is exact.
+  const exact = children.map((c) => sizes.get(c.id) ?? c.size);
+  const target = Math.round(exact.reduce((a, b) => a + b, 0));
+  const floored = exact.map(Math.floor);
+  let left = target - floored.reduce((a, b) => a + b, 0);
+  const order = exact.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    floored[i] = (floored[i] ?? 0) + 1;
+    left--;
+  }
+  const out: Record<string, number> = {};
+  children.forEach((c, i) => (out[c.id] = floored[i] ?? c.size));
   return out;
 }

@@ -44,10 +44,11 @@ function FloatingFilter<TData extends RowData>({ column }: { column: GridColumn<
 
   const label = `${grid.locale.filter} ${grid.getLabel(column.id)}`;
   if (isSystemColumn(column.id) || !column.getCanFilter()) {
-    return <div className="h-full shrink-0 border-e border-b border-dg-border bg-dg-header" style={{ width: column.getSize() }} />;
+    return <div role="gridcell" className="h-full shrink-0 border-e border-b border-dg-border bg-dg-header" style={{ width: column.getSize() }} />;
   }
   return (
     <div
+      role="gridcell"
       className={`flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header px-1 ${ui.classNames.filterRow ?? ''}`}
       style={{ width: column.getSize() }}
     >

@@ -12,11 +12,12 @@ export const aggregations: Record<AggregationKind, (values: readonly unknown[]) 
   },
   min: (values) => {
     const n = nums(values);
-    return n.length ? Math.min(...n) : null;
+    // A loop, not Math.min(...n): spreading 100k+ values overflows the call stack.
+    return n.length ? n.reduce((a, b) => (b < a ? b : a)) : null;
   },
   max: (values) => {
     const n = nums(values);
-    return n.length ? Math.max(...n) : null;
+    return n.length ? n.reduce((a, b) => (b > a ? b : a)) : null;
   },
   count: (values) => values.length,
 };

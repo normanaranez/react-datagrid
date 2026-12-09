@@ -10,7 +10,7 @@ export function GroupPanel() {
   const { grid } = useGridUi();
   const t = grid.locale;
   const grouping = grid.config.grouping ?? [];
-  const { setNodeRef, isOver } = useDroppable({ id: GROUP_PANEL_ID, data: { parentId: '__group__', kind: 'header' } });
+  const { setNodeRef, isOver } = useDroppable({ id: GROUP_PANEL_ID, data: { target: 'group-panel' } });
   return (
     <div
       ref={setNodeRef}

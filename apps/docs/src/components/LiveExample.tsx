@@ -19,10 +19,12 @@ export function LiveExample({
   return (
     <section className="not-prose my-6 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800" aria-labelledby={id}>
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-        <h3 id={id} className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-          {title ?? 'Example'}
-          {file ? <span className="ms-2 font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">{file}</span> : null}
-        </h3>
+        <div className="flex items-baseline gap-2">
+          <h3 id={id} className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+            {title ?? 'Example'}
+          </h3>
+          {file ? <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{file}</span> : null}
+        </div>
         <div role="tablist" aria-label="Example view" className="flex gap-1 text-xs">
           {(['preview', 'code'] as const).map((t) => (
             <button

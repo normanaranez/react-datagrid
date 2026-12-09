@@ -48,6 +48,14 @@
     border-radius: var(--dg-radius);
     -webkit-font-smoothing: antialiased;
   }
+  /* Native controls (checkboxes, selects, date inputs) follow the grid's mode and accent. */
+  .dg-root {
+    color-scheme: light;
+    accent-color: var(--dg-accent);
+  }
+  .dg-root[data-dg-mode='dark'] {
+    color-scheme: dark;
+  }
   .dg-root *,
   .dg-root *::before,
   .dg-root *::after {
@@ -74,6 +82,10 @@
   }
   .dg-cell {
     padding-inline: var(--dg-cell-px);
+  }
+  /* Built-in columns (checkbox, expand) are narrow and fixed: no theme padding. */
+  .dg-cell[data-col-id^='__'] {
+    padding-inline: 0;
   }
   .dg-cell[data-range='true'] {
     background-color: var(--dg-range-bg);

@@ -17,3 +17,17 @@ jobs:
       - run: pnpm build
       # Needs the built library, so it runs after `pnpm build` rather than in `pnpm typecheck`.
       - run: pnpm --filter repro-template exec tsc --noEmit
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Interaction, axe accessibility and visual tests against the built docs site.
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }

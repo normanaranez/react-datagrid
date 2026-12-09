@@ -1,0 +1,244 @@
+import {
+  CONFIG_VERSION,
+  configsEqual,
+  createDefaultConfig,
+  migrateConfig,
+  parseConfig,
+  sanitizeConfig,
+  stableStringify,
+} from '../../src/features/persistence/config';
+import type { GridConfig } from '../../src';
+import { groupedLeafOrder, makeDefaults } from '../fixtures';
+
+describe('createDefaultConfig', () => {
+  it('builds an empty layout in definition order', () => {
+    expect(createDefaultConfig(makeDefaults())).toEqual({
+      version: 1,
+      columnOrder: groupedLeafOrder,
+      columnSizing: {},
+      columnVisibility: {},
+      columnPinning: { left: [], right: [] },
+      sorting: [],
+      columnFilters: [],
+      globalFilter: '',
+      alignment: {},
+      grouping: [],
+      sidebarOpen: false,
+      density: 'standard',
+    });
+  });
+
+  it('copies default visibility, density, sidebar and version', () => {
+    const visibility = { city: false };
+    const c = createDefaultConfig(makeDefaults({ columnVisibility: visibility, density: 'compact', sidebarOpen: true, version: 4 }));
+    expect(c).toMatchObject({ columnVisibility: { city: false }, density: 'compact', sidebarOpen: true, version: 4 });
+    expect(c.columnVisibility).not.toBe(visibility);
+  });
+
+  it('merges and sanitizes an initial config', () => {
+    const c = createDefaultConfig(makeDefaults(), {
+      columnOrder: ['joined', 'age'],
+      sorting: [{ id: 'age', desc: true }, { id: 'ghost', desc: false }],
+      density: 'comfortable',
+    });
+    expect(c.columnOrder).toEqual(['joined', 'age', 'city', 'firstName', 'lastName']);
+    expect(c.sorting).toEqual([{ id: 'age', desc: true }]);
+    expect(c.density).toBe('comfortable');
+  });
+});
+
+describe('sanitizeConfig', () => {
+  const defaults = makeDefaults();
+
+  it('turns garbage into the default config', () => {
+    for (const raw of [null, undefined, 42, 'x', [], { columnOrder: 'nope' }]) {
+      expect(sanitizeConfig(raw, defaults)).toEqual(createDefaultConfig(defaults));
+    }
+  });
+
+  it('normalizes column order: drops unknown ids, appends new columns, keeps groups contiguous', () => {
+    const c = sanitizeConfig({ columnOrder: ['removed', 'city', 'firstName', 'age'] }, defaults);
+    expect(c.columnOrder).toEqual(['city', 'age', 'firstName', 'lastName', 'joined']);
+  });
+
+  it('falls back to the default order when columnOrder is not a string array', () => {
+    expect(sanitizeConfig({ columnOrder: ['joined', 42] }, defaults).columnOrder).toEqual(groupedLeafOrder);
+  });
+
+  it('keeps only positive finite sizes for known leaf columns', () => {
+    const c = sanitizeConfig(
+      { columnSizing: { firstName: 120, age: 0, city: -5, joined: Number.POSITIVE_INFINITY, name: 300, ghost: 100, lastName: '80' } },
+      defaults,
+    );
+    expect(c.columnSizing).toEqual({ firstName: 120 });
+  });
+
+  it('keeps boolean visibility for known leaves over the defaults', () => {
+    const c = sanitizeConfig(
+      { columnVisibility: { city: false, age: 'no', ghost: false, name: false } },
+      makeDefaults({ columnVisibility: { joined: false } }),
+    );
+    expect(c.columnVisibility).toEqual({ joined: false, city: false });
+  });
+
+  it('filters pinning to known leaves and never pins a column on both sides', () => {
+    const c = sanitizeConfig({ columnPinning: { left: ['firstName', 'ghost', 'name'], right: ['firstName', 'joined'] } }, defaults);
+    expect(c.columnPinning).toEqual({ left: ['firstName'], right: ['joined'] });
+    expect(sanitizeConfig({ columnPinning: { left: 'x' } }, defaults).columnPinning).toEqual({ left: [], right: [] });
+  });
+
+  it('keeps well-formed sort items for known columns, dropping extra keys', () => {
+    const c = sanitizeConfig(
+      {
+        sorting: [
+          { id: 'age', desc: true, extra: 1 },
+          { id: 'ghost', desc: false },
+          { id: 'city', desc: 'yes' },
+          'age',
+          null,
+        ],
+      },
+      defaults,
+    );
+    expect(c.sorting).toEqual([{ id: 'age', desc: true }]);
+  });
+
+  it('keeps filters for known columns that have a value key', () => {
+    const value = { kind: 'text', op: 'contains', value: 'a' };
+    const c = sanitizeConfig(
+      { columnFilters: [{ id: 'city', value }, { id: 'ghost', value }, { id: 'age' }, { id: 'joined', value: undefined }] },
+      defaults,
+    );
+    expect(c.columnFilters).toEqual([
+      { id: 'city', value },
+      { id: 'joined', value: undefined },
+    ]);
+  });
+
+  it('keeps valid alignment for known columns (groups included) and drops invalid entries', () => {
+    const c = sanitizeConfig(
+      {
+        alignment: {
+          name: { headerAlign: 'right' },
+          age: { align: 'center', headerAlign: 'diagonal' },
+          city: { align: 'up' },
+          ghost: { align: 'left' },
+          joined: 'left',
+        },
+      },
+      defaults,
+    );
+    expect(c.alignment).toEqual({ name: { headerAlign: 'right' }, age: { align: 'center' } });
+  });
+
+  it('keeps cell and header alignment as independent fields', () => {
+    const c = sanitizeConfig({ alignment: { age: { align: 'left', headerAlign: 'right' } } }, defaults);
+    expect(c.alignment.age).toEqual({ align: 'left', headerAlign: 'right' });
+  });
+
+  it('validates globalFilter, grouping, sidebarOpen and density', () => {
+    const c = sanitizeConfig(
+      { globalFilter: 5, grouping: ['city', 'details', 'ghost'], sidebarOpen: 'yes', density: 'huge' },
+      makeDefaults({ sidebarOpen: true, density: 'compact' }),
+    );
+    expect(c).toMatchObject({ globalFilter: '', grouping: ['city'], sidebarOpen: true, density: 'compact' });
+    const ok = sanitizeConfig({ globalFilter: 'abc', sidebarOpen: false, density: 'comfortable' }, defaults);
+    expect(ok).toMatchObject({ globalFilter: 'abc', sidebarOpen: false, density: 'comfortable' });
+  });
+
+  it('always stamps the current version', () => {
+    expect(sanitizeConfig({ version: 99 }, defaults).version).toBe(CONFIG_VERSION);
+  });
+
+  it('is idempotent', () => {
+    const once = sanitizeConfig(
+      { columnOrder: ['joined'], columnSizing: { age: 80 }, sorting: [{ id: 'age', desc: false }], alignment: { age: { align: 'left' } } },
+      defaults,
+    );
+    expect(sanitizeConfig(once, defaults)).toEqual(once);
+  });
+});
+
+describe('migrateConfig', () => {
+  it('returns non-objects unchanged', () => {
+    expect(migrateConfig(null, 2, () => ({}))).toBeNull();
+    expect(migrateConfig('x', 2)).toBe('x');
+  });
+
+  it('does not migrate when versions match or there is no migrate function', () => {
+    const migrate = vi.fn(() => ({}));
+    const raw = { version: 2, sorting: [] };
+    expect(migrateConfig(raw, 2, migrate)).toBe(raw);
+    expect(migrate).not.toHaveBeenCalled();
+    expect(migrateConfig({ version: 1 }, 2)).toEqual({ version: 1 });
+  });
+
+  it('calls migrate with the stored version (0 when missing) and stamps the new version', () => {
+    const migrate = vi.fn((c: Record<string, unknown>, from: number): Partial<GridConfig> => ({
+      columnOrder: from === 0 ? (c.order as string[]) : [],
+    }));
+    expect(migrateConfig({ order: ['b', 'a'] }, 3, migrate)).toEqual({ order: ['b', 'a'], columnOrder: ['b', 'a'], version: 3 });
+    expect(migrate).toHaveBeenCalledWith({ order: ['b', 'a'] }, 0);
+    migrateConfig({ version: 2 }, 3, migrate);
+    expect(migrate).toHaveBeenLastCalledWith({ version: 2 }, 2);
+  });
+
+  it('feeds into sanitizeConfig', () => {
+    const migrated = migrateConfig({ version: 0, cols: ['joined'] }, 1, (c) => ({ columnOrder: c.cols as string[] }));
+    expect(sanitizeConfig(migrated, makeDefaults()).columnOrder[0]).toBe('joined');
+  });
+});
+
+describe('parseConfig', () => {
+  it('parses JSON and returns null for invalid JSON', () => {
+    expect(parseConfig('{"a":1}')).toEqual({ a: 1 });
+    expect(parseConfig('[1,2]')).toEqual([1, 2]);
+    expect(parseConfig('{oops')).toBeNull();
+    expect(parseConfig('')).toBeNull();
+  });
+});
+
+describe('stableStringify', () => {
+  it('sorts object keys at every level', () => {
+    expect(stableStringify({ b: 1, a: { d: 2, c: 3 } })).toBe('{"a":{"c":3,"d":2},"b":1}');
+    expect(stableStringify({ a: 1, b: 2 })).toBe(stableStringify({ b: 2, a: 1 }));
+  });
+
+  it('keeps array order', () => {
+    expect(stableStringify([3, 1, 2])).toBe('[3,1,2]');
+    expect(stableStringify(['a', 'b'])).not.toBe(stableStringify(['b', 'a']));
+  });
+
+  it('omits undefined properties and writes null for top-level undefined', () => {
+    expect(stableStringify({ a: undefined, b: 1 })).toBe('{"b":1}');
+    expect(stableStringify(undefined)).toBe('null');
+    expect(stableStringify(null)).toBe('null');
+  });
+
+  it('matches JSON.stringify for primitives and strings with special characters', () => {
+    expect(stableStringify('a"b')).toBe(JSON.stringify('a"b'));
+    expect(stableStringify(1.5)).toBe('1.5');
+    expect(stableStringify(true)).toBe('true');
+  });
+});
+
+describe('configsEqual', () => {
+  const base = createDefaultConfig(makeDefaults());
+
+  it('is true for the same layout with keys in a different order', () => {
+    const reordered = JSON.parse(JSON.stringify(base)) as GridConfig;
+    const shuffled = Object.fromEntries(Object.entries(reordered).reverse()) as unknown as GridConfig;
+    expect(configsEqual(base, shuffled)).toBe(true);
+  });
+
+  it('ignores sidebarOpen', () => {
+    expect(configsEqual(base, { ...base, sidebarOpen: !base.sidebarOpen })).toBe(true);
+  });
+
+  it('detects real layout changes', () => {
+    expect(configsEqual(base, { ...base, density: 'compact' })).toBe(false);
+    expect(configsEqual(base, { ...base, columnOrder: [...base.columnOrder].reverse() })).toBe(false);
+    expect(configsEqual(base, { ...base, alignment: { age: { align: 'left' } } })).toBe(false);
+    expect(configsEqual(base, { ...base, sorting: [{ id: 'age', desc: false }] })).toBe(false);
+  });
+});

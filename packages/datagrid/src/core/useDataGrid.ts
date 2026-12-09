@@ -146,6 +146,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const shapes = useMemo(() => columns.map(asShape), [columns]);
   const tree = useMemo(() => buildTreeFromDefs(shapes), [shapes]);
   const columnInfo = useMemo(() => indexColumnDefs(shapes), [shapes]);
+  // Built-in columns (checkbox, expand) aren't in the user's tree but still carry meta (e.g. align).
+  const systemInfo = useMemo(() => indexColumnDefs((systemColumns ?? []).map(asShape)), [systemColumns]);
   const systemIds = useMemo(
     () => (systemColumns ?? []).map((c) => asShape(c).id ?? ''),
     [systemColumns],
@@ -409,6 +411,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     enableCellRangeSelection: true,
     enableCellSelectionDrag: true,
     enableMultiSort: true,
+    sortDescFirst: false,
     isMultiSortEvent: (e: unknown) => typeof e === 'object' && e !== null && 'shiftKey' in e && e.shiftKey === true,
     autoResetCellSelection: false,
     defaultColumn: {
@@ -483,7 +486,10 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       update((cfg) => ({ ...cfg, columnPinning: next }), { type: 'pin', columnIds: ids, from, to: side });
       onColumnPin?.(ids, side);
     };
-    const getAlign = (id: string) => ({ ...getDefaultAlignment(columnInfo.get(id)), ...configRef.current.alignment[id] });
+    const getAlign = (id: string) => ({
+      ...getDefaultAlignment(columnInfo.get(id) ?? systemInfo.get(id)),
+      ...configRef.current.alignment[id],
+    });
 
     return {
       canMoveColumn: canMove,
@@ -603,6 +609,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     };
   }, [
     columnInfo,
+    systemInfo,
     columnIndex,
     tree,
     update,
