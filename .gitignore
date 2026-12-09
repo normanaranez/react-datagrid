@@ -5,3 +5,7 @@ playwright-report
 test-results
 *.tsbuildinfo
 .DS_Store
+
+# Copied from the repo root by the library prepack script
+packages/datagrid/LICENSE
+packages/datagrid/README.md

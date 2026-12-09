@@ -8,7 +8,9 @@
     "**/*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "README.md"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -35,7 +37,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "size": "size-limit",
-    "bench": "tsx bench/run.ts"
+    "bench": "tsx bench/run.ts",
+    "prepack": "cp ../../LICENSE ../../README.md ."
   },
   "peerDependencies": {
     "@tanstack/react-query": ">=5.0.0",

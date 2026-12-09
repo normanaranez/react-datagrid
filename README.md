@@ -44,7 +44,8 @@ npm install @yourscope/datagrid
 pnpm add @yourscope/datagrid
 ```
 
-Peer dependencies: `react` and `react-dom` 18 or newer. `@tanstack/react-query` 5 is optional.
+Peer dependencies: `react` and `react-dom` 18 or newer (tested with React 19). `@tanstack/react-query` 5 is
+optional and only needed for the React Query adapter.
 
 Import the stylesheet once, e.g. in your app entry:
 
@@ -183,6 +184,41 @@ See [Theming](https://yourorg.github.io/datagrid/theming).
 
 The docs site lives in [`apps/docs`](apps/docs) and runs locally with `pnpm dev`.
 
+## Developing this project
+
+Requirements: Node 24 and pnpm 12 (`corepack enable` picks up the version pinned in `package.json`).
+
+```sh
+pnpm install
+pnpm dev          # docs site with every example, at http://localhost:5173
+```
+
+### Layout
+
+| Path | What it is |
+| --- | --- |
+| [`packages/datagrid`](packages/datagrid) | The library: `src/` (components, core, features, theme), `tests/`, `bench/` |
+| [`apps/docs`](apps/docs) | Docs site (Vite, React Router, MDX); examples live in `src/examples` |
+| [`examples/repro-template`](examples/repro-template) | Minimal app to fork for bug reports |
+| [`e2e`](e2e) | Playwright tests: interactions, accessibility (axe) and visual snapshots |
+| [`.github`](.github) | CI, release and docs workflows; issue and PR templates |
+
+### Scripts
+
+| Command | Does |
+| --- | --- |
+| `pnpm build` | Builds the library, then the docs |
+| `pnpm typecheck` | Type-checks every package |
+| `pnpm lint` | Lints with oxlint |
+| `pnpm test` | Unit, component and SSR tests (Vitest) |
+| `pnpm test:e2e` | Playwright tests against a production build of the docs |
+| `pnpm --filter @yourscope/datagrid size` | Checks bundle sizes against their budgets |
+| `pnpm --filter @yourscope/datagrid bench` | Times 100k-row filtering, export and clipboard against budgets |
+| `pnpm changeset` | Records a change for the next release |
+
+Visual snapshots are generated on Linux; update them with `pnpm test:e2e --update-snapshots`.
+CI runs all of the above on every push and pull request.
+
 ## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our
@@ -195,4 +231,4 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and ou
 
 ## License
 
-[MIT](LICENSE) © 2026 DataGrid contributors
+[MIT](LICENSE) © 2026 Norman Aranez
