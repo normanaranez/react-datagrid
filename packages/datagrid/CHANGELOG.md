@@ -1,0 +1,54 @@
+# @normanaranez/react-datagrid
+
+## 0.1.0
+
+_2026-12-10_
+
+First release: a React data grid built on TanStack Table, TanStack Virtual and Tailwind CSS.
+
+### Data
+
+- Client-side `data`, server-side infinite loading with `fetchPage` (cursor or offset), or an external loader through `dataSource`. A React Query adapter ships at `@normanaranez/react-datagrid/react-query`.
+- Row and column virtualization, with optional dynamic row heights.
+- **Tree data:** hierarchical rows from `getDataPath`, `getChildren` or `getParentId`.
+  - Parent rows missing from the data are created automatically.
+  - `meta.aggregation` shows totals on parent rows.
+  - Filtering keeps the ancestors of matching rows, and selecting a parent selects all its descendants.
+  - The grid uses `treegrid` roles and supports arrow-key navigation.
+  - The ref has `expandAll()` and `collapseAll()`.
+- CSV and Excel export of selected, loaded or all rows. Grouped headers become merged cells in Excel.
+
+### Columns
+
+- Grouped headers. Drag and drop respects the hierarchy: children move among their siblings, and a group moves as one unit.
+- Resize and autosize, pin left or right, show and hide, cell and header alignment, and a columns sidebar.
+
+### Finding and selecting rows
+
+- Multi-column sorting, on the client or the server.
+- Text, number, date and set filters, floating filters, quick search and filter chips.
+- Single or multiple row selection with checkboxes, including select-all across server pages.
+- Excel-style cell ranges, with copy as TSV.
+
+### Fitting in
+
+- Saving and restoring layouts:
+  - column layout, sort and filters are saved through a storage adapter (localStorage by default);
+  - undo and redo;
+  - saved views;
+  - versioned config with migrations.
+- Look:
+  - theming with CSS-variable tokens;
+  - five presets: Material, Ant Design, Bootstrap, Chakra and shadcn/ui;
+  - light and dark mode, and three densities.
+- Language and keyboard:
+  - i18n and RTL;
+  - configurable hotkeys;
+  - full keyboard navigation and ARIA grid roles.
+- A headless entry point, `@normanaranez/react-datagrid/headless`.
+
+### Defaults to know about
+
+- The columns sidebar is enabled by default (`sidebar.enabled: true`).
+- Number columns sort ascending on the first click.
+- In CSV export, cells that start with `=`, `+`, `-` or `@` get a leading `'`, so spreadsheets don't run them as formulas.

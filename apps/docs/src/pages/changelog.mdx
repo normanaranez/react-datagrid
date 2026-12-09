@@ -2,6 +2,21 @@
 
 Releases are made with [Changesets](https://github.com/changesets/changesets). The full history is in `packages/datagrid/CHANGELOG.md` and on the [GitHub releases page](https://github.com/normanaranez/react-datagrid/releases).
 
-## Unreleased
+## 0.1.0
 
-- First release: the Phase 1 feature set described in these docs.
+_2026-12-10_
+
+The first release, with the Phase 1 feature set described in these docs plus [tree data](/features/tree-data):
+
+- Client data, infinite scroll from any paged API, and row and column virtualization.
+- Tree data from paths, nested children or parent ids.
+- Grouped columns with drag and drop, resizing, pinning, alignment and a columns sidebar.
+- Sorting, filters, quick search, row selection and cell ranges with copy.
+- CSV and Excel export.
+- Saved layouts with undo and redo, saved views, theming, dark mode, i18n and RTL, and hotkeys.
+
+Defaults to know about:
+
+- The columns sidebar is enabled by default.
+- Number columns sort ascending on the first click.
+- In CSV export, cells that start with `=`, `+`, `-` or `@` get a leading `'`, so spreadsheets don't run them as formulas.

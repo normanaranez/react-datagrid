@@ -112,7 +112,7 @@ export function DocLayout() {
           <NavLink to="/" className="font-semibold text-zinc-900 dark:text-white">
             DataGrid
           </NavLink>
-          <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v0.0.0</span>
+          <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v{__LIB_VERSION__}</span>
           <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">
             <label className="flex items-center gap-1.5">
               <span className="hidden text-zinc-500 md:inline">Grid theme</span>
