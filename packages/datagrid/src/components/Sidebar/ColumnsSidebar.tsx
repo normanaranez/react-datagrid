@@ -6,6 +6,7 @@ import { useGridUi } from '../GridContext';
 import { SidebarTree } from './SidebarTree';
 import { FiltersPanel } from './FiltersPanel';
 import { ViewsPanel } from './ViewsPanel';
+import { RowGroupsSection } from './RowGroupsSection';
 import { inputClass } from '../../features/filter/filters/shared';
 
 /** Tool panel with Columns, Filters and Views tabs. */
@@ -52,6 +53,7 @@ export function ColumnsSidebar({ options }: { options: SidebarOptions }) {
       <div role="tabpanel" id={`dg-panel-${tab}`} aria-labelledby={`dg-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'columns' ? (
           <div className="flex flex-col gap-2 p-2">
+            {grid.groupingEnabled && grid.options.showGroupPanel ? <RowGroupsSection /> : null}
             <div className="flex gap-1">
               <input
                 type="search"

@@ -135,6 +135,10 @@ export interface GridLocale {
   groupRowCount: (count: number) => string;
   /** Label of the group holding blank values. */
   groupBlank: string;
+  rowGroups: string;
+  moveGroupUp: string;
+  moveGroupDown: string;
+  groupByColumn: (label: string) => string;
 }
 
 export const en: GridLocale = {
@@ -295,4 +299,8 @@ export const en: GridLocale = {
   total: 'Total',
   groupRowCount: (count) => `(${count.toLocaleString('en-US')})`,
   groupBlank: '(Blank)',
+  rowGroups: 'Row groups',
+  moveGroupUp: 'Move group up',
+  moveGroupDown: 'Move group down',
+  groupByColumn: (label) => `Group by ${label}`,
 };

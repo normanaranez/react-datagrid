@@ -210,3 +210,32 @@ describe('row grouping: expansion, keyboard and ARIA', () => {
     expect(ref.current?.getConfig().grouping ?? []).toEqual([]);
   });
 });
+
+describe('row grouping: columns sidebar', () => {
+  const lastGrouping = (fn: ReturnType<typeof vi.fn>) => (fn.mock.calls.at(-1)?.[0] as { grouping?: string[] }).grouping;
+  const renderWithSidebar = (grouping: string[]) => {
+    const onConfigChange = vi.fn();
+    renderGrid({ initialConfig: { grouping, sidebarOpen: true }, onConfigChange });
+    return onConfigChange;
+  };
+
+  it('sidebar "Group by" adds a grouping', () => {
+    const onConfigChange = renderWithSidebar(['dept']);
+    fireEvent.click(screen.getByRole('button', { name: 'Group by Team' }));
+    expect(lastGrouping(onConfigChange)).toEqual(['dept', 'team']);
+  });
+
+  it('remove chip ungroups', () => {
+    const onConfigChange = renderWithSidebar(['dept', 'team']);
+    const section = screen.getByRole('region', { name: 'Row groups' });
+    fireEvent.click(within(section).getByRole('button', { name: 'Ungroup Department' }));
+    expect(lastGrouping(onConfigChange)).toEqual(['team']);
+  });
+
+  it('move down swaps the order', () => {
+    const onConfigChange = renderWithSidebar(['dept', 'team']);
+    const section = screen.getByRole('region', { name: 'Row groups' });
+    fireEvent.click(within(section).getAllByRole('button', { name: 'Move group down' })[0]!);
+    expect(lastGrouping(onConfigChange)).toEqual(['team', 'dept']);
+  });
+});
