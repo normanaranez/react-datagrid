@@ -54,6 +54,9 @@ import { useViews, type ViewsApi } from '../features/persistence/views';
 import { useInfiniteRows, type DataQuery, type InfiniteStatus } from '../features/infinite/useInfiniteRows';
 import { useRowSelection, countSelected, setRowsSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
 import { groupCheckState, groupLeafIds } from '../features/grouping/groupSelection';
+import { useServerGroups, type ServerGroupsApi } from '../features/grouping/useServerGroups';
+import { isServerNode } from '../features/grouping/serverGroups';
+import { useWarnOnce } from './warnOnce';
 import { mergeLocale } from '../features/i18n/LocaleProvider';
 import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
@@ -122,6 +125,8 @@ export interface DataGridInstance<TData extends RowData> {
   allRowIds: string[];
   /** True for a group header row. */
   isGroupRow: (row: GridRow<TData>) => boolean;
+  /** Server grouping state (`fetchGroups` + `fetchPage` while grouped), else null. */
+  serverGroups: ServerGroupsApi<TData> | null;
   /** Row grouping is available (off with `treeData` or `renderDetail`). */
   groupingEnabled: boolean;
   /** Rows are currently grouped. */
@@ -221,7 +226,25 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     }),
     [config.sorting, config.columnFilters, config.globalFilter, activeGrouping],
   );
-  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query });
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+  // Server grouping: lazy group levels from fetchGroups; without it, grouped server data groups the loaded rows.
+  const serverGrouping = activeGrouping.length > 0 && !!options.fetchGroups && !!fetchPage;
+  const serverGroups = useServerGroups<TData>({
+    enabled: serverGrouping,
+    fetchGroups: options.fetchGroups,
+    fetchPage,
+    grouping: activeGrouping,
+    query,
+    pageSize,
+    defaultExpanded: options.groupDefaultExpanded ?? 0,
+    expanded,
+    setExpanded,
+  });
+  useWarnOnce(
+    activeGrouping.length > 0 && !!fetchPage && !options.fetchGroups,
+    '[react-datagrid] Grouping server data without `fetchGroups` groups only the loaded rows. Pass `fetchGroups` to group on the server.',
+  );
+  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query, enabled: !serverGrouping });
 
   const rowsData: TData[] = useMemo(() => {
     if (dataSource) return dataSource.rows;
@@ -241,6 +264,19 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         fetchNextPage: dataSource.fetchNextPage,
         retry: dataSource.retry,
         refresh: dataSource.retry,
+      };
+    }
+    if (serverGroups) {
+      return {
+        status: serverGroups.status,
+        error: serverGroups.error,
+        hasNextPage: false,
+        isFetching: serverGroups.isFetching,
+        totalCount: serverGroups.totalCount,
+        isServer: true,
+        fetchNextPage: noop,
+        retry: () => serverGroups.retry(),
+        refresh: () => serverGroups.retry(),
       };
     }
     if (fetchPage) {
@@ -267,7 +303,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       retry: noop,
       refresh: noop,
     };
-  }, [dataSource, fetchPage, infinite, clientData]);
+  }, [dataSource, fetchPage, infinite, clientData, serverGroups]);
 
   /* --------------------------- transient state --------------------------- */
 
@@ -280,7 +316,6 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     startSize: null,
   });
   const [cellSelection, setCellSelection] = useState<CellSelectionState>([]);
-  const [expanded, setExpanded] = useState<ExpandedState>({});
 
   /* ------------------------------ tree data ------------------------------ */
 
@@ -298,6 +333,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   });
   const treeStateRef = useRef(treeState);
   treeStateRef.current = treeState;
+  const serverGroupsRef = useRef(serverGroups);
+  serverGroupsRef.current = serverGroups;
 
   /* ------------------------------ handlers ------------------------------- */
 
@@ -420,12 +457,19 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const table = useTable<GridFeatures, TData>({
     features: gridFeatures,
     columns: preparedColumns,
-    data: treeState ? treeState.visible.roots : rowsData,
+    data: serverGroups ? (serverGroups.tree.roots as TData[]) : treeState ? treeState.visible.roots : rowsData,
     getRowId: (row: TData, index: number) => {
+      if (isServerNode(row)) return row.id;
       const t = treeStateRef.current;
       return t ? (t.idOf(row) || getRowId(row, index)) : getRowId(row, index);
     },
     ...(treeState ? { getSubRows: (row: TData) => treeStateRef.current?.visible.children.get(row) } : {}),
+    ...(serverGroups
+      ? {
+          getSubRows: (row: TData) => serverGroupsRef.current?.tree.children.get(row) as TData[] | undefined,
+          getRowCanExpand: (row: GridRow<TData>) => isServerNode(row.original) && row.original.__dgServer === 'group',
+        }
+      : {}),
     state: {
       columnOrder: tableColumnOrder,
       columnSizing: config.columnSizing,
@@ -454,7 +498,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     // With tree data the grid filters the tree itself (keeping ancestors of matches).
     manualFiltering: manualFiltering || !!treeState,
     ...(options.renderDetail && !treeState ? { getRowCanExpand: () => true } : {}),
-    manualGrouping: isServer,
+    manualGrouping: serverGrouping,
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
     columnResizeDirection: options.dir === 'rtl' ? 'rtl' : 'ltr',
@@ -465,6 +509,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     sortDescFirst: false,
     isMultiSortEvent: (e: unknown) => typeof e === 'object' && e !== null && 'shiftKey' in e && e.shiftKey === true,
     autoResetCellSelection: false,
+    // New data (live updates, a loaded server group) must not collapse what the user opened.
+    autoResetExpanded: false,
     defaultColumn: {
       size: 150,
       minSize: 48,
@@ -501,7 +547,10 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     if (any) setExpanded((prev) => (prev === true ? prev : { ...prev, ...open }));
   }, [groupedFlatRows, groupDefaultExpanded]);
   const filteredRows = table.getFilteredRowModel().rows;
-  const leafRows = clientGrouped ? filteredRows : rows;
+  const leafRows = useMemo(
+    () => (clientGrouped ? filteredRows : serverGroups ? rows.filter((r) => !isServerNode(r.original)) : rows),
+    [clientGrouped, filteredRows, serverGroups, rows],
+  );
   const leafById = useMemo(() => new Map(leafRows.map((r) => [r.id, r])), [leafRows]);
   const leafByIdRef = useRef(leafById);
   leafByIdRef.current = leafById;
@@ -509,7 +558,10 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     () => (treeState ? treeState.allIds : leafRows.map((r) => r.id)),
     [treeState, leafRows],
   );
-  const isGroupRow = useCallback((row: GridRow<TData>) => row.getIsGrouped(), []);
+  const isGroupRow = useCallback(
+    (row: GridRow<TData>) => row.getIsGrouped() || (isServerNode(row.original) && row.original.__dgServer === 'group'),
+    [],
+  );
   const groupRowById = useCallback((id: string) => {
     const row = rowsRef.current.find((r) => r.id === id);
     return row?.getIsGrouped() ? row : undefined;
@@ -819,6 +871,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     isGroupRow,
     groupingEnabled,
     grouped,
+    serverGroups,
     config,
     configApi,
     columnTree: orderedTree,

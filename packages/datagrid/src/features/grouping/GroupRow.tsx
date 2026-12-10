@@ -8,13 +8,18 @@ import { formatValue } from '../../core/format';
 import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
 import { Checkbox } from '../selection/SelectionColumn';
 import { SELECT_COLUMN_ID, isBlankGroupValue } from '../../core/columns';
+import { isServerNode } from './serverGroups';
 
 const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
 function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridRow<TData>; columns: GridColumn<TData>[]; first: string | undefined }) {
   const { grid, rowHeight } = useGridUi<TData>();
   const leaves = leafRowsOf(row);
-  const groupColumnId = row.groupingColumnId;
+  // Server grouping: the row is a group node from fetchGroups.
+  const node = isServerNode(row.original) && row.original.__dgServer === 'group' ? row.original : null;
+  const groupColumnId = node ? node.columnId : row.groupingColumnId;
+  const groupValue = node ? (node.group.value ?? node.group.key) : row.groupingValue;
+  const count = node ? node.group.count : leaves.length;
   const focused = grid.table.getFocusedCell();
   const focusedColumn = focused?.row.id === row.id ? focused.column.id : undefined;
   return (
@@ -41,11 +46,11 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
               </button>
               <span className="truncate font-semibold">
                 {groupColumnId ? `${grid.getLabel(groupColumnId)}: ` : ''}
-                {isBlankGroupValue(row.groupingValue)
+                {isBlankGroupValue(groupValue)
                   ? grid.locale.groupBlank
-                  : formatValue(row.groupingValue, row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
+                  : formatValue(groupValue, node ? undefined : row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
               </span>
-              <span className="text-dg-muted">{grid.locale.groupRowCount(leaves.length)}</span>
+              <span className="text-dg-muted">{grid.locale.groupRowCount(count)}</span>
             </span>
           );
         } else if (column.id === SELECT_COLUMN_ID && grid.options.selectionMode === 'multiple') {

@@ -1,0 +1,177 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DataGrid } from '../../src';
+import type { FetchGroupsParams, FetchPageParams, GridColumnDef, GroupResult } from '../../src';
+
+interface Person {
+  id: string;
+  name: string;
+  dept: string;
+  team: string;
+  salary: number;
+}
+
+const people: Person[] = [
+  { id: 'a', name: 'Ada', dept: 'Sales', team: 'A', salary: 10 },
+  { id: 'b', name: 'Bob', dept: 'Sales', team: 'A', salary: 20 },
+  { id: 'c', name: 'Cy', dept: 'Sales', team: 'B', salary: 30 },
+  { id: 'd', name: 'Di', dept: 'Tech', team: 'C', salary: 40 },
+  { id: 'e', name: 'Ed', dept: 'Tech', team: 'C', salary: 50 },
+  { id: 'f', name: 'Flo', dept: 'Tech', team: 'D', salary: 60 },
+];
+
+const columns: GridColumnDef<Person>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'dept', header: 'Department' },
+  { accessorKey: 'team', header: 'Team' },
+  { accessorKey: 'salary', header: 'Salary', meta: { aggregation: 'sum' } },
+];
+
+/** Filters `people` by the grid's column filters (text "contains"), then by the group path. */
+function matching(p: { columnFilters: FetchPageParams['columnFilters']; grouping: string[]; groupKeys: string[] }, rows = people) {
+  return rows.filter(
+    (r) =>
+      p.columnFilters.every((f) => String(r[f.id as keyof Person]).toLowerCase().includes(String((f.value as { value?: unknown })?.value ?? f.value).toLowerCase())) &&
+      p.groupKeys.every((k, i) => String(r[p.grouping[i] as keyof Person]) === k),
+  );
+}
+
+function fakeApi(rows = people) {
+  const fetchGroups = vi.fn(async (p: FetchGroupsParams) => {
+    const col = p.grouping[p.groupKeys.length] as keyof Person;
+    const counts = new Map<string, number>();
+    for (const r of matching(p, rows)) counts.set(String(r[col]), (counts.get(String(r[col])) ?? 0) + 1);
+    const groups: GroupResult[] = [...counts].map(([key, count]) => ({ key, count }));
+    return { groups };
+  });
+  const fetchPage = vi.fn(async (p: FetchPageParams) => ({ rows: matching(p, rows) }));
+  return { fetchGroups, fetchPage };
+}
+
+const rowWith = (text: string) => {
+  const row = screen.queryAllByRole('row').find((r) => r.textContent?.includes(text));
+  if (!row) throw new Error(`no row with "${text}"`);
+  return row;
+};
+const expand = (text: string) => fireEvent.click(within(rowWith(text)).getByRole('button', { name: 'Expand row' }));
+
+function renderServer(api: ReturnType<typeof fakeApi>, extra: Partial<Parameters<typeof DataGrid<Person>>[0]> = {}) {
+  return render(
+    <DataGrid<Person>
+      columns={columns}
+      fetchPage={api.fetchPage}
+      fetchGroups={api.fetchGroups}
+      getRowId={(r) => r.id}
+      height={500}
+      showGroupPanel
+      initialConfig={{ grouping: ['dept'] }}
+      {...extra}
+    />,
+  );
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('server grouping: loading', () => {
+  it('loads the top level with fetchGroups({ groupKeys: [] })', async () => {
+    const api = fakeApi();
+    renderServer(api);
+    await waitFor(() => expect(rowWith('Sales').textContent).toContain('(3)'));
+    expect(api.fetchGroups.mock.calls[0]![0]).toMatchObject({ grouping: ['dept'], groupKeys: [], pageParam: undefined });
+    expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('opening a last-level group calls fetchPage with groupKeys [Sales]', async () => {
+    const api = fakeApi();
+    renderServer(api);
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    await waitFor(() => expect(screen.getByText('Ada')).toBeInTheDocument());
+    expect(api.fetchPage.mock.calls[0]![0]).toMatchObject({ groupKeys: ['Sales'], grouping: ['dept'] });
+    expect(screen.queryByText('Di')).not.toBeInTheDocument();
+  });
+
+  it('opening an upper-level group calls fetchGroups with its path', async () => {
+    const api = fakeApi();
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    await waitFor(() => expect(rowWith('Team: A').textContent).toContain('(2)'));
+    expect(api.fetchGroups.mock.calls.at(-1)![0]).toMatchObject({ groupKeys: ['Sales'] });
+    expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('groupDefaultExpanded={-1} never calls fetchPage', async () => {
+    const api = fakeApi();
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] }, groupDefaultExpanded: -1 });
+    await waitFor(() => expect(rowWith('Team: D')).toBeTruthy());
+    expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('a filter change refetches and keeps open groups open', async () => {
+    const api = fakeApi();
+    let ref: import('../../src').DataGridRef<Person> | null = null;
+    renderServer(api, { ref: (r) => void (ref = r) });
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    await waitFor(() => screen.getByText('Bob'));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'a' }] }));
+    await waitFor(() => expect(screen.queryByText('Bob')).not.toBeInTheDocument());
+    // The filter highlights the match inside the cell, so look the row up by its text.
+    await waitFor(() => rowWith('Ada'));
+    expect(screen.queryByText('Bob')).not.toBeInTheDocument();
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('only the latest response lands after rapid filter changes', async () => {
+    const api = fakeApi();
+    const slow: Array<() => void> = [];
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
+      const filter = p.columnFilters[0];
+      const groups = filter ? [{ key: `only-${String(filter.value)}`, count: 1 }] : [{ key: 'Sales', count: 3 }];
+      if (filter?.value === 'first') await new Promise<void>((r) => slow.push(r));
+      return { groups };
+    });
+    let ref: import('../../src').DataGridRef<Person> | null = null;
+    renderServer(api, { ref: (r) => void (ref = r) });
+    await waitFor(() => rowWith('Sales'));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'first' }] }));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'second' }] }));
+    await waitFor(() => rowWith('only-second'));
+    await act(async () => slow.forEach((r) => r()));
+    expect(screen.queryByText(/only-first/)).not.toBeInTheDocument();
+    expect(rowWith('only-second')).toBeTruthy();
+  });
+
+  it('never more than 6 requests in flight', async () => {
+    const api = fakeApi();
+    let inFlight = 0;
+    let peak = 0;
+    const release: Array<() => void> = [];
+    const depts = Array.from({ length: 10 }, (_, i) => `D${i}`);
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
+      if (p.groupKeys.length === 0) return { groups: depts.map((key) => ({ key, count: 1 })) };
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise<void>((r) => release.push(r));
+      inFlight--;
+      return { groups: [{ key: `T-${p.groupKeys[0]}`, count: 1 }] };
+    });
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] }, groupDefaultExpanded: 1 });
+    await waitFor(() => expect(release.length).toBe(6));
+    expect(peak).toBe(6);
+    while (release.length) await act(async () => release.shift()!());
+    await waitFor(() => expect(api.fetchGroups).toHaveBeenCalledTimes(11));
+    while (release.length) await act(async () => release.shift()!());
+    expect(peak).toBe(6);
+  });
+
+  it('server data without fetchGroups groups the loaded rows and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const api = fakeApi();
+    renderServer(api, { fetchGroups: undefined });
+    await waitFor(() => expect(rowWith('Sales').textContent).toContain('(3)'));
+    expect(api.fetchPage.mock.calls[0]![0]).toMatchObject({ groupKeys: [] });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});

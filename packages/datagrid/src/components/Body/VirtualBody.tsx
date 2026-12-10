@@ -6,6 +6,7 @@ import { useGridUi } from '../GridContext';
 import { Row, SkeletonRow } from './Row';
 import { isNearEnd } from '../../features/infinite/useInfiniteRows';
 import { GroupRow } from '../../features/grouping/GroupRow';
+import { isServerNode } from '../../features/grouping/serverGroups';
 import { DetailRow } from '../../features/detail/DetailRow';
 
 export const LOADING_MORE_ROWS = 3;
@@ -51,7 +52,10 @@ export function VirtualBody<TData extends RowData>({ threshold }: { threshold: n
       {items.map((item) => {
         const row = rows[item.index];
         if (!row) return <SkeletonRow key={item.key} start={item.start} index={item.index} />;
-        if (row.getIsGrouped()) {
+        if (isServerNode(row.original) && row.original.__dgServer === 'more') {
+          return <SkeletonRow key={item.key} start={item.start} index={item.index} />;
+        }
+        if (grid.isGroupRow(row)) {
           return <GroupRow key={item.key} row={row} index={item.index} start={item.start} />;
         }
         const detail =
