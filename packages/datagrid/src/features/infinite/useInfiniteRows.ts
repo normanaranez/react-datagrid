@@ -10,6 +10,8 @@ export interface DataQuery {
   grouping: string[];
 }
 
+const EMPTY_KEYS: string[] = [];
+
 export type InfiniteStatus = 'idle' | 'loading' | 'loadingMore' | 'error' | 'success';
 
 export interface InfiniteRowsState<TData> {
@@ -38,8 +40,13 @@ export function useInfiniteRows<TData>(options: {
   fetchPage: FetchPage<TData> | undefined;
   pageSize: number;
   query: DataQuery;
+  /** When false, nothing is fetched and the status stays 'idle'. Default true. */
+  enabled?: boolean;
+  /** Passed to `fetchPage` as `groupKeys`. Default []. */
+  groupKeys?: string[];
 }): InfiniteRowsApi<TData> {
-  const { fetchPage, pageSize, query } = options;
+  const { pageSize, query, enabled = true, groupKeys = EMPTY_KEYS } = options;
+  const fetchPage = enabled ? options.fetchPage : undefined;
   const queryKey = stableStringify(query);
   const [state, setState] = useState<InfiniteRowsState<TData>>({
     rows: [],
@@ -57,6 +64,8 @@ export function useInfiniteRows<TData>(options: {
   stateRef.current = state;
   const queryRef = useRef(query);
   queryRef.current = query;
+  const groupKeysRef = useRef(groupKeys);
+  groupKeysRef.current = groupKeys;
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
 
@@ -83,6 +92,7 @@ export function useInfiniteRows<TData>(options: {
         columnFilters: q.columnFilters,
         globalFilter: q.globalFilter,
         grouping: q.grouping,
+        groupKeys: groupKeysRef.current,
         signal: controller.signal,
       }).then(
         (result) => {

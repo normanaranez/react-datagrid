@@ -40,6 +40,7 @@ export function useGridInfiniteQuery<TData>(options: UseGridInfiniteQueryOptions
         columnFilters: query.columnFilters,
         globalFilter: query.globalFilter,
         grouping: query.grouping,
+        groupKeys: [],
         signal,
       }),
     initialPageParam: undefined as unknown,
