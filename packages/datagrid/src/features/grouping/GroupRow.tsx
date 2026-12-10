@@ -6,6 +6,8 @@ import { Row } from '../../components/Body/Row';
 import { IconChevronDown, IconChevronRight } from '../../components/Icons';
 import { formatValue } from '../../core/format';
 import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
+import { Checkbox } from '../selection/SelectionColumn';
+import { SELECT_COLUMN_ID } from '../../core/columns';
 
 const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
@@ -42,6 +44,16 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
               <span className="text-dg-muted">{grid.locale.groupRowCount(leaves.length)}</span>
             </span>
           );
+        } else if (column.id === SELECT_COLUMN_ID && grid.options.selectionMode === 'multiple') {
+          const state = grid.selection.checkState(row.id);
+          content = (
+            <Checkbox
+              checked={state === 'checked'}
+              indeterminate={state === 'mixed'}
+              label={`${grid.locale.selectRow} ${String(row.groupingValue ?? '')}`.trim()}
+              onChange={(e) => grid.selection.toggle(row.id, grid.rows.findIndex((r) => r.id === row.id), e.shiftKey)}
+            />
+          );
         } else if (column.columnDef.meta?.aggregation) {
           content = formatValue(getAggregatedValue(leaves, column), undefined, column.columnDef.meta, grid.locale.code);
         }
@@ -49,7 +61,7 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
           <div
             key={column.id}
             role="gridcell"
-            className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : align]}`}
+            className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : column.id === SELECT_COLUMN_ID ? 'center' : align]}`}
             style={{ width: column.getSize(), height: rowHeight }}
           >
             {content}

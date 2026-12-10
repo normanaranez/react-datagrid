@@ -63,15 +63,18 @@ export interface RowSelectionApi {
   selectAllAcrossPages: () => void;
   clear: () => void;
   setState: (state: SelectionState) => void;
+  /** Sets the anchor for the next Shift-click range (used by group rows, which select through `setRows`). */
+  setAnchor: (index: number) => void;
 }
 
 export function useRowSelection(options: {
   mode: SelectionMode;
-  getRowIdAt: (index: number) => string | undefined;
+  /** Row ids at a visible index: one id for a data row, a collapsed group's rows, nothing for an open group. */
+  getRowIdsAt: (index: number) => string[];
   isSelectable: (id: string) => boolean;
   onChange?: (state: SelectionState) => void;
 }): RowSelectionApi {
-  const { mode, getRowIdAt, isSelectable, onChange } = options;
+  const { mode, getRowIdsAt, isSelectable, onChange } = options;
   const [state, setStateRaw] = useState<SelectionState>(emptySelection);
   const anchor = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
@@ -95,12 +98,11 @@ export function useRowSelection(options: {
     (from: number, to: number) => {
       const ids: string[] = [];
       for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
-        const id = getRowIdAt(i);
-        if (id !== undefined && isSelectable(id)) ids.push(id);
+        for (const id of getRowIdsAt(i)) if (isSelectable(id)) ids.push(id);
       }
       return ids;
     },
-    [getRowIdAt, isSelectable],
+    [getRowIdsAt, isSelectable],
   );
 
   const toggle = useCallback<RowSelectionApi['toggle']>(
@@ -142,5 +144,8 @@ export function useRowSelection(options: {
     selectAllAcrossPages: () => setState(selectAllAcrossPages()),
     clear: () => setState(emptySelection),
     setState,
+    setAnchor: (index) => {
+      anchor.current = index;
+    },
   };
 }

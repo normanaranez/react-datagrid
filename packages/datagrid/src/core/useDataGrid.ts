@@ -52,7 +52,8 @@ import { CONFIG_VERSION, type ConfigDefaults } from '../features/persistence/con
 import { useGridConfig, type GridConfigApi } from '../features/persistence/useGridConfig';
 import { useViews, type ViewsApi } from '../features/persistence/views';
 import { useInfiniteRows, type DataQuery, type InfiniteStatus } from '../features/infinite/useInfiniteRows';
-import { useRowSelection, countSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
+import { useRowSelection, countSelected, setRowsSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
+import { groupCheckState, groupLeafIds } from '../features/grouping/groupSelection';
 import { mergeLocale } from '../features/i18n/LocaleProvider';
 import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
@@ -117,6 +118,10 @@ export interface DataGridInstance<TData extends RowData> {
   };
   /** Tree data state, or null when `treeData` isn't set. */
   tree: (TreeState<TData> & { expandAll: () => void; collapseAll: () => void }) | null;
+  /** Every selectable data row id: all tree nodes, all filtered rows when grouped (collapsed ones too), else the rows. */
+  allRowIds: string[];
+  /** True for a group header row. */
+  isGroupRow: (row: GridRow<TData>) => boolean;
   actions: GridActions;
   views: ViewsApi;
   locale: GridLocale;
@@ -461,6 +466,23 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
+  // Data rows, without group rows. When grouped on the client, rows inside collapsed groups count too.
+  const clientGrouped = (config.grouping?.length ?? 0) > 0 && !table.options.manualGrouping;
+  const filteredRows = table.getFilteredRowModel().rows;
+  const leafRows = clientGrouped ? filteredRows : rows;
+  const leafById = useMemo(() => new Map(leafRows.map((r) => [r.id, r])), [leafRows]);
+  const leafByIdRef = useRef(leafById);
+  leafByIdRef.current = leafById;
+  const allRowIds = useMemo(
+    () => (treeState ? treeState.allIds : leafRows.map((r) => r.id)),
+    [treeState, leafRows],
+  );
+  const isGroupRow = useCallback((row: GridRow<TData>) => row.getIsGrouped(), []);
+  const groupRowById = useCallback((id: string) => {
+    const row = rowsRef.current.find((r) => r.id === id);
+    return row?.getIsGrouped() ? row : undefined;
+  }, []);
+
   /* ------------------------------ selection ------------------------------ */
 
   const selectableFn = useCallback(
@@ -472,7 +494,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         const node = t.nodeById.get(id);
         return node === undefined || t.model.fillers.has(node) ? true : isRowSelectable(node);
       }
-      const row = rowsRef.current.find((r) => r.id === id);
+      const row = leafByIdRef.current.get(id);
       return row ? isRowSelectable(row.original) : true;
     },
     [isRowSelectable],
@@ -483,12 +505,20 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     const has = (id: string) => (state.mode === 'all' ? !set.has(id) : set.has(id));
     const t = treeStateRef.current;
     if (t) return t.model.all.filter((n) => !t.model.fillers.has(n) && has(t.idOf(n)));
-    return rowsRef.current.filter((r) => has(r.id)).map((r) => r.original);
+    const out: TData[] = [];
+    for (const r of leafByIdRef.current.values()) if (has(r.id)) out.push(r.original);
+    return out;
   }, []);
   const onSelectionChange = options.onSelectionChange;
   const selectionBase = useRowSelection({
     mode: selectionMode,
-    getRowIdAt: (i) => rowsRef.current[i]?.id,
+    getRowIdsAt: (i) => {
+      const row = rowsRef.current[i];
+      if (!row) return [];
+      // A collapsed group stands for its rows; an open group's rows are in the range themselves.
+      if (row.getIsGrouped()) return row.getIsExpanded() ? [] : groupLeafIds(row);
+      return [row.id];
+    },
     isSelectable: selectableFn,
     onChange: (state) => onSelectionChange?.(state, selectedData(state)),
   });
@@ -504,7 +534,13 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       selectionBase.setState(setTreeRowSelected(base, t.model, node, value, t.idOf, nodeSelectable));
       return true;
     };
+    const groupLeaves = (id: string) => {
+      const group = groupRowById(id);
+      return group ? groupLeafIds(group).filter(selectableFn) : undefined;
+    };
     const checkState = (id: string): 'checked' | 'mixed' | 'unchecked' => {
+      const leaves = groupLeaves(id);
+      if (leaves) return groupCheckState(leaves, selectionBase.isSelected);
       const node = t?.nodeById.get(id);
       if (selectDescendants && t && node !== undefined) {
         return treeCheckState(selectionBase.state, t.model, node, t.idOf, nodeSelectable);
@@ -512,10 +548,26 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       return selectionBase.isSelected(id) ? 'checked' : 'unchecked';
     };
     const toggle: RowSelectionApi['toggle'] = (id, index, shiftKey) => {
+      const leaves = !shiftKey ? groupLeaves(id) : undefined;
+      if (leaves) {
+        // A group selects or deselects all its rows, and anchors Shift-click ranges.
+        selectionBase.setRows(leaves, checkState(id) !== 'checked');
+        if (index !== undefined) selectionBase.setAnchor(index);
+        return;
+      }
       if (selectDescendants && !shiftKey && setTree(selectionBase.state, id, checkState(id) !== 'checked')) return;
       selectionBase.toggle(id, index, shiftKey);
     };
     const handleRowClick: RowSelectionApi['handleRowClick'] = (id, index, event) => {
+      const leaves = !event.shiftKey ? groupLeaves(id) : undefined;
+      if (leaves && selectionMode === 'multiple') {
+        const additive = event.metaKey || event.ctrlKey;
+        const base: SelectionState = additive ? selectionBase.state : { mode: 'some', selectedIds: [] };
+        selectionBase.setState(setRowsSelected(base, leaves, additive ? checkState(id) !== 'checked' : true));
+        selectionBase.setAnchor(index);
+        return;
+      }
+      if (leaves) return; // single selection: a group isn't a row to select
       if (selectDescendants && !event.shiftKey) {
         const additive = event.metaKey || event.ctrlKey;
         const base: SelectionState = additive ? selectionBase.state : { mode: 'some', selectedIds: [] };
@@ -523,7 +575,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       }
       selectionBase.handleRowClick(id, index, event);
     };
-    const totalRows = t ? t.model.all.length - t.model.fillers.size : rows.length;
+    const totalRows = t ? t.model.all.length - t.model.fillers.size : leafByIdRef.current.size;
     return {
       ...selectionBase,
       toggle,
@@ -534,7 +586,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         : countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : totalRows)),
       selectedRows: () => selectedData(selectionBase.state),
     };
-  }, [selectionBase, data.totalCount, data.isServer, rows.length, treeState, selectDescendants, selectableFn, selectedData]);
+  }, [selectionBase, data.totalCount, data.isServer, treeState, selectDescendants, selectableFn, selectedData, groupRowById, selectionMode, leafById]);
 
   /* ------------------------------- actions ------------------------------- */
 
@@ -731,6 +783,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     table,
     rows,
     tree: treeApi,
+    allRowIds,
+    isGroupRow,
     config,
     configApi,
     columnTree: orderedTree,

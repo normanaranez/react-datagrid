@@ -495,7 +495,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       selectAll: (acrossPages) =>
         acrossPages
           ? grid.selection.selectAllAcrossPages()
-          : grid.selection.setRows(grid.tree ? grid.tree.allIds : rows.map((r) => r.id), true),
+          : grid.selection.setRows(grid.allRowIds, true),
       exportData,
       copySelection,
       autosizeColumns: autosize,
