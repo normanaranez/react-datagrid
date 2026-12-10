@@ -196,7 +196,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       const swap = (d: 'left' | 'right') => (isRtl ? (d === 'left' ? 'right' : 'left') : d);
       const focusedNow = table.getFocusedCell();
       if (key === 'activate') {
-        if (focusedNow?.row.getIsGrouped()) focusedNow.row.toggleExpanded();
+        if (focusedNow && grid.isGroupRow(focusedNow.row)) focusedNow.row.toggleExpanded();
         return;
       }
       // Grouped rows: on a group row (any column) → expands and ← collapses or goes to the parent group;
@@ -205,7 +205,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         const row = focusedNow.row;
         const forward = key === 'right';
         const parent = row.getParentRow();
-        if (row.getIsGrouped()) {
+        if (grid.isGroupRow(row)) {
           if (forward !== row.getIsExpanded()) {
             row.toggleExpanded(forward);
             return;
@@ -215,7 +215,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
             return;
           }
           if (!forward) return;
-        } else if (!forward && parent?.getIsGrouped() && focusedNow.column.id === navColumns[0]?.id) {
+        } else if (!forward && parent && grid.isGroupRow(parent) && focusedNow.column.id === navColumns[0]?.id) {
           table.setFocusedCell(parent.id, focusedNow.column.id);
           return;
         }
@@ -271,7 +271,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       const row = rows[r];
       if (row && c) table.setFocusedCell(row.id, c);
     },
-    [table, rows, navColumns, isRtl, rowHeight, headerRowCount, grid.grouped],
+    [table, rows, navColumns, isRtl, rowHeight, headerRowCount, grid.grouped, grid.isGroupRow],
   );
 
   /** Column the keyboard is on: the focused header or the focused cell. */
@@ -487,7 +487,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       toggleExpand: () => {
         const f = table.getFocusedCell();
         if (!f) return;
-        if (f.row.getIsGrouped() || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
+        if (grid.isGroupRow(f.row) || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
         else if (props.renderDetail) toggleDetail(table, f.row, props.expandMode ?? 'multiple');
       },
     },

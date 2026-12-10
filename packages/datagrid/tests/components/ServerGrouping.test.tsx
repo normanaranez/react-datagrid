@@ -267,3 +267,20 @@ describe('server grouping: rows, states and totals', () => {
     expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'c']);
   });
 });
+
+describe('server grouping: keyboard', () => {
+  it('→ on a focused server group row opens it and loads its rows', async () => {
+    const api = fakeApi();
+    renderServer(api);
+    await waitFor(() => rowWith('Sales'));
+    const grid = screen.getByRole('treegrid');
+    const cell = within(rowWith('Sales')).getAllByRole('gridcell')[0]!;
+    fireEvent.mouseDown(cell);
+    fireEvent.mouseUp(cell);
+    fireEvent.keyDown(grid, { key: 'ArrowRight' });
+    await waitFor(() => rowWith('Ada'));
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'false');
+  });
+});
