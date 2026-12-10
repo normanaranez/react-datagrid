@@ -1,6 +1,6 @@
 {
   "name": "@normanaranez/react-datagrid",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AG Grid-style data grid for React built on TanStack Table, Virtual and Tailwind CSS",
   "keywords": [
     "react",

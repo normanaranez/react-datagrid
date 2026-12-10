@@ -1,5 +1,13 @@
 # @normanaranez/react-datagrid
 
+## 0.1.1
+
+### Patch Changes
+
+- [`4d24113`](https://github.com/normanaranez/react-datagrid/commit/4d2411370ac3d31e5321b691ef3514c5426ef501) Thanks [@normanaranez](https://github.com/normanaranez)! - - Tree data: the footer counted visible rows against data rows ("19 of 11 rows"); it now counts the filtered tree against the whole tree.
+  - README: link to the documentation site, screenshots of the live demo and styled grids, and links that work on npm.
+  - Package keywords for npm search.
+
 ## 0.1.0
 
 _2026-12-10_
