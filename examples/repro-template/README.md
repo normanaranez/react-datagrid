@@ -6,7 +6,7 @@ are labelled `needs-repro` and closed after 14 days.
 
 ## Option A: StackBlitz (no install)
 
-1. Open <https://stackblitz.com/github/normanaranez/react-datagrid/tree/main/examples/repro-template>.
+1. Open <https://stackblitz.com/github/normanaranez/react-datagrid/tree/master/examples/repro-template>.
 2. In `package.json`, replace `"workspace:*"` for `@normanaranez/react-datagrid` with the
    version you are using (e.g. `"^0.3.1"`) — `workspace:` only works inside this
    monorepo. StackBlitz reinstalls automatically.

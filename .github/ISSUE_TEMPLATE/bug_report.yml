@@ -11,8 +11,8 @@ body:
         **A minimal reproduction is required.** Issues without one are labelled `needs-repro`
         and closed automatically after 14 days. The fastest way to make one:
 
-        1. Open the repro template on StackBlitz: https://stackblitz.com/github/normanaranez/react-datagrid/tree/main/examples/repro-template
-           (or copy [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/main/examples/repro-template) locally).
+        1. Open the repro template on StackBlitz: https://stackblitz.com/github/normanaranez/react-datagrid/tree/master/examples/repro-template
+           (or copy [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template) locally).
         2. Change `src/App.tsx` until it shows the bug, keeping only what's needed.
         3. Fork/save it and paste the link below.
 

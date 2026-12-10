@@ -1,7 +1,7 @@
 name: Release
 on:
   push:
-    branches: [main]
+    branches: [master]
 
 # Never run two releases at once.
 concurrency: ${{ github.workflow }}-${{ github.ref }}

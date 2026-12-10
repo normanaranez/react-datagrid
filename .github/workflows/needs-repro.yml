@@ -48,7 +48,7 @@ jobs:
                 marker,
                 'Thanks for the report! We couldn\'t find a reproduction link (StackBlitz, CodeSandbox or a GitHub repository) in this issue.',
                 '',
-                `Please fork [\`examples/repro-template\`](https://stackblitz.com/github/${owner}/${repo}/tree/main/examples/repro-template), reduce it to the smallest case that shows the bug, and edit the issue to add the link.`,
+                `Please fork [\`examples/repro-template\`](https://stackblitz.com/github/${owner}/${repo}/tree/master/examples/repro-template), reduce it to the smallest case that shows the bug, and edit the issue to add the link.`,
                 '',
                 'Issues labelled `needs-repro` are closed automatically after 14 days without activity.',
               ].join('\n'),
