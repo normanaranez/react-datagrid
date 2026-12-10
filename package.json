@@ -16,7 +16,8 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "pnpm build && changeset publish",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:docker": "docker run --rm --ipc=host --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"$PWD\":/work -w /work mcr.microsoft.com/playwright:v1.65.2-noble sh -c 'npm install -g -s --prefix /tmp/pnpm pnpm@12.28.0 && PATH=/tmp/pnpm/bin:$PATH pnpm exec playwright test \"$@\"' sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

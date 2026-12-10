@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { exampleSection, openExample } from './helpers';
 
-// Baselines are per-OS; regenerate with `pnpm test:e2e --update-snapshots` on Linux (CI).
+// Baselines are recorded in the Playwright Docker image CI uses, so fonts match.
+// Regenerate with `pnpm test:e2e:docker e2e/visual.spec.ts --update-snapshots`.
 for (const theme of ['default', 'material', 'antd', 'bootstrap', 'chakra', 'shadcn']) {
   for (const mode of ['light', 'dark']) {
     test(`theme ${theme} ${mode}`, async ({ page }) => {

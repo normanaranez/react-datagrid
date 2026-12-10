@@ -258,11 +258,13 @@ pnpm dev          # docs site with every example, at http://localhost:5173
 | `pnpm lint` | Lints with oxlint |
 | `pnpm test` | Unit, component and SSR tests (Vitest) |
 | `pnpm test:e2e` | Playwright tests against a production build of the docs |
+| `pnpm test:e2e:docker` | The same tests inside Playwright's Docker image, exactly as CI runs them |
 | `pnpm --filter @normanaranez/react-datagrid size` | Checks bundle sizes against their budgets |
 | `pnpm --filter @normanaranez/react-datagrid bench` | Times 100k-row filtering, export and clipboard against budgets |
 | `pnpm changeset` | Records a change for the next release |
 
-Visual snapshots are generated on Linux; update them with `pnpm test:e2e --update-snapshots`.
+Visual snapshots are recorded in Playwright's Docker image so fonts match CI; update them with
+`pnpm test:e2e:docker e2e/visual.spec.ts --update-snapshots` (needs Docker).
 CI runs all of the above on every push and pull request.
 
 ## Contributing
