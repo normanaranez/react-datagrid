@@ -1,5 +1,20 @@
 # @normanaranez/react-datagrid
 
+## 0.2.0
+
+### Minor Changes
+
+- [#3](https://github.com/normanaranez/react-datagrid/pull/3) [`299f1d0`](https://github.com/normanaranez/react-datagrid/commit/299f1d00ffc3a95a187a2a322f5976e3edff851e) Thanks [@normanaranez](https://github.com/normanaranez)! - Row grouping & aggregation:
+  
+  - Group by one or more columns from the group bar, a header menu, or the new **Row groups** section of the columns sidebar.
+  - Group rows show `meta.aggregation` (sum, avg, min, max, count or a function) and a row count; blank values share a "(Blank)" group.
+  - `groupDefaultExpanded` opens the first N levels (`-1` = all) once per group, so collapsed groups stay collapsed.
+  - Tri-state group checkboxes select every row in a group; clicking a group row selects its rows.
+  - `role="treegrid"` with `aria-level`; `→`/`←` expand and collapse groups, `Enter` toggles, `←` on a row moves to its group.
+  - Server-side grouping: new `fetchGroups` prop loads one level of groups at a time (paged, with server `aggregates`), and `fetchPage` now receives `groupKeys` for the rows of an opened group. At most 6 requests in flight; query changes cancel stale ones. Footer totals combine top-level aggregates (weighted average).
+  - Exports include the rows inside collapsed groups.
+  - Expanded rows no longer collapse when the data changes.
+
 ## 0.1.2
 
 ### Patch Changes
