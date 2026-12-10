@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.1.2
+
+### Patch Changes
+
+- [`59ac2c1`](https://github.com/normanaranez/react-datagrid/commit/59ac2c1ec6a7d57810e4c1d932e4a384ec95e46f) Thanks [@normanaranez](https://github.com/normanaranez)! - Trim the npm keywords to 14 focused terms. The README describes the full feature list.
+
 ## 0.1.1
 
 ### Patch Changes
