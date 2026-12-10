@@ -221,6 +221,19 @@ export function filterTree<TData>(
   return { roots: model.roots.filter(visit), children };
 }
 
+/** Number of rows left in a filtered tree, at every level, expanded or not. */
+export function countVisible<TData>(visible: VisibleTree<TData>): number {
+  let count = 0;
+  const stack = [...visible.roots];
+  while (stack.length) {
+    const node = stack.pop()!;
+    count++;
+    const kids = visible.children.get(node);
+    if (kids) stack.push(...kids);
+  }
+  return count;
+}
+
 /**
  * Selects or deselects a row with all its descendants, then updates its
  * ancestors: a parent is selected exactly when all its children are.

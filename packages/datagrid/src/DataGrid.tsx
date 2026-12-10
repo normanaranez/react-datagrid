@@ -14,7 +14,8 @@ import {
 } from 'react';
 import { useFormatForDisplay } from '@tanstack/react-hotkeys';
 import type { RowData } from '@tanstack/react-table';
-import type { DataGridProps, DataGridRef, ExportOptions, GridColumn, GridColumnDef } from './types';
+import type { DataGridProps, DataGridRef, ExportOptions, GridColumn, GridColumnDef, GridLocale } from './types';
+import type { TreeState } from './features/tree/useTreeData';
 import { useDataGrid } from './core/useDataGrid';
 import { isSystemColumn } from './core/columns';
 import { getLeafIds } from './core/columnTree';
@@ -29,7 +30,7 @@ import { ShortcutsDialog } from './components/Overlay/ShortcutsDialog';
 import { FilterChips } from './features/filter/FilterChips';
 import { createSelectionColumn } from './features/selection/SelectionColumn';
 import { createExpandColumn, toggleDetail } from './features/detail/useMasterDetail';
-import { TREE_COLUMN_ID } from './features/tree/treeData';
+import { TREE_COLUMN_ID, countVisible } from './features/tree/treeData';
 import { useGridVirtualizer } from './features/virtual/useGridVirtualizer';
 import { useGridHotkeys, resolveHotkeys, type NavigationKey } from './features/hotkeys/useGridHotkeys';
 import { LocaleProvider } from './features/i18n/LocaleProvider';
@@ -50,6 +51,18 @@ function sumSizes<TData extends RowData>(cols: GridColumn<TData>[]): number {
   let s = 0;
   for (const c of cols) s += c.getSize();
   return s;
+}
+
+/**
+ * Footer row count. In tree mode the visible rows (including folder rows and
+ * excluding collapsed ones) don't compare with the data length, so count the
+ * whole filtered tree against the whole tree instead.
+ */
+function footerCount<TData>(tree: TreeState<TData> | null, shown: number, total: number | undefined, locale: GridLocale): string {
+  if (!tree) return locale.rowsCount(shown, total);
+  const all = tree.model.all.length;
+  const kept = countVisible(tree.visible);
+  return kept === all ? locale.rowsCount(all, undefined) : locale.rowsCount(kept, all);
 }
 
 function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: ForwardedRef<DataGridRef<TData>>) {
@@ -633,7 +646,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
           </div>
           </ColumnDndContext>
           <div className="flex items-center justify-between border-t border-dg-border px-2 py-1 text-xs text-dg-muted" aria-live="polite">
-            <span>{locale.rowsCount(rows.length, data.totalCount)}</span>
+            <span>{footerCount(grid.tree, rows.length, data.totalCount, locale)}</span>
             <span>
               {data.status === 'loadingMore' ? locale.loadingMore : null}
               {grid.selection.count ? ` ${locale.rowsSelected(grid.selection.count)}` : null}

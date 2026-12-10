@@ -154,4 +154,10 @@ describe('tree data', () => {
     );
     expect(treeLabels()).toEqual(['Ada', 'Grace']);
   });
+
+  it('counts tree rows in the footer, not data rows', () => {
+    // 3 data rows + 3 folder rows (Documents, Taxes, Pictures); collapsed rows still count.
+    renderTree();
+    expect(screen.getByText('6 rows')).toBeTruthy();
+  });
 });

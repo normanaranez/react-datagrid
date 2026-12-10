@@ -3,6 +3,7 @@ import {
   defaultExpandedIds,
   descendantsOf,
   filterTree,
+  countVisible,
   leafDescendantsOf,
   setTreeRowSelected,
   treeCheckState,
@@ -132,6 +133,12 @@ describe('filterTree', () => {
   it('keeps the ancestors of a matching row', () => {
     const v = filterTree(model, byLabel('2025'));
     expect(outline(model, v.roots, v.children)).toEqual(['Documents', '  Taxes', '    2025.pdf']);
+  });
+
+  it('counts every row left after filtering, at all levels', () => {
+    expect(countVisible(filterTree(model, () => true))).toBe(model.all.length);
+    expect(countVisible(filterTree(model, byLabel('2025')))).toBe(3);
+    expect(countVisible(filterTree(model, () => false))).toBe(0);
   });
 
   it('shows all children of a matching parent by default', () => {

@@ -11,6 +11,13 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
 
 > **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://normanaranez.github.io/react-datagrid/changelog).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/live-dark.png">
+  <img alt="DataGrid showing 10,000 rows of live market prices, updating 12,000 cells a second at 60 frames per second" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/live-light.png" width="100%">
+</picture>
+
+<sub>The live demo from the <a href="https://normanaranez.github.io/react-datagrid/">documentation home page</a>: 10,000 rows of mock prices, 12,000 cell updates a second at 60 fps.</sub>
+
 ## Features
 
 - **Fast with big data** — row and column virtualization, optional dynamic row heights.
@@ -38,6 +45,33 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
 - **React Query adapter** — `@normanaranez/react-datagrid/react-query` for cached infinite loading.
 - **Headless** — `@normanaranez/react-datagrid/headless` exposes `useDataGrid` and the virtualization,
   filter, selection, clipboard, export and persistence helpers without any markup.
+
+
+## What it looks like
+
+Every grid below is the same `<DataGrid>` component. The look comes from theme tokens and cell renderers in the app's own code;
+nothing is built into the library.
+
+**Team directory:** custom colours, an 18px radius, 60px rows, and cell renderers for the avatar, status pill and rating bar.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/team-dark.png">
+  <img alt="DataGrid styled as a team directory with avatars, status pills and rating bars" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/team-light.png" width="100%">
+</picture>
+
+**Expense ledger:** ruled stripes, a solid header and compact 30px rows. Values are formatted for display but copy and export as plain numbers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/ledger-dark.png">
+  <img alt="DataGrid styled as an expense ledger with debit, credit and running balance columns" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/ledger-light.png" width="100%">
+</picture>
+
+**Tree data:** folders are created from each file's path, and folder sizes are the sum of the files inside them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/tree-dark.png">
+  <img alt="DataGrid showing a file tree with expandable folders and summed folder sizes" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/tree-light.png" width="100%">
+</picture>
 
 ## Install
 
