@@ -110,7 +110,7 @@ export function DocLayout() {
             ☰
           </button>
           <NavLink to="/" className="font-semibold text-zinc-900 dark:text-white">
-            DataGrid
+            GridWise
           </NavLink>
           <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v{__LIB_VERSION__}</span>
           <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">

@@ -1,4 +1,4 @@
-# Contributing to DataGrid
+# Contributing to GridWise
 
 Thanks for your interest in improving `@normanaranez/react-gridwise`! This guide covers how to set up the
 repo, the checks your change needs to pass, and how we handle releases and API changes.

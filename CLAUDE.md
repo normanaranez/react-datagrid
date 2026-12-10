@@ -20,6 +20,8 @@ How to work in this repo. Read it at the start of every session. `CONTRIBUTING.m
 | `e2e/` | Playwright specs (+ axe scans and visual snapshots) |
 | `docs/superpowers/{specs,plans}/` | Design specs and implementation plans, one pair per feature |
 
+Naming: the product is **GridWise** (docs header, page titles, prose); the npm package is `@normanaranez/react-gridwise`; the React component stays `<DataGrid>` (public API).
+
 Default branch: `master` (not `main`). Releases come from Changesets via `.github/workflows/release.yml`.
 
 ## Rules (always)

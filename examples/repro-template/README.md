@@ -1,4 +1,4 @@
-# DataGrid reproduction template
+# GridWise reproduction template
 
 The smallest possible app that renders a `DataGrid` from `@normanaranez/react-gridwise`.
 Use it to build a **minimal reproduction** for a bug report — issues without one
