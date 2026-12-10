@@ -426,6 +426,12 @@
         "description": ""
       },
       {
+        "name": "groupKeys",
+        "type": "string[]",
+        "optional": false,
+        "description": "Server grouping: the path of the opened group whose rows are wanted, e.g. `['France', 'Sales']`.\n`[]` when the grid isn't grouped on the server."
+      },
+      {
         "name": "signal",
         "type": "AbortSignal",
         "optional": false,
@@ -453,6 +459,105 @@
         "type": "number",
         "optional": true,
         "description": ""
+      }
+    ]
+  },
+  "GroupResult": {
+    "description": "One group returned by `fetchGroups`.",
+    "members": [
+      {
+        "name": "key",
+        "type": "string",
+        "optional": false,
+        "description": "Stable and unique among its siblings; sent back in `groupKeys` when the group is opened."
+      },
+      {
+        "name": "value",
+        "type": "unknown",
+        "optional": true,
+        "description": "Shown in the group row, formatted by the grouped column. Defaults to `key`."
+      },
+      {
+        "name": "count",
+        "type": "number",
+        "optional": false,
+        "description": "Rows in the group, shown as \"(n)\"."
+      },
+      {
+        "name": "aggregates",
+        "type": "Record<string, unknown>",
+        "optional": true,
+        "description": "Column id → aggregated value, shown in that column of the group row."
+      }
+    ]
+  },
+  "FetchGroupsParams": {
+    "description": "",
+    "members": [
+      {
+        "name": "grouping",
+        "type": "string[]",
+        "optional": false,
+        "description": "Every grouped column id, in order."
+      },
+      {
+        "name": "groupKeys",
+        "type": "string[]",
+        "optional": false,
+        "description": "Path of the parent group; `[]` for the top level."
+      },
+      {
+        "name": "pageParam",
+        "type": "TCursor | undefined",
+        "optional": false,
+        "description": "`undefined` for the first page of groups, then the previous page's `nextCursor`."
+      },
+      {
+        "name": "pageSize",
+        "type": "number",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "sorting",
+        "type": "SortItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "columnFilters",
+        "type": "FilterItem[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "globalFilter",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "signal",
+        "type": "AbortSignal",
+        "optional": false,
+        "description": ""
+      }
+    ]
+  },
+  "FetchGroupsResult": {
+    "description": "",
+    "members": [
+      {
+        "name": "groups",
+        "type": "GroupResult[]",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "nextCursor",
+        "type": "TCursor | null",
+        "optional": true,
+        "description": "More groups at this level. `null` or `undefined` means there are no more."
       }
     ]
   },
@@ -1148,6 +1253,18 @@
         "description": ""
       },
       {
+        "name": "fetchGroups",
+        "type": "FetchGroups",
+        "optional": true,
+        "description": "Server grouping: loads groups level by level. With `fetchPage`, opened last-level groups load their rows\nthrough `fetchPage` with `groupKeys`. Without it, grouping a server grid groups only the loaded rows."
+      },
+      {
+        "name": "groupDefaultExpanded",
+        "type": "number",
+        "optional": true,
+        "description": "Levels of groups open at first: 0 none (default), n levels, -1 all. On the server, last-level groups never open by themselves."
+      },
+      {
         "name": "treeData",
         "type": "TreeDataOptions<TData>",
         "optional": true,
@@ -1803,6 +1920,36 @@
         "type": "(TreeState<TData> & { expandAll: () => void; collapseAll: () => void }) | null",
         "optional": false,
         "description": "Tree data state, or null when `treeData` isn't set."
+      },
+      {
+        "name": "allRowIds",
+        "type": "string[]",
+        "optional": false,
+        "description": "Every selectable data row id: all tree nodes, all filtered rows when grouped (collapsed ones too), else the rows."
+      },
+      {
+        "name": "isGroupRow",
+        "type": "(row: GridRow<TData>) => boolean",
+        "optional": false,
+        "description": "True for a group header row."
+      },
+      {
+        "name": "serverGroups",
+        "type": "ServerGroupsApi<TData> | null",
+        "optional": false,
+        "description": "Server grouping state (`fetchGroups` + `fetchPage` while grouped), else null."
+      },
+      {
+        "name": "groupingEnabled",
+        "type": "boolean",
+        "optional": false,
+        "description": "Row grouping is available (off with `treeData` or `renderDetail`)."
+      },
+      {
+        "name": "grouped",
+        "type": "boolean",
+        "optional": false,
+        "description": "Rows are currently grouped."
       },
       {
         "name": "actions",
@@ -2568,6 +2715,42 @@
       {
         "name": "groupRowCount",
         "type": "(count: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "groupBlank",
+        "type": "string",
+        "optional": false,
+        "description": "Label of the group holding blank values."
+      },
+      {
+        "name": "groupLoadError",
+        "type": "string",
+        "optional": false,
+        "description": "Shown when a server group's rows or subgroups fail to load."
+      },
+      {
+        "name": "rowGroups",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "moveGroupUp",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "moveGroupDown",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "groupByColumn",
+        "type": "(label: string) => string",
         "optional": false,
         "description": ""
       }

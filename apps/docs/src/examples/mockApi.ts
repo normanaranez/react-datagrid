@@ -1,15 +1,18 @@
 /**
  * A fake backend for the examples: 100,000 deterministic people, simulated
- * latency, and server-side sorting, filtering, quick search and grouping.
+ * latency, and server-side sorting, filtering, quick search and grouping
+ * (`fetchGroups` for each level, `fetchPage` with `groupKeys` for a group's rows).
  * It uses the grid's own filter functions so client and server agree.
  */
 import { matchFilter, matchGlobal } from '@normanaranez/react-datagrid/headless';
 import type {
   ColumnFilterValue,
   FetchAllParams,
+  FetchGroups,
   FetchPageParams,
   FetchPageResult,
   FilterItem,
+  GroupResult,
   SortItem,
 } from '@normanaranez/react-datagrid/headless';
 
@@ -138,7 +141,12 @@ export function createFetchPeople(options: MockOptions = {}) {
     await sleep(latency, params.signal);
     if (Math.random() < failureRate) throw new Error('The server is having a bad day (simulated). Try again.');
     const offset = typeof params.pageParam === 'number' ? params.pageParam : 0;
-    const matched = applyQuery(allPeople(), params.sorting, params.columnFilters, params.globalFilter);
+    // With server grouping, `groupKeys` is the path of the opened group.
+    const matched = inGroup(
+      applyQuery(allPeople(), params.sorting, params.columnFilters, params.globalFilter),
+      params.grouping,
+      params.groupKeys,
+    );
     const rows = matched.slice(offset, offset + params.pageSize);
     const next = offset + rows.length;
     return { rows, nextCursor: next < matched.length ? next : null, totalCount: matched.length };
@@ -169,47 +177,49 @@ export async function getFilterOptions(columnId: string): Promise<string[]> {
   return [...values].sort();
 }
 
-export interface GroupRowResult {
-  key: string;
-  value: string;
-  count: number;
-  salary: number;
+/** Rows inside an opened group: `groupKeys[i]` is the value of `grouping[i]`. */
+function inGroup(rows: Person[], grouping: string[], groupKeys: string[]): Person[] {
+  if (!groupKeys.length) return rows;
+  return rows.filter((r) => groupKeys.every((key, i) => String(r[grouping[i] as keyof Person]) === key));
 }
 
-/** Server-side grouping: one row per distinct value, with counts and a salary total. */
-export async function fetchGroups(
-  columnId: keyof Person,
-  filters: FilterItem[] = [],
-  signal?: AbortSignal,
-): Promise<GroupRowResult[]> {
-  await sleep(300, signal);
-  const groups = new Map<string, GroupRowResult>();
-  for (const p of applyQuery(allPeople(), [], filters, '')) {
-    const value = String(p[columnId]);
-    const g = groups.get(value) ?? { key: value, value, count: 0, salary: 0 };
-    g.count += 1;
-    g.salary += p.salary;
-    groups.set(value, g);
-  }
-  return [...groups.values()].sort((a, b) => a.value.localeCompare(b.value));
-}
-
-/** Children of one server group, paged like any other `fetchPage`. */
-export function createFetchGroupChildren(columnId: keyof Person, value: string) {
-  return async (params: FetchPageParams): Promise<FetchPageResult<Person, number>> => {
-    await sleep(250, params.signal);
-    const offset = typeof params.pageParam === 'number' ? params.pageParam : 0;
-    const matched = applyQuery(
-      allPeople().filter((p) => String(p[columnId]) === value),
-      params.sorting,
-      params.columnFilters,
-      params.globalFilter,
+/**
+ * `fetchGroups` for `<DataGrid fetchGroups={...} />`: one level of groups under `groupKeys`,
+ * 50 per page, with a salary total and an average age computed on the "server".
+ */
+export function createFetchGroups(options: MockOptions = {}): FetchGroups<number> {
+  const { latency = 300, failureRate = 0 } = options;
+  return async (params) => {
+    await sleep(latency, params.signal);
+    if (Math.random() < failureRate) throw new Error('The server is having a bad day (simulated). Try again.');
+    const columnId = params.grouping[params.groupKeys.length] as keyof Person;
+    const matched = inGroup(
+      applyQuery(allPeople(), [], params.columnFilters, params.globalFilter),
+      params.grouping,
+      params.groupKeys,
     );
-    const rows = matched.slice(offset, offset + params.pageSize);
-    const next = offset + rows.length;
-    return { rows, nextCursor: next < matched.length ? next : null, totalCount: matched.length };
+    const byKey = new Map<string, { count: number; salary: number; age: number }>();
+    for (const p of matched) {
+      const key = String(p[columnId]);
+      const g = byKey.get(key) ?? { count: 0, salary: 0, age: 0 };
+      g.count += 1;
+      g.salary += p.salary;
+      g.age += p.age;
+      byKey.set(key, g);
+    }
+    // Sorting by the grouped column orders the groups; anything else keeps them alphabetical.
+    const sort = params.sorting.find((s) => s.id === columnId);
+    const groups: GroupResult[] = [...byKey]
+      .sort(([a], [b]) => (sort?.desc ? b.localeCompare(a) : a.localeCompare(b)))
+      .map(([key, g]) => ({ key, count: g.count, aggregates: { salary: g.salary, age: Math.round((g.age / g.count) * 10) / 10 } }));
+    const offset = typeof params.pageParam === 'number' ? params.pageParam : 0;
+    const page = groups.slice(offset, offset + 50);
+    const next = offset + page.length;
+    return { groups: page, nextCursor: next < groups.length ? next : null };
   };
 }
+
+export const mockFetchGroups = createFetchGroups();
 
 /** Simulated save used by the editing examples: rejects invalid emails. */
 export async function savePerson(id: string, columnId: string, value: unknown): Promise<void> {

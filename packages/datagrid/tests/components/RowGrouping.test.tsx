@@ -239,3 +239,25 @@ describe('row grouping: columns sidebar', () => {
     expect(lastGrouping(onConfigChange)).toEqual(['team', 'dept']);
   });
 });
+
+describe('row grouping: export', () => {
+  /** Captures the CSV text the grid downloads. */
+  function captureCsv() {
+    const blobs: Blob[] = [];
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (b: Blob) => (blobs.push(b), 'blob:test') });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => undefined });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    return async () => new TextDecoder().decode(new Uint8Array(await blobs.at(-1)!.arrayBuffer()).slice(3));
+  }
+
+  it('exports every row of collapsed groups, without group rows', async () => {
+    const read = captureCsv();
+    const { ref } = renderGrid();
+    await act(() => ref.current!.exportData({ format: 'csv' }));
+    const lines = (await read()).split('\r\n');
+    expect(lines).toHaveLength(7);
+    const name = lines[0]!.split(',').indexOf('Name');
+    expect(lines.slice(1).map((l) => l.split(',')[name])).toEqual(['Ada', 'Bob', 'Cy', 'Di', 'Ed', 'Flo']);
+    vi.restoreAllMocks();
+  });
+});

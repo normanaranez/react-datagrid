@@ -373,8 +373,16 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         }
       } else if (scope === 'selected') {
         originals = rows.filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
+      } else if (grid.serverGroups) {
+        // Server grouping: every loaded row, whether its group is open or not.
+        originals = grid.serverGroups.loadedRows();
       } else {
-        originals = rows.filter((r) => !r.getIsGrouped()).map((r) => r.original);
+        // In display order; a collapsed group stands for all the rows inside it. Group rows aren't exported.
+        originals = rows.flatMap((r) => {
+          if (!grid.isGroupRow(r)) return [r.original];
+          if (r.getIsExpanded()) return [];
+          return r.getLeafRows().filter((l) => !l.getIsGrouped()).map((l) => l.original);
+        });
       }
 
       const exportTable: ExportTable = {

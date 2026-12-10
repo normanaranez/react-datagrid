@@ -237,8 +237,11 @@ export interface FetchGroupsResult<TCursor = unknown> {
   nextCursor?: TCursor | null;
 }
 
-/** Server grouping: returns one level of groups, page by page. */
-export type FetchGroups<TCursor = unknown> = (params: FetchGroupsParams<TCursor>) => Promise<FetchGroupsResult<TCursor>>;
+/**
+ * Server grouping: returns one level of groups, page by page. Checked bivariantly, so a
+ * `FetchGroups<number>` (a typed cursor) can be passed to the grid's `fetchGroups` prop.
+ */
+export type FetchGroups<TCursor = unknown> = BivariantFn<[params: FetchGroupsParams<TCursor>], Promise<FetchGroupsResult<TCursor>>>;
 
 export interface FetchAllParams {
   sorting: SortItem[];

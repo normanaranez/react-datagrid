@@ -1,3 +1,127 @@
 # Row Grouping & Aggregation <AdvancedBadge />
 
-<Callout type="note">This feature is part of Phase 2 and is being built. This page will document it when it's ready.</Callout>
+Group rows by one or more columns, and show totals, averages, minimums and maximums for each group and for the whole grid. Grouping works on data in the browser and, with one extra function, on data that stays on your server: each level of groups loads only when someone opens it.
+
+Turn it on with `showGroupPanel`. Users can then group in three ways:
+
+- drag a column header into the bar above the grid,
+- choose **Group by this column** in a header menu,
+- use the **Row groups** section in the sidebar's Columns tab (also the place to reorder or remove groups from the keyboard).
+
+<Example name="RowGroupingGrid" />
+
+## Grouping in the browser
+
+```tsx
+<DataGrid
+  columns={columns}
+  data={rows}
+  showGroupPanel
+  showFooterTotals
+  initialConfig={{ grouping: ['department'] }}
+  groupDefaultExpanded={1}
+/>
+```
+
+- `initialConfig.grouping` is the list of grouped column ids, in order. Grouping is part of the grid's config, so it's saved with views, persisted, and undone with `Mod+Z` like any other layout change.
+- A group row shows the column's name, the value (formatted with the column's `valueFormatter`), and the number of rows, for example **Department: Sales (312)**.
+- Blank values (`null`, `undefined` and `''`) share one group, labelled **(Blank)** (the `groupBlank` locale string).
+- A hidden column can still be grouped by.
+
+## Aggregation
+
+Set `meta.aggregation` on a column. Group rows show it over the rows inside the group, and with `showFooterTotals` a footer shows it over every row.
+
+| `aggregation` | Shows |
+| --- | --- |
+| `'sum'` | The total |
+| `'avg'` | The average |
+| `'min'` / `'max'` | The smallest / largest value |
+| `'count'` | How many values there are |
+| `(values) => unknown` | Whatever your function returns |
+
+The column's `valueFormatter` formats the result, so a currency column shows a currency total.
+
+## Expanding
+
+`groupDefaultExpanded` says how many levels start open: `0` none (default), `1` the top level, `-1` all. It applies the first time each group appears, so a group the user collapsed stays collapsed when the data changes. The group bar has **Expand all** and **Collapse all**.
+
+## Selection
+
+With `selectionMode="multiple"` and `checkboxSelection`, each group row gets a checkbox:
+
+- ticking it selects every row in the group, including rows inside collapsed subgroups,
+- it shows a mixed state when only some of those rows are selected,
+- clicking a group row (without checkboxes) selects its rows too, and Shift-click ranges count a collapsed group as all its rows.
+
+Selection is kept by row id, so it survives grouping and ungrouping.
+
+## Grouping on the server
+
+With `fetchPage`, add `fetchGroups` and the server does the grouping. The grid asks for one level of groups at a time, and a group's rows only when it is opened:
+
+<Example name="ServerGroupingGrid" />
+
+```tsx
+<DataGrid
+  columns={columns}
+  fetchPage={fetchPage}       // also receives groupKeys: the path of the opened group
+  fetchGroups={fetchGroups}   // one level of groups, page by page
+  showGroupPanel
+  initialConfig={{ grouping: ['country', 'department'] }}
+/>
+```
+
+`fetchGroups` gets the full grouping, the path of the parent group, and the same sorting, filters, search, cursor and `AbortSignal` as `fetchPage`:
+
+```ts
+const fetchGroups: FetchGroups<number> = async ({ grouping, groupKeys, pageParam, columnFilters, signal }) => {
+  // grouping: ['country', 'department'], groupKeys: [] → countries
+  // groupKeys: ['France']                              → departments in France
+  const res = await api.groups({ grouping, groupKeys, cursor: pageParam, filters: columnFilters }, { signal });
+  return {
+    groups: res.items.map((g) => ({
+      key: g.value,                                      // sent back in groupKeys when it opens
+      count: g.count,                                    // shown as "(n)"
+      aggregates: { salary: g.salarySum, age: g.ageAvg }, // column id → value for the group row
+    })),
+    nextCursor: res.next,                                // more groups at this level, or null
+  };
+};
+```
+
+| `GroupResult` | |
+| --- | --- |
+| `key` | Unique among its siblings; sent back in `groupKeys` |
+| `value` | What the group row shows, formatted by the column. Defaults to `key` |
+| `count` | Rows in the group |
+| `aggregates` | Column id → aggregated value shown in that column |
+
+When a last-level group opens, `fetchPage` is called with `groupKeys` set to its path, for example `['France', 'Sales']`, and pages through that group's rows as you scroll.
+
+How it behaves:
+
+- Each level is paged: when the last loaded group scrolls into view, the next page of groups loads.
+- At most 6 requests run at once. A change to sorting, filters, search or grouping cancels every request in flight and starts again; groups that were open stay open and reload.
+- A group that fails to load shows **Couldn't load this group.** with a **Retry** button. If the top level fails, the grid shows its usual error state.
+- `groupDefaultExpanded` never opens a last-level group on the server, so it never loads rows on its own.
+- The footer combines the top-level groups' `aggregates`: sums, counts, minimums and maximums directly, and averages weighted by each group's `count`. Custom aggregation functions can't be combined, so their footer cell stays empty.
+- Without `fetchGroups`, grouped server data groups only the rows loaded so far, and a warning in development says so.
+
+## Keyboard
+
+While grouped, the grid gets `role="treegrid"` and each row an `aria-level`.
+
+| Key | On a group row |
+| --- | --- |
+| `→` | Expand |
+| `←` | Collapse, or move to the parent group if already collapsed |
+| `Enter` / `Alt+Enter` | Toggle |
+
+On a data row, `←` in the first column moves to its group row.
+
+## Things to know
+
+- On the server, a group's checkbox selects the rows **loaded** in that group. It is disabled until the group has been opened.
+- Row grouping can't be combined with tree data or master-detail: with `treeData` or `renderDetail`, the grouping UI is hidden and rows aren't grouped.
+- Exports include the rows, not the group rows.
