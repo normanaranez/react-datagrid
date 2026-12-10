@@ -564,8 +564,20 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   );
   const groupRowById = useCallback((id: string) => {
     const row = rowsRef.current.find((r) => r.id === id);
-    return row?.getIsGrouped() ? row : undefined;
-  }, []);
+    return row && isGroupRow(row) ? row : undefined;
+  }, [isGroupRow]);
+  /** Ids of a group's data rows: all of them on the client, the loaded ones on the server. */
+  const groupRowLeafIds = useCallback(
+    (row: GridRow<TData>): string[] => {
+      const node = row.original;
+      if (isServerNode(node)) {
+        if (node.__dgServer !== 'group') return [];
+        return (serverGroupsRef.current?.loadedRows(node.path) ?? []).map((r, i) => getRowId(r, i));
+      }
+      return groupLeafIds(row);
+    },
+    [getRowId],
+  );
 
   /* ------------------------------ selection ------------------------------ */
 
@@ -589,10 +601,12 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     const has = (id: string) => (state.mode === 'all' ? !set.has(id) : set.has(id));
     const t = treeStateRef.current;
     if (t) return t.model.all.filter((n) => !t.model.fillers.has(n) && has(t.idOf(n)));
+    const server = serverGroupsRef.current;
+    if (server) return server.loadedRows().filter((r, i) => has(getRowId(r, i)));
     const out: TData[] = [];
     for (const r of leafByIdRef.current.values()) if (has(r.id)) out.push(r.original);
     return out;
-  }, []);
+  }, [getRowId]);
   const onSelectionChange = options.onSelectionChange;
   const selectionBase = useRowSelection({
     mode: selectionMode,
@@ -600,7 +614,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       const row = rowsRef.current[i];
       if (!row) return [];
       // A collapsed group stands for its rows; an open group's rows are in the range themselves.
-      if (row.getIsGrouped()) return row.getIsExpanded() ? [] : groupLeafIds(row);
+      if (isGroupRow(row)) return row.getIsExpanded() ? [] : groupRowLeafIds(row);
+      if (isServerNode(row.original)) return [];
       return [row.id];
     },
     isSelectable: selectableFn,
@@ -620,7 +635,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     };
     const groupLeaves = (id: string) => {
       const group = groupRowById(id);
-      return group ? groupLeafIds(group).filter(selectableFn) : undefined;
+      return group ? groupRowLeafIds(group).filter(selectableFn) : undefined;
     };
     const checkState = (id: string): 'checked' | 'mixed' | 'unchecked' => {
       const leaves = groupLeaves(id);
@@ -670,7 +685,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         : countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : totalRows)),
       selectedRows: () => selectedData(selectionBase.state),
     };
-  }, [selectionBase, data.totalCount, data.isServer, treeState, selectDescendants, selectableFn, selectedData, groupRowById, selectionMode, leafById]);
+  }, [selectionBase, data.totalCount, data.isServer, treeState, selectDescendants, selectableFn, selectedData, groupRowById, groupRowLeafIds, selectionMode, leafById]);
 
   /* ------------------------------- actions ------------------------------- */
 

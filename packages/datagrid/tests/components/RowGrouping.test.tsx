@@ -212,7 +212,7 @@ describe('row grouping: expansion, keyboard and ARIA', () => {
 });
 
 describe('row grouping: columns sidebar', () => {
-  const lastGrouping = (fn: ReturnType<typeof vi.fn>) => (fn.mock.calls.at(-1)?.[0] as { grouping?: string[] }).grouping;
+  const lastGrouping = (fn: ReturnType<typeof vi.fn>) => (fn.mock.calls.at(-1)?.[0] as { grouping?: string[] } | undefined)?.grouping;
   const renderWithSidebar = (grouping: string[]) => {
     const onConfigChange = vi.fn();
     renderGrid({ initialConfig: { grouping, sidebarOpen: true }, onConfigChange });

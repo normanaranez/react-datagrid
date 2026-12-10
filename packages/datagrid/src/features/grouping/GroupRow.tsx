@@ -57,12 +57,16 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
           const state = grid.selection.checkState(row.id);
           content = (
             <Checkbox
+              disabled={!!node && !grid.serverGroups?.loadedRows(node.path).length}
               checked={state === 'checked'}
               indeterminate={state === 'mixed'}
-              label={`${grid.locale.selectRow} ${String(row.groupingValue ?? '')}`.trim()}
+              label={`${grid.locale.selectRow} ${String(groupValue ?? '')}`.trim()}
               onChange={(e) => grid.selection.toggle(row.id, grid.rows.findIndex((r) => r.id === row.id), e.shiftKey)}
             />
           );
+        } else if (node) {
+          const value = node.group.aggregates?.[column.id];
+          content = value === undefined ? null : formatValue(value, undefined, column.columnDef.meta, grid.locale.code);
         } else if (column.columnDef.meta?.aggregation) {
           content = formatValue(getAggregatedValue(leaves, column), undefined, column.columnDef.meta, grid.locale.code);
         }

@@ -60,7 +60,7 @@ export function useServerGroups<TData>(options: {
   expanded: ExpandedState;
   setExpanded: Dispatch<SetStateAction<ExpandedState>>;
 }): ServerGroupsApi<TData> | null {
-  const { enabled, grouping, query, pageSize, defaultExpanded, expanded, setExpanded } = options;
+  const { enabled, grouping, query, defaultExpanded, expanded, setExpanded } = options;
   const queryKey = stableStringify(query);
   const [version, bump] = useReducer((n: number) => n + 1, 0);
 

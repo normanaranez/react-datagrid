@@ -135,6 +135,8 @@ export interface GridLocale {
   groupRowCount: (count: number) => string;
   /** Label of the group holding blank values. */
   groupBlank: string;
+  /** Shown when a server group's rows or subgroups fail to load. */
+  groupLoadError: string;
   rowGroups: string;
   moveGroupUp: string;
   moveGroupDown: string;
@@ -299,6 +301,7 @@ export const en: GridLocale = {
   total: 'Total',
   groupRowCount: (count) => `(${count.toLocaleString('en-US')})`,
   groupBlank: '(Blank)',
+  groupLoadError: "Couldn't load this group.",
   rowGroups: 'Row groups',
   moveGroupUp: 'Move group up',
   moveGroupDown: 'Move group down',

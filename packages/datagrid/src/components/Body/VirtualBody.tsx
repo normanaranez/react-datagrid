@@ -7,6 +7,7 @@ import { Row, SkeletonRow } from './Row';
 import { isNearEnd } from '../../features/infinite/useInfiniteRows';
 import { GroupRow } from '../../features/grouping/GroupRow';
 import { isServerNode } from '../../features/grouping/serverGroups';
+import { GroupStatusRow } from '../../features/grouping/GroupStatusRow';
 import { DetailRow } from '../../features/detail/DetailRow';
 
 export const LOADING_MORE_ROWS = 3;
@@ -53,7 +54,7 @@ export function VirtualBody<TData extends RowData>({ threshold }: { threshold: n
         const row = rows[item.index];
         if (!row) return <SkeletonRow key={item.key} start={item.start} index={item.index} />;
         if (isServerNode(row.original) && row.original.__dgServer === 'more') {
-          return <SkeletonRow key={item.key} start={item.start} index={item.index} />;
+          return <GroupStatusRow key={item.key} node={row.original} start={item.start} index={item.index} />;
         }
         if (grid.isGroupRow(row)) {
           return <GroupRow key={item.key} row={row} index={item.index} start={item.start} />;

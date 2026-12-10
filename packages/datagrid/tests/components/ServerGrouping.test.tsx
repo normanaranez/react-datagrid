@@ -175,3 +175,95 @@ describe('server grouping: loading', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('server grouping: rows, states and totals', () => {
+  /** Groups with server aggregates: salary sum and avg. */
+  function aggApi() {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
+      const col = p.grouping[p.groupKeys.length] as keyof Person;
+      const byKey = new Map<string, Person[]>();
+      for (const r of matching(p)) byKey.set(String(r[col]), [...(byKey.get(String(r[col])) ?? []), r]);
+      const groups: GroupResult[] = [...byKey].map(([key, rows]) => {
+        const sum = rows.reduce((a, r) => a + r.salary, 0);
+        return { key, count: rows.length, aggregates: { salary: sum, avg: sum / rows.length } };
+      });
+      return { groups };
+    });
+    return api;
+  }
+  const aggColumns: GridColumnDef<Person>[] = [
+    ...columns,
+    { id: 'avg', accessorFn: (r) => r.salary, header: 'Avg', meta: { aggregation: 'avg' } },
+  ];
+
+  it('group rows show server aggregates', async () => {
+    renderServer(aggApi(), { columns: aggColumns });
+    await waitFor(() => rowWith('Sales'));
+    const cells = within(rowWith('Sales')).getAllByRole('gridcell').map((c) => c.textContent);
+    expect(cells).toContain('60');
+    expect(cells).toContain('20');
+  });
+
+  it('footer combines top-level aggregates (sum and weighted avg)', async () => {
+    renderServer(aggApi(), { columns: aggColumns, showFooterTotals: true });
+    await waitFor(() => rowWith('Sales'));
+    const footer = rowWith('Total');
+    const cells = within(footer).getAllByRole('gridcell').map((c) => c.textContent);
+    expect(cells).toContain('210');
+    expect(cells).toContain('35');
+  });
+
+  it('a failed group shows Retry, which refetches', async () => {
+    const api = fakeApi();
+    api.fetchPage.mockRejectedValueOnce(new Error('boom'));
+    renderServer(api);
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    const errorRow = await waitFor(() => rowWith("Couldn't load this group."));
+    fireEvent.click(within(errorRow).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => rowWith('Ada'));
+    expect(api.fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('an empty top level shows the empty state', async () => {
+    const api = fakeApi([]);
+    renderServer(api);
+    await waitFor(() => expect(screen.getByText('No rows to show')).toBeInTheDocument());
+  });
+
+  it('a failing top level shows the error state with Retry', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockRejectedValueOnce(new Error('down'));
+    renderServer(api);
+    await waitFor(() => expect(screen.getByText('Could not load data')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => rowWith('Sales'));
+  });
+
+  it('a group list with nextCursor loads the next page when its "more" row renders', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) =>
+      p.pageParam === undefined
+        ? { groups: [{ key: 'Sales', count: 3 }], nextCursor: 'p2' }
+        : { groups: [{ key: 'Tech', count: 3 }], nextCursor: null },
+    );
+    renderServer(api);
+    await waitFor(() => rowWith('Tech'));
+    expect(api.fetchGroups.mock.calls[1]![0]).toMatchObject({ pageParam: 'p2', groupKeys: [] });
+    expect(api.fetchGroups).toHaveBeenCalledTimes(2);
+  });
+
+  it("group checkbox selects that group's loaded rows", async () => {
+    const api = fakeApi();
+    const onSelectionChange = vi.fn();
+    renderServer(api, { selectionMode: 'multiple', checkboxSelection: true, onSelectionChange });
+    await waitFor(() => rowWith('Sales'));
+    expect(within(rowWith('Sales')).getByRole('checkbox')).toBeDisabled();
+    expand('Sales');
+    await waitFor(() => rowWith('Ada'));
+    fireEvent.click(within(rowWith('Sales')).getByRole('checkbox'));
+    const rows = onSelectionChange.mock.calls.at(-1)![1] as Person[];
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'c']);
+  });
+});

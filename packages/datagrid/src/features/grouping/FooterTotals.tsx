@@ -4,6 +4,7 @@ import type { GridColumn } from '../../types';
 import { useGridUi } from '../../components/GridContext';
 import { formatValue } from '../../core/format';
 import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
+import { combineAggregates } from './serverGroups';
 
 const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
@@ -18,7 +19,12 @@ export function FooterTotals<TData extends RowData>() {
       c.id === first && !agg
         ? grid.locale.total
         : agg
-          ? formatValue(getAggregatedValue(leaves, c), undefined, c.columnDef.meta, grid.locale.code)
+          ? formatValue(
+              grid.serverGroups ? combineAggregates(agg, grid.serverGroups.topGroups, c.id) : getAggregatedValue(leaves, c),
+              undefined,
+              c.columnDef.meta,
+              grid.locale.code,
+            )
           : '';
     return (
       <div
