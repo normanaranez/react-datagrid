@@ -42,7 +42,7 @@ test('server: arrow keys open a group and its rows load', async ({ page }) => {
   await expect(firstClosed).toBeVisible();
   // Pin the row by id: the "closed" locator would move on to the next group once this one opens.
   const id = await firstClosed.getAttribute('data-row-id');
-  const department = grid.locator(`[role="row"][data-row-id="${id}"]`);
+  const department = grid.locator(`[role="row"][data-row-id=${JSON.stringify(id)}]`);
   await department.locator('[data-col-id="firstName"]').click();
   await page.keyboard.press('ArrowRight');
   await expect(department).toHaveAttribute('aria-expanded', 'true');

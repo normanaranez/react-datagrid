@@ -18,7 +18,7 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
   // Server grouping: the row is a group node from fetchGroups.
   const node = isServerNode(row.original) && row.original.__dgServer === 'group' ? row.original : null;
   const groupColumnId = node ? node.columnId : row.groupingColumnId;
-  const groupValue = node ? (node.group.value ?? node.group.key) : row.groupingValue;
+  const groupValue = node ? ('value' in node.group ? node.group.value : node.group.key) : row.groupingValue;
   const count = node ? node.group.count : leaves.length;
   const focused = grid.table.getFocusedCell();
   const focusedColumn = focused?.row.id === row.id ? focused.column.id : undefined;

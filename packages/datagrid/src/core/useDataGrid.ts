@@ -562,10 +562,15 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     (row: GridRow<TData>) => row.getIsGrouped() || (isServerNode(row.original) && row.original.__dgServer === 'group'),
     [],
   );
-  const groupRowById = useCallback((id: string) => {
-    const row = rowsRef.current.find((r) => r.id === id);
-    return row && isGroupRow(row) ? row : undefined;
-  }, [isGroupRow]);
+  // Every checkbox asks on each render whether its row is a group, so look group rows up by id
+  // (an empty map when the grid isn't grouped) instead of scanning the rows.
+  const groupRows = useMemo(
+    () => (grouped ? new Map(rows.filter(isGroupRow).map((r) => [r.id, r])) : new Map<string, GridRow<TData>>()),
+    [grouped, rows, isGroupRow],
+  );
+  const groupRowsRef = useRef(groupRows);
+  groupRowsRef.current = groupRows;
+  const groupRowById = useCallback((id: string) => groupRowsRef.current.get(id), []);
   /** Ids of a group's data rows: all of them on the client, the loaded ones on the server. */
   const groupRowLeafIds = useCallback(
     (row: GridRow<TData>): string[] => {

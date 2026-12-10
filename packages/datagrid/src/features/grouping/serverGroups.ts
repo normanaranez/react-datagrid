@@ -16,7 +16,7 @@ export interface PageState<T> {
 }
 
 export interface ServerGroupCache<TData> {
-  /** Groups under a parent, keyed by `groupPathKey(parentPath)`; `''` is the top level. */
+  /** Groups under a parent, keyed by `groupPathKey(parentPath)`; `TOP_LEVEL_KEY` is the top level. */
   levels: Map<string, PageState<GroupResult>>;
   /** Rows inside a last-level group, keyed by `groupPathKey(path)`. */
   leaves: Map<string, PageState<TData>>;
@@ -35,11 +35,13 @@ export type ServerNode =
       error: unknown;
     };
 
-const SEP = '\u001f';
-
+/** Cache key of a group path. JSON keeps it unambiguous: `[]`, `['']` and `['a', 'b']` never collide. */
 export function groupPathKey(path: string[]): string {
-  return path.join(SEP);
+  return JSON.stringify(path);
 }
+
+/** Cache key of the top level. */
+export const TOP_LEVEL_KEY = groupPathKey([]);
 
 /** Includes the grouping columns, so regrouping never reuses another grouping's expanded state. */
 export function groupNodeId(grouping: string[], path: string[]): string {
@@ -59,7 +61,7 @@ type Node<TData> = TData | ServerNode;
 export function buildServerTree<TData>(
   cache: ServerGroupCache<TData>,
   grouping: string[],
-  isExpanded: (id: string) => boolean,
+  isExpanded: (id: string, path: string[]) => boolean,
 ): { roots: Array<Node<TData>>; children: Map<Node<TData>, Array<Node<TData>>> } {
   const children = new Map<Node<TData>, Array<Node<TData>>>();
 
@@ -92,7 +94,7 @@ export function buildServerTree<TData>(
         columnId: grouping[path.length]!,
         group,
       };
-      if (isExpanded(node.id)) children.set(node, inside(childPath));
+      if (isExpanded(node.id, childPath)) children.set(node, inside(childPath));
       return node;
     });
     return withMore(nodes, path, 'groups', state);

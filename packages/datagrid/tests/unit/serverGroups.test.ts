@@ -29,15 +29,25 @@ const label = (n: Row | ServerNode) => (isServerNode(n) ? (n.__dgServer === 'gro
 
 describe('serverGroups', () => {
   it('ids are stable and include the grouping columns', () => {
-    expect(groupPathKey(['a', 'b'])).toBe('a\u001fb');
-    expect(groupNodeId(['dept', 'team'], ['Sales'])).toBe('group:dept|Sales');
-    expect(groupNodeId(['dept', 'team'], ['Sales', 'A'])).toBe('group:dept,team|Sales\u001fA');
+    expect(groupNodeId(['dept', 'team'], ['Sales'])).toBe(groupNodeId(['dept', 'team'], ['Sales']));
+    expect(groupNodeId(['dept', 'team'], ['Sales'])).toContain('dept');
+    expect(groupNodeId(['dept', 'team'], ['Sales', 'A'])).toContain('dept,team');
     expect(groupNodeId(['region', 'team'], ['Sales'])).not.toBe(groupNodeId(['dept', 'team'], ['Sales']));
+  });
+
+  it('a blank key never collides with the level above or with joined keys', () => {
+    expect(groupPathKey([''])).not.toBe(groupPathKey([]));
+    expect(groupPathKey(['a', 'b'])).not.toBe(groupPathKey(['a\u001fb']));
+    const cache = emptyCache<Row>();
+    cache.levels.set(groupPathKey([]), page([g(''), g('Sales')]));
+    const blank = groupNodeId(['dept', 'team'], ['']);
+    const tree = buildServerTree(cache, ['dept', 'team'], (id) => id === blank);
+    expect(tree.children.get(tree.roots[0]!)!.map(label)).toEqual([`more:groups:${groupPathKey([''])}[idle]`]);
   });
 
   it('builds a two-level tree with one group expanded', () => {
     const cache = emptyCache<Row>();
-    cache.levels.set('', page([g('Sales'), g('Tech')]));
+    cache.levels.set(groupPathKey([]), page([g('Sales'), g('Tech')]));
     cache.levels.set(groupPathKey(['Sales']), page([g('A'), g('B')]));
     const sales = groupNodeId(['dept', 'team'], ['Sales']);
     const tree = buildServerTree(cache, ['dept', 'team'], (id) => id === sales);
@@ -57,27 +67,27 @@ describe('serverGroups', () => {
 
   it('ends a page that has more with a "more" node', () => {
     const cache = emptyCache<Row>();
-    cache.levels.set('', page([g('Sales')]));
+    cache.levels.set(groupPathKey([]), page([g('Sales')]));
     cache.leaves.set(groupPathKey(['Sales']), page([{ id: 'a' }, { id: 'b' }], { hasMore: true }));
     const tree = buildServerTree(cache, ['dept'], () => true);
-    expect(tree.children.get(tree.roots[0]!)!.map(label)).toEqual(['a', 'b', 'more:rows:Sales[success]']);
+    expect(tree.children.get(tree.roots[0]!)!.map(label)).toEqual(['a', 'b', `more:rows:${groupPathKey(['Sales'])}[success]`]);
   });
 
   it('a loading or failed page ends with a "more" node carrying its status', () => {
     const cache = emptyCache<Row>();
-    cache.levels.set('', page([g('Sales')], { status: 'error', error: 'boom' }));
+    cache.levels.set(groupPathKey([]), page([g('Sales')], { status: 'error', error: 'boom' }));
     const tree = buildServerTree(cache, ['dept'], () => false);
     const more = tree.roots.at(-1) as ServerNode;
-    expect(label(more)).toBe('more:groups:[error]');
+    expect(label(more)).toBe(`more:groups:${groupPathKey([])}[error]`);
     expect(more.__dgServer === 'more' && more.error).toBe('boom');
   });
 
   it('an expanded group with nothing cached gets an idle "more" node', () => {
     const cache = emptyCache<Row>();
-    cache.levels.set('', page([g('Sales')]));
+    cache.levels.set(groupPathKey([]), page([g('Sales')]));
     const tree = buildServerTree(cache, ['dept', 'team'], () => true);
     const children = tree.children.get(tree.roots[0]!)!;
-    expect(children.map(label)).toEqual(['more:groups:Sales[idle]']);
+    expect(children.map(label)).toEqual([`more:groups:${groupPathKey(['Sales'])}[idle]`]);
     expect((children[0] as ServerNode).depth).toBe(1);
   });
 

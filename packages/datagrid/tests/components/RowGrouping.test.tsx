@@ -260,4 +260,38 @@ describe('row grouping: export', () => {
     expect(lines.slice(1).map((l) => l.split(',')[name])).toEqual(['Ada', 'Bob', 'Cy', 'Di', 'Ed', 'Flo']);
     vi.restoreAllMocks();
   });
+
+  it('export "selected" and copy include selected rows inside collapsed groups', async () => {
+    const read = captureCsv();
+    const { ref } = renderGrid();
+    fireEvent.click(checkboxIn(rowWith('Sales')));
+    await act(() => ref.current!.exportData({ format: 'csv', scope: 'selected' }));
+    const lines = (await read()).split('\r\n');
+    const name = lines[0]!.split(',').indexOf('Name');
+    expect(lines.slice(1).map((l) => l.split(',')[name])).toEqual(['Ada', 'Bob', 'Cy']);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => undefined } });
+    const copied = await act(() => ref.current!.copySelection());
+    expect(copied.split('\n').filter(Boolean).map((l) => l.split('\t').find((v) => ['Ada', 'Bob', 'Cy'].includes(v)))).toEqual(['Ada', 'Bob', 'Cy']);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('row grouping: Enter key', () => {
+  it('Enter reaches a cell\'s own key handler when the grid is not grouped', () => {
+    const onEnter = vi.fn();
+    const cols: GridColumnDef<Person>[] = [
+      {
+        accessorKey: 'name',
+        header: 'Name',
+        cell: (ctx) => (
+          <div tabIndex={0} data-testid={`cell-${ctx.row.id}`} onKeyDown={(e) => e.key === 'Enter' && onEnter()}>
+            {String(ctx.getValue())}
+          </div>
+        ),
+      },
+    ];
+    renderGrid({ columns: cols, initialConfig: {} });
+    fireEvent.keyDown(screen.getByTestId('cell-a'), { key: 'Enter' });
+    expect(onEnter).toHaveBeenCalledTimes(1);
+  });
 });

@@ -12,6 +12,7 @@ import {
   type PageState,
   type ServerGroupCache,
   type ServerNode,
+  TOP_LEVEL_KEY,
 } from './serverGroups';
 
 /** At most this many group/row requests run at once. */
@@ -176,23 +177,17 @@ export function useServerGroups<TData>(options: {
   const current = cacheRef.current.key === queryKey;
   const tree = useMemo(() => {
     const cache = current ? cacheRef.current.cache : emptyCache<TData>();
-    const isExpanded = (id: string) => expanded === true || !!(expanded as Record<string, boolean>)[id];
+    // "Expand all" (expanded === true) opens groups that have subgroups, never a last level: that would load rows.
+    const isExpanded = (id: string, path: string[]) =>
+      expanded === true ? path.length < grouping.length : !!(expanded as Record<string, boolean>)[id];
     const built = buildServerTree(cache, grouping, isExpanded);
     // The top level shows the grid's own loading / error / empty states until it has groups.
-    if (!(cache.levels.get('')?.items.length)) built.roots = [];
+    if (!cache.levels.get(TOP_LEVEL_KEY)?.items?.length) built.roots = [];
     return built;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, version, grouping, expanded]);
 
-  // Expanded groups with nothing loaded yet: fetch their first page.
-  useEffect(() => {
-    if (!enabled || !current) return;
-    for (const nodes of tree.children.values()) {
-      for (const n of nodes) {
-        if (isServerNode(n) && n.__dgServer === 'more' && n.status === 'idle') run({ target: n.target, path: n.path, append: false });
-      }
-    }
-  }, [enabled, current, tree, run]);
+  // Opened groups load when their placeholder row renders (GroupStatusRow), so only what is on screen is fetched.
 
   // groupDefaultExpanded: open groups above that depth once per id; never a last-level group.
   const seen = useRef(new Set<string>());
@@ -244,9 +239,9 @@ export function useServerGroups<TData>(options: {
   const loadedRows = useCallback(
     (path?: string[]) => {
       const out: TData[] = [];
-      const prefix = path ? groupPathKey(path) : '';
       for (const [k, state] of cacheRef.current.cache.leaves) {
-        if (!path?.length || k === prefix || k.startsWith(`${prefix}\u001f`)) out.push(...state.items);
+        const leafPath = JSON.parse(k) as string[];
+        if (!path?.length || path.every((key, i) => leafPath[i] === key)) out.push(...state.items);
       }
       return out;
     },
@@ -255,7 +250,7 @@ export function useServerGroups<TData>(options: {
   );
 
   if (!enabled) return null;
-  const top = current ? cacheRef.current.cache.levels.get('') : undefined;
+  const top = current ? cacheRef.current.cache.levels.get(TOP_LEVEL_KEY) : undefined;
   const topGroups = top?.items ?? [];
   const status: InfiniteStatus =
     !top || (top.status === 'loading' && !top.items.length)

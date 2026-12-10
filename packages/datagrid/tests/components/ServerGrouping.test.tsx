@@ -284,3 +284,31 @@ describe('server grouping: keyboard', () => {
     expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+describe('server grouping: blank groups', () => {
+  it('a group whose value is null shows "(Blank)"', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockResolvedValue({ groups: [{ key: 'null', value: null, count: 2 }] });
+    renderServer(api);
+    await waitFor(() => expect(rowWith('(Blank)').textContent).toContain('(2)'));
+  });
+});
+
+describe('server grouping: loads only what is on screen', () => {
+  it('"Expand all" loads subgroups only for groups that render', async () => {
+    const api = fakeApi();
+    const depts = Array.from({ length: 200 }, (_, i) => `D${String(i).padStart(3, '0')}`);
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) =>
+      p.groupKeys.length === 0
+        ? { groups: depts.map((key) => ({ key, count: 1 })) }
+        : { groups: [{ key: `T-${p.groupKeys[0]}`, count: 1 }] },
+    );
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('D000'));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    await waitFor(() => rowWith('T-D000'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.fetchGroups.mock.calls.length).toBeLessThan(60);
+    expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+});

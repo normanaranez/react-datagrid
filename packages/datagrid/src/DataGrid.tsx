@@ -44,6 +44,7 @@ import { resolveTheme, themeToCssVars } from './theme/tokens';
 import { defaultTheme } from './theme/presets/default';
 import { parseConfig } from './features/persistence/config';
 import { GroupPanel, GROUP_PANEL_ID } from './features/grouping/GroupPanel';
+import { isServerNode } from './features/grouping/serverGroups';
 import { ColumnDndContext } from './features/dnd/HeaderDndContext';
 import { FooterTotals } from './features/grouping/FooterTotals';
 
@@ -282,6 +283,21 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     return table.getFocusedCell()?.column.id ?? null;
   }, [table]);
 
+  /**
+   * Data rows in display order: a collapsed group stands for every row inside it, and group rows
+   * and server placeholder rows are left out (they aren't data).
+   */
+  const dataRowsInOrder = useCallback(
+    () =>
+      table.getRowModel().rows.flatMap((r) => {
+        if (isServerNode(r.original)) return [];
+        if (!grid.isGroupRow(r)) return [r];
+        if (r.getIsExpanded()) return [];
+        return r.getLeafRows().filter((l) => !l.getIsGrouped() && !isServerNode(l.original));
+      }),
+    [table, grid],
+  );
+
   /* ------------------------------ clipboard ------------------------------ */
 
   const copySelection = useCallback(async (): Promise<string> => {
@@ -308,7 +324,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       );
       text = toTsv(matrix);
     } else {
-      const selected = modelRows.filter((r) => grid.selection.isSelected(r.id));
+      const selected = dataRowsInOrder().filter((r) => grid.selection.isSelected(r.id));
       const source = selected;
       if (source.length) {
         const cols = navColumns.filter((c) => c.columnDef.meta?.exportable !== false);
@@ -324,7 +340,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     }
     if (text) await writeClipboard(text);
     return text;
-  }, [table, grid, navColumns, copyHeaders]);
+  }, [table, grid, navColumns, copyHeaders, dataRowsInOrder]);
 
   /* -------------------------------- export ------------------------------- */
 
@@ -371,18 +387,13 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
           const excluded = new Set(grid.selection.state.excludedIds);
           originals = originals.filter((o, i) => !excluded.has(props.getRowId(o, i)));
         }
-      } else if (scope === 'selected') {
-        originals = rows.filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
       } else if (grid.serverGroups) {
-        // Server grouping: every loaded row, whether its group is open or not.
-        originals = grid.serverGroups.loadedRows();
+        // Server grouping: loaded rows, whether their group is open or not.
+        originals = scope === 'selected' ? grid.selection.selectedRows() : grid.serverGroups.loadedRows();
+      } else if (scope === 'selected') {
+        originals = dataRowsInOrder().filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
       } else {
-        // In display order; a collapsed group stands for all the rows inside it. Group rows aren't exported.
-        originals = rows.flatMap((r) => {
-          if (!grid.isGroupRow(r)) return [r.original];
-          if (r.getIsExpanded()) return [];
-          return r.getLeafRows().filter((l) => !l.getIsGrouped()).map((l) => l.original);
-        });
+        originals = dataRowsInOrder().map((r) => r.original);
       }
 
       const exportTable: ExportTable = {
@@ -400,7 +411,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       }
       props.onExport?.({ ...options, scope });
     },
-    [navColumns, grid, data.isServer, props, config, rows],
+    [navColumns, grid, data.isServer, props, config, dataRowsInOrder],
   );
 
   /* ------------------------------- autosize ------------------------------ */
