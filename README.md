@@ -1,12 +1,19 @@
 # @normanaranez/react-datagrid
 
+[![npm version](https://img.shields.io/npm/v/@normanaranez/react-datagrid)](https://www.npmjs.com/package/@normanaranez/react-datagrid)
+[![license: MIT](https://img.shields.io/npm/l/@normanaranez/react-datagrid)](https://github.com/normanaranez/react-datagrid/blob/master/LICENSE)
+[![docs](https://img.shields.io/badge/docs-live%20demo-3355ff)](https://normanaranez.github.io/react-datagrid/)
+
 An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack.com/table),
 [TanStack Virtual](https://tanstack.com/virtual) and Tailwind CSS. Ships a batteries-included
 `<DataGrid>` component and a headless entry point for fully custom UIs.
 
-[Documentation](https://normanaranez.github.io/react-datagrid/) ·
+**Documentation and live demos: <https://normanaranez.github.io/react-datagrid/>**
+
 [Getting started](https://normanaranez.github.io/react-datagrid/getting-started) ·
 [Props](https://normanaranez.github.io/react-datagrid/api/props) ·
+[Tree data](https://normanaranez.github.io/react-datagrid/features/tree-data) ·
+[Theming](https://normanaranez.github.io/react-datagrid/theming) ·
 [Playground](https://normanaranez.github.io/react-datagrid/playground)
 
 > **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://normanaranez.github.io/react-datagrid/changelog).
@@ -215,11 +222,13 @@ See [Theming](https://normanaranez.github.io/react-datagrid/theming).
 
 ## Documentation
 
+The full documentation, with a live example on every page, is at **<https://normanaranez.github.io/react-datagrid/>**.
+
 - [Getting started](https://normanaranez.github.io/react-datagrid/getting-started)
 - [Props](https://normanaranez.github.io/react-datagrid/api/props) · [Events](https://normanaranez.github.io/react-datagrid/api/events) · [Ref methods](https://normanaranez.github.io/react-datagrid/api/ref) · [GridConfig](https://normanaranez.github.io/react-datagrid/api/config)
-- [Features](https://normanaranez.github.io/react-datagrid/features/infinite-scroll) · [Theming](https://normanaranez.github.io/react-datagrid/theming) · [Hotkeys](https://normanaranez.github.io/react-datagrid/hotkeys) · [Headless](https://normanaranez.github.io/react-datagrid/headless) · [Performance](https://normanaranez.github.io/react-datagrid/performance)
+- [Features](https://normanaranez.github.io/react-datagrid/features/infinite-scroll) · [Tree data](https://normanaranez.github.io/react-datagrid/features/tree-data) · [Theming](https://normanaranez.github.io/react-datagrid/theming) · [Hotkeys](https://normanaranez.github.io/react-datagrid/hotkeys) · [Headless](https://normanaranez.github.io/react-datagrid/headless) · [Performance](https://normanaranez.github.io/react-datagrid/performance)
 
-The docs site lives in [`apps/docs`](apps/docs) and runs locally with `pnpm dev`.
+The docs site lives in [`apps/docs`](https://github.com/normanaranez/react-datagrid/tree/master/apps/docs) and runs locally with `pnpm dev`.
 
 ## Developing this project
 
@@ -234,11 +243,11 @@ pnpm dev          # docs site with every example, at http://localhost:5173
 
 | Path | What it is |
 | --- | --- |
-| [`packages/datagrid`](packages/datagrid) | The library: `src/` (components, core, features, theme), `tests/`, `bench/` |
-| [`apps/docs`](apps/docs) | Docs site (Vite, React Router, MDX); examples live in `src/examples` |
-| [`examples/repro-template`](examples/repro-template) | Minimal app to fork for bug reports |
-| [`e2e`](e2e) | Playwright tests: interactions, accessibility (axe) and visual snapshots |
-| [`.github`](.github) | CI, release and docs workflows; issue and PR templates |
+| [`packages/datagrid`](https://github.com/normanaranez/react-datagrid/tree/master/packages/datagrid) | The library: `src/` (components, core, features, theme), `tests/`, `bench/` |
+| [`apps/docs`](https://github.com/normanaranez/react-datagrid/tree/master/apps/docs) | Docs site (Vite, React Router, MDX); examples live in `src/examples` |
+| [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template) | Minimal app to fork for bug reports |
+| [`e2e`](https://github.com/normanaranez/react-datagrid/tree/master/e2e) | Playwright tests: interactions, accessibility (axe) and visual snapshots |
+| [`.github`](https://github.com/normanaranez/react-datagrid/tree/master/.github) | CI, release and docs workflows; issue and PR templates |
 
 ### Scripts
 
@@ -258,14 +267,14 @@ CI runs all of the above on every push and pull request.
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our
-[Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome! Please read [CONTRIBUTING.md](https://github.com/normanaranez/react-datagrid/blob/master/CONTRIBUTING.md) and our
+[Code of Conduct](https://github.com/normanaranez/react-datagrid/blob/master/CODE_OF_CONDUCT.md).
 
 - Found a bug? Open an issue with a minimal reproduction — start from
-  [`examples/repro-template`](examples/repro-template).
+  [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template).
 - Have a question? Ask in [Discussions](https://github.com/normanaranez/react-datagrid/discussions).
-- Security issue? See [SECURITY.md](SECURITY.md) — please don't open a public issue.
+- Security issue? See [SECURITY.md](https://github.com/normanaranez/react-datagrid/blob/master/SECURITY.md) — please don't open a public issue.
 
 ## License
 
-[MIT](LICENSE) © 2026 Norman Aranez
+[MIT](https://github.com/normanaranez/react-datagrid/blob/master/LICENSE) © 2026 Norman Aranez
