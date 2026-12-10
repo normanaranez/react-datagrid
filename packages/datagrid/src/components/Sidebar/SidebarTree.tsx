@@ -6,7 +6,7 @@ import type { Align, PinSide } from '../../types';
 import { useGridUi } from '../GridContext';
 import { getLeafIds, type ColumnNode } from '../../core/columnTree';
 import { ColumnDndContext } from '../../features/dnd/HeaderDndContext';
-import { IconAlignCenter, IconAlignLeft, IconAlignRight, IconGrip } from '../Icons';
+import { IconAlignCenter, IconAlignLeft, IconAlignRight, IconGrip, IconGroup } from '../Icons';
 
 function TriStateCheckbox({ checked, indeterminate, onChange, label, disabled }: { checked: boolean; indeterminate: boolean; onChange: () => void; label: string; disabled?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -42,6 +42,8 @@ function TreeItem({ node, dragDisabled }: { node: ColumnNode; dragDisabled: bool
   const align = grid.actions.getAlign(node.id);
   const alignTarget = isGroup ? 'header' : 'cell';
   const currentAlign = isGroup ? align.headerAlign : align.align;
+  const grouping = grid.config.grouping ?? [];
+  const groupedIndex = grouping.indexOf(node.id);
   const disabled = dragDisabled || !grid.actions.canMoveColumn(node.id);
   const sortable = useSortable({
     id: node.id,
@@ -86,6 +88,20 @@ function TreeItem({ node, dragDisabled }: { node: ColumnNode; dragDisabled: bool
             <option value="left">{t.pinLeft}</option>
             <option value="right">{t.pinRight}</option>
           </select>
+        ) : null}
+        {!isGroup && grid.groupingEnabled && grid.options.showGroupPanel ? (
+          <button
+            type="button"
+            aria-label={groupedIndex >= 0 ? `${t.ungroup} ${label}` : t.groupByColumn(label)}
+            aria-pressed={groupedIndex >= 0}
+            title={groupedIndex >= 0 ? `${t.ungroup} ${label}` : t.groupByColumn(label)}
+            onClick={() =>
+              grid.actions.setGrouping(groupedIndex >= 0 ? grouping.filter((g) => g !== node.id) : [...grouping, node.id])
+            }
+            className={`rounded p-0.5 ${groupedIndex >= 0 ? 'text-dg-accent' : 'text-dg-muted'}`}
+          >
+            <IconGroup />
+          </button>
         ) : null}
         <div role="radiogroup" aria-label={`${isGroup ? t.headerAlignment : t.cellAlignment} ${label}`} className="flex">
           {(['left', 'center', 'right'] as const).map((a) => {

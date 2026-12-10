@@ -6,13 +6,22 @@ import { Row } from '../../components/Body/Row';
 import { IconChevronDown, IconChevronRight } from '../../components/Icons';
 import { formatValue } from '../../core/format';
 import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
+import { Checkbox } from '../selection/SelectionColumn';
+import { SELECT_COLUMN_ID, isBlankGroupValue } from '../../core/columns';
+import { isServerNode } from './serverGroups';
 
 const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
 function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridRow<TData>; columns: GridColumn<TData>[]; first: string | undefined }) {
   const { grid, rowHeight } = useGridUi<TData>();
   const leaves = leafRowsOf(row);
-  const groupColumnId = row.groupingColumnId;
+  // Server grouping: the row is a group node from fetchGroups.
+  const node = isServerNode(row.original) && row.original.__dgServer === 'group' ? row.original : null;
+  const groupColumnId = node ? node.columnId : row.groupingColumnId;
+  const groupValue = node ? ('value' in node.group ? node.group.value : node.group.key) : row.groupingValue;
+  const count = node ? node.group.count : leaves.length;
+  const focused = grid.table.getFocusedCell();
+  const focusedColumn = focused?.row.id === row.id ? focused.column.id : undefined;
   return (
     <>
       {columns.map((column) => {
@@ -37,11 +46,27 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
               </button>
               <span className="truncate font-semibold">
                 {groupColumnId ? `${grid.getLabel(groupColumnId)}: ` : ''}
-                {formatValue(row.groupingValue, row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
+                {isBlankGroupValue(groupValue)
+                  ? grid.locale.groupBlank
+                  : formatValue(groupValue, node ? undefined : row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
               </span>
-              <span className="text-dg-muted">{grid.locale.groupRowCount(leaves.length)}</span>
+              <span className="text-dg-muted">{grid.locale.groupRowCount(count)}</span>
             </span>
           );
+        } else if (column.id === SELECT_COLUMN_ID && grid.options.selectionMode === 'multiple') {
+          const state = grid.selection.checkState(row.id);
+          content = (
+            <Checkbox
+              disabled={!!node && !grid.serverGroups?.loadedRows(node.path).length}
+              checked={state === 'checked'}
+              indeterminate={state === 'mixed'}
+              label={`${grid.locale.selectRow} ${String(groupValue ?? '')}`.trim()}
+              onChange={(e) => grid.selection.toggle(row.id, grid.rows.findIndex((r) => r.id === row.id), e.shiftKey)}
+            />
+          );
+        } else if (node) {
+          const value = node.group.aggregates?.[column.id];
+          content = value === undefined ? null : formatValue(value, undefined, column.columnDef.meta, grid.locale.code);
         } else if (column.columnDef.meta?.aggregation) {
           content = formatValue(getAggregatedValue(leaves, column), undefined, column.columnDef.meta, grid.locale.code);
         }
@@ -49,7 +74,13 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
           <div
             key={column.id}
             role="gridcell"
-            className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : align]}`}
+            data-col-id={column.id}
+            data-focused={focusedColumn === column.id || undefined}
+            tabIndex={focusedColumn === column.id ? 0 : -1}
+            onMouseDown={(e) => {
+              if (e.button === 0 && column.id !== SELECT_COLUMN_ID) grid.table.setFocusedCell(row.id, column.id);
+            }}
+            className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : column.id === SELECT_COLUMN_ID ? 'center' : align]}`}
             style={{ width: column.getSize(), height: rowHeight }}
           >
             {content}

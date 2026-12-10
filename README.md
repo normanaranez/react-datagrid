@@ -47,8 +47,10 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
   matching Material, Ant Design, Bootstrap, Chakra and shadcn/ui.
 - **Accessible & international** — keyboard navigation and configurable hotkeys, ARIA grid
   semantics, localizable strings and RTL support.
-- **Phase 2 (in progress)** — cell editing with validation, row grouping with aggregations,
-  master/detail rows and footer totals.
+- **Row grouping & aggregation** — group by any columns from the group bar, header menu or
+  sidebar; sum/avg/min/max/count per group and in footer totals; tri-state group selection;
+  lazy, paged server-side grouping with `fetchGroups`.
+- **Phase 2 (in progress)** — cell editing with validation and master/detail rows.
 - **React Query adapter** — `@normanaranez/react-datagrid/react-query` for cached infinite loading.
 - **Headless** — `@normanaranez/react-datagrid/headless` exposes `useDataGrid` and the virtualization,
   filter, selection, clipboard, export and persistence helpers without any markup.

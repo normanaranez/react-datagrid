@@ -121,7 +121,7 @@ for the changelog, written for users. Commit the generated file in `.changeset/`
 
 Docs-only, test-only and tooling changes don't need a changeset.
 
-Releases are automated: merging to `main` updates a "Version Packages" PR; merging that PR publishes
+Releases are automated: merging to `master` updates a "Version Packages" PR; merging that PR publishes
 to npm with provenance. See [`.changeset/README.md`](.changeset/README.md).
 
 ## Commit conventions

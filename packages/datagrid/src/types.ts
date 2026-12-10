@@ -186,6 +186,11 @@ export interface FetchPageParams<TCursor = unknown> {
   columnFilters: FilterItem[];
   globalFilter: string;
   grouping: string[];
+  /**
+   * Server grouping: the path of the opened group whose rows are wanted, e.g. `['France', 'Sales']`.
+   * `[]` when the grid isn't grouped on the server.
+   */
+  groupKeys: string[];
   signal: AbortSignal;
 }
 
@@ -199,6 +204,44 @@ export interface FetchPageResult<TData, TCursor = unknown> {
 export type FetchPage<TData, TCursor = unknown> = (
   params: FetchPageParams<TCursor>,
 ) => Promise<FetchPageResult<TData, TCursor>>;
+
+/** One group returned by `fetchGroups`. */
+export interface GroupResult {
+  /** Stable and unique among its siblings; sent back in `groupKeys` when the group is opened. */
+  key: string;
+  /** Shown in the group row, formatted by the grouped column. Defaults to `key`. */
+  value?: unknown;
+  /** Rows in the group, shown as "(n)". */
+  count: number;
+  /** Column id → aggregated value, shown in that column of the group row. */
+  aggregates?: Record<string, unknown>;
+}
+
+export interface FetchGroupsParams<TCursor = unknown> {
+  /** Every grouped column id, in order. */
+  grouping: string[];
+  /** Path of the parent group; `[]` for the top level. */
+  groupKeys: string[];
+  /** `undefined` for the first page of groups, then the previous page's `nextCursor`. */
+  pageParam: TCursor | undefined;
+  pageSize: number;
+  sorting: SortItem[];
+  columnFilters: FilterItem[];
+  globalFilter: string;
+  signal: AbortSignal;
+}
+
+export interface FetchGroupsResult<TCursor = unknown> {
+  groups: GroupResult[];
+  /** More groups at this level. `null` or `undefined` means there are no more. */
+  nextCursor?: TCursor | null;
+}
+
+/**
+ * Server grouping: returns one level of groups, page by page. Checked bivariantly, so a
+ * `FetchGroups<number>` (a typed cursor) can be passed to the grid's `fetchGroups` prop.
+ */
+export type FetchGroups<TCursor = unknown> = BivariantFn<[params: FetchGroupsParams<TCursor>], Promise<FetchGroupsResult<TCursor>>>;
 
 export interface FetchAllParams {
   sorting: SortItem[];
@@ -411,6 +454,13 @@ export interface DataGridProps<TData extends RowData> {
   expandMode?: 'single' | 'multiple';
   showGroupPanel?: boolean;
   showFooterTotals?: boolean;
+  /**
+   * Server grouping: loads groups level by level. With `fetchPage`, opened last-level groups load their rows
+   * through `fetchPage` with `groupKeys`. Without it, grouping a server grid groups only the loaded rows.
+   */
+  fetchGroups?: FetchGroups;
+  /** Levels of groups open at first: 0 none (default), n levels, -1 all. On the server, last-level groups never open by themselves. */
+  groupDefaultExpanded?: number;
 
   /**
    * Show rows as a tree (like AG Grid's tree data). Give one of `getDataPath`,

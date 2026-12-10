@@ -45,7 +45,9 @@ export type NavigationKey =
   | 'pageUp'
   | 'pageDown'
   | 'gridStart'
-  | 'gridEnd';
+  | 'gridEnd'
+  /** Enter: toggles a group row. */
+  | 'activate';
 
 export interface GridHotkeyHandlers {
   navigate: (key: NavigationKey, extend: boolean) => void;
@@ -68,6 +70,7 @@ const NAVIGATION: [string, NavigationKey, boolean][] = [
   ['PageDown', 'pageDown', false],
   ['Mod+Home', 'gridStart', false],
   ['Mod+End', 'gridEnd', false],
+  ['Enter', 'activate', false],
 ];
 
 /**

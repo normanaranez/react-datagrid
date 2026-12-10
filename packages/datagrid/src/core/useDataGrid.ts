@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedCallback, useThrottledCallback } from '@tanstack/react-pacer';
 import {
   functionalUpdate,
@@ -52,7 +52,11 @@ import { CONFIG_VERSION, type ConfigDefaults } from '../features/persistence/con
 import { useGridConfig, type GridConfigApi } from '../features/persistence/useGridConfig';
 import { useViews, type ViewsApi } from '../features/persistence/views';
 import { useInfiniteRows, type DataQuery, type InfiniteStatus } from '../features/infinite/useInfiniteRows';
-import { useRowSelection, countSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
+import { useRowSelection, countSelected, setRowsSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
+import { groupCheckState, groupLeafIds } from '../features/grouping/groupSelection';
+import { useServerGroups, type ServerGroupsApi } from '../features/grouping/useServerGroups';
+import { isServerNode } from '../features/grouping/serverGroups';
+import { useWarnOnce } from './warnOnce';
 import { mergeLocale } from '../features/i18n/LocaleProvider';
 import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
@@ -117,6 +121,16 @@ export interface DataGridInstance<TData extends RowData> {
   };
   /** Tree data state, or null when `treeData` isn't set. */
   tree: (TreeState<TData> & { expandAll: () => void; collapseAll: () => void }) | null;
+  /** Every selectable data row id: all tree nodes, all filtered rows when grouped (collapsed ones too), else the rows. */
+  allRowIds: string[];
+  /** True for a group header row. */
+  isGroupRow: (row: GridRow<TData>) => boolean;
+  /** Server grouping state (`fetchGroups` + `fetchPage` while grouped), else null. */
+  serverGroups: ServerGroupsApi<TData> | null;
+  /** Row grouping is available (off with `treeData` or `renderDetail`). */
+  groupingEnabled: boolean;
+  /** Rows are currently grouped. */
+  grouped: boolean;
   actions: GridActions;
   views: ViewsApi;
   locale: GridLocale;
@@ -124,6 +138,7 @@ export interface DataGridInstance<TData extends RowData> {
 }
 
 const EMPTY: never[] = [];
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const noop = () => undefined;
 
 /**
@@ -196,16 +211,40 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
 
   /* ------------------------------- data ---------------------------------- */
 
+  const groupingEnabled = !options.treeData && !options.renderDetail;
+  const activeGrouping = useMemo(
+    () => (groupingEnabled ? (config.grouping ?? EMPTY) : EMPTY) as string[],
+    [groupingEnabled, config.grouping],
+  );
+
   const query: DataQuery = useMemo(
     () => ({
       sorting: config.sorting,
       columnFilters: config.columnFilters,
       globalFilter: config.globalFilter ?? '',
-      grouping: config.grouping ?? [],
+      grouping: activeGrouping,
     }),
-    [config.sorting, config.columnFilters, config.globalFilter, config.grouping],
+    [config.sorting, config.columnFilters, config.globalFilter, activeGrouping],
   );
-  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query });
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+  // Server grouping: lazy group levels from fetchGroups; without it, grouped server data groups the loaded rows.
+  const serverGrouping = activeGrouping.length > 0 && !!options.fetchGroups && !!fetchPage;
+  const serverGroups = useServerGroups<TData>({
+    enabled: serverGrouping,
+    fetchGroups: options.fetchGroups,
+    fetchPage,
+    grouping: activeGrouping,
+    query,
+    pageSize,
+    defaultExpanded: options.groupDefaultExpanded ?? 0,
+    expanded,
+    setExpanded,
+  });
+  useWarnOnce(
+    activeGrouping.length > 0 && !!fetchPage && !options.fetchGroups,
+    '[react-datagrid] Grouping server data without `fetchGroups` groups only the loaded rows. Pass `fetchGroups` to group on the server.',
+  );
+  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query, enabled: !serverGrouping });
 
   const rowsData: TData[] = useMemo(() => {
     if (dataSource) return dataSource.rows;
@@ -225,6 +264,19 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         fetchNextPage: dataSource.fetchNextPage,
         retry: dataSource.retry,
         refresh: dataSource.retry,
+      };
+    }
+    if (serverGroups) {
+      return {
+        status: serverGroups.status,
+        error: serverGroups.error,
+        hasNextPage: false,
+        isFetching: serverGroups.isFetching,
+        totalCount: serverGroups.totalCount,
+        isServer: true,
+        fetchNextPage: noop,
+        retry: () => serverGroups.retry(),
+        refresh: () => serverGroups.retry(),
       };
     }
     if (fetchPage) {
@@ -251,7 +303,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       retry: noop,
       refresh: noop,
     };
-  }, [dataSource, fetchPage, infinite, clientData]);
+  }, [dataSource, fetchPage, infinite, clientData, serverGroups]);
 
   /* --------------------------- transient state --------------------------- */
 
@@ -264,7 +316,6 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     startSize: null,
   });
   const [cellSelection, setCellSelection] = useState<CellSelectionState>([]);
-  const [expanded, setExpanded] = useState<ExpandedState>({});
 
   /* ------------------------------ tree data ------------------------------ */
 
@@ -282,6 +333,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   });
   const treeStateRef = useRef(treeState);
   treeStateRef.current = treeState;
+  const serverGroupsRef = useRef(serverGroups);
+  serverGroupsRef.current = serverGroups;
 
   /* ------------------------------ handlers ------------------------------- */
 
@@ -404,12 +457,19 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const table = useTable<GridFeatures, TData>({
     features: gridFeatures,
     columns: preparedColumns,
-    data: treeState ? treeState.visible.roots : rowsData,
+    data: serverGroups ? (serverGroups.tree.roots as TData[]) : treeState ? treeState.visible.roots : rowsData,
     getRowId: (row: TData, index: number) => {
+      if (isServerNode(row)) return row.id;
       const t = treeStateRef.current;
       return t ? (t.idOf(row) || getRowId(row, index)) : getRowId(row, index);
     },
     ...(treeState ? { getSubRows: (row: TData) => treeStateRef.current?.visible.children.get(row) } : {}),
+    ...(serverGroups
+      ? {
+          getSubRows: (row: TData) => serverGroupsRef.current?.tree.children.get(row) as TData[] | undefined,
+          getRowCanExpand: (row: GridRow<TData>) => isServerNode(row.original) && row.original.__dgServer === 'group',
+        }
+      : {}),
     state: {
       columnOrder: tableColumnOrder,
       columnSizing: config.columnSizing,
@@ -418,7 +478,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       sorting: config.sorting,
       columnFilters: config.columnFilters,
       globalFilter: config.globalFilter ?? '',
-      grouping: config.grouping ?? [],
+      grouping: activeGrouping,
       columnResizing,
       cellSelection,
       expanded,
@@ -438,7 +498,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     // With tree data the grid filters the tree itself (keeping ancestors of matches).
     manualFiltering: manualFiltering || !!treeState,
     ...(options.renderDetail && !treeState ? { getRowCanExpand: () => true } : {}),
-    manualGrouping: isServer,
+    manualGrouping: serverGrouping,
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
     columnResizeDirection: options.dir === 'rtl' ? 'rtl' : 'ltr',
@@ -449,6 +509,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     sortDescFirst: false,
     isMultiSortEvent: (e: unknown) => typeof e === 'object' && e !== null && 'shiftKey' in e && e.shiftKey === true,
     autoResetCellSelection: false,
+    // New data (live updates, a loaded server group) must not collapse what the user opened.
+    autoResetExpanded: false,
     defaultColumn: {
       size: 150,
       minSize: 48,
@@ -461,6 +523,67 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
+  // Data rows, without group rows. When grouped on the client, rows inside collapsed groups count too.
+  const grouped = activeGrouping.length > 0;
+  const clientGrouped = grouped && !table.options.manualGrouping;
+
+  // groupDefaultExpanded: open groups above that depth (-1 = all) the first time they appear,
+  // so a group the user collapsed stays collapsed when the data changes.
+  const groupDefaultExpanded = options.groupDefaultExpanded ?? 0;
+  const seenGroups = useRef(new Set<string>());
+  const groupedFlatRows = clientGrouped ? table.getGroupedRowModel().flatRows : EMPTY;
+  useIsomorphicLayoutEffect(() => {
+    if (!groupDefaultExpanded) return;
+    const open: Record<string, boolean> = {};
+    let any = false;
+    for (const r of groupedFlatRows as GridRow<TData>[]) {
+      if (!r.getIsGrouped() || seenGroups.current.has(r.id)) continue;
+      seenGroups.current.add(r.id);
+      if (groupDefaultExpanded < 0 || r.depth < groupDefaultExpanded) {
+        open[r.id] = true;
+        any = true;
+      }
+    }
+    if (any) setExpanded((prev) => (prev === true ? prev : { ...prev, ...open }));
+  }, [groupedFlatRows, groupDefaultExpanded]);
+  const filteredRows = table.getFilteredRowModel().rows;
+  const leafRows = useMemo(
+    () => (clientGrouped ? filteredRows : serverGroups ? rows.filter((r) => !isServerNode(r.original)) : rows),
+    [clientGrouped, filteredRows, serverGroups, rows],
+  );
+  const leafById = useMemo(() => new Map(leafRows.map((r) => [r.id, r])), [leafRows]);
+  const leafByIdRef = useRef(leafById);
+  leafByIdRef.current = leafById;
+  const allRowIds = useMemo(
+    () => (treeState ? treeState.allIds : leafRows.map((r) => r.id)),
+    [treeState, leafRows],
+  );
+  const isGroupRow = useCallback(
+    (row: GridRow<TData>) => row.getIsGrouped() || (isServerNode(row.original) && row.original.__dgServer === 'group'),
+    [],
+  );
+  // Every checkbox asks on each render whether its row is a group, so look group rows up by id
+  // (an empty map when the grid isn't grouped) instead of scanning the rows.
+  const groupRows = useMemo(
+    () => (grouped ? new Map(rows.filter(isGroupRow).map((r) => [r.id, r])) : new Map<string, GridRow<TData>>()),
+    [grouped, rows, isGroupRow],
+  );
+  const groupRowsRef = useRef(groupRows);
+  groupRowsRef.current = groupRows;
+  const groupRowById = useCallback((id: string) => groupRowsRef.current.get(id), []);
+  /** Ids of a group's data rows: all of them on the client, the loaded ones on the server. */
+  const groupRowLeafIds = useCallback(
+    (row: GridRow<TData>): string[] => {
+      const node = row.original;
+      if (isServerNode(node)) {
+        if (node.__dgServer !== 'group') return [];
+        return (serverGroupsRef.current?.loadedRows(node.path) ?? []).map((r, i) => getRowId(r, i));
+      }
+      return groupLeafIds(row);
+    },
+    [getRowId],
+  );
+
   /* ------------------------------ selection ------------------------------ */
 
   const selectableFn = useCallback(
@@ -472,7 +595,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         const node = t.nodeById.get(id);
         return node === undefined || t.model.fillers.has(node) ? true : isRowSelectable(node);
       }
-      const row = rowsRef.current.find((r) => r.id === id);
+      const row = leafByIdRef.current.get(id);
       return row ? isRowSelectable(row.original) : true;
     },
     [isRowSelectable],
@@ -483,12 +606,23 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     const has = (id: string) => (state.mode === 'all' ? !set.has(id) : set.has(id));
     const t = treeStateRef.current;
     if (t) return t.model.all.filter((n) => !t.model.fillers.has(n) && has(t.idOf(n)));
-    return rowsRef.current.filter((r) => has(r.id)).map((r) => r.original);
-  }, []);
+    const server = serverGroupsRef.current;
+    if (server) return server.loadedRows().filter((r, i) => has(getRowId(r, i)));
+    const out: TData[] = [];
+    for (const r of leafByIdRef.current.values()) if (has(r.id)) out.push(r.original);
+    return out;
+  }, [getRowId]);
   const onSelectionChange = options.onSelectionChange;
   const selectionBase = useRowSelection({
     mode: selectionMode,
-    getRowIdAt: (i) => rowsRef.current[i]?.id,
+    getRowIdsAt: (i) => {
+      const row = rowsRef.current[i];
+      if (!row) return [];
+      // A collapsed group stands for its rows; an open group's rows are in the range themselves.
+      if (isGroupRow(row)) return row.getIsExpanded() ? [] : groupRowLeafIds(row);
+      if (isServerNode(row.original)) return [];
+      return [row.id];
+    },
     isSelectable: selectableFn,
     onChange: (state) => onSelectionChange?.(state, selectedData(state)),
   });
@@ -504,7 +638,13 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       selectionBase.setState(setTreeRowSelected(base, t.model, node, value, t.idOf, nodeSelectable));
       return true;
     };
+    const groupLeaves = (id: string) => {
+      const group = groupRowById(id);
+      return group ? groupRowLeafIds(group).filter(selectableFn) : undefined;
+    };
     const checkState = (id: string): 'checked' | 'mixed' | 'unchecked' => {
+      const leaves = groupLeaves(id);
+      if (leaves) return groupCheckState(leaves, selectionBase.isSelected);
       const node = t?.nodeById.get(id);
       if (selectDescendants && t && node !== undefined) {
         return treeCheckState(selectionBase.state, t.model, node, t.idOf, nodeSelectable);
@@ -512,10 +652,26 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       return selectionBase.isSelected(id) ? 'checked' : 'unchecked';
     };
     const toggle: RowSelectionApi['toggle'] = (id, index, shiftKey) => {
+      const leaves = !shiftKey ? groupLeaves(id) : undefined;
+      if (leaves) {
+        // A group selects or deselects all its rows, and anchors Shift-click ranges.
+        selectionBase.setRows(leaves, checkState(id) !== 'checked');
+        if (index !== undefined) selectionBase.setAnchor(index);
+        return;
+      }
       if (selectDescendants && !shiftKey && setTree(selectionBase.state, id, checkState(id) !== 'checked')) return;
       selectionBase.toggle(id, index, shiftKey);
     };
     const handleRowClick: RowSelectionApi['handleRowClick'] = (id, index, event) => {
+      const leaves = !event.shiftKey ? groupLeaves(id) : undefined;
+      if (leaves && selectionMode === 'multiple') {
+        const additive = event.metaKey || event.ctrlKey;
+        const base: SelectionState = additive ? selectionBase.state : { mode: 'some', selectedIds: [] };
+        selectionBase.setState(setRowsSelected(base, leaves, additive ? checkState(id) !== 'checked' : true));
+        selectionBase.setAnchor(index);
+        return;
+      }
+      if (leaves) return; // single selection: a group isn't a row to select
       if (selectDescendants && !event.shiftKey) {
         const additive = event.metaKey || event.ctrlKey;
         const base: SelectionState = additive ? selectionBase.state : { mode: 'some', selectedIds: [] };
@@ -523,7 +679,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       }
       selectionBase.handleRowClick(id, index, event);
     };
-    const totalRows = t ? t.model.all.length - t.model.fillers.size : rows.length;
+    const totalRows = t ? t.model.all.length - t.model.fillers.size : leafByIdRef.current.size;
     return {
       ...selectionBase,
       toggle,
@@ -534,7 +690,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         : countSelected(selectionBase.state, data.totalCount ?? (data.isServer ? undefined : totalRows)),
       selectedRows: () => selectedData(selectionBase.state),
     };
-  }, [selectionBase, data.totalCount, data.isServer, rows.length, treeState, selectDescendants, selectableFn, selectedData]);
+  }, [selectionBase, data.totalCount, data.isServer, treeState, selectDescendants, selectableFn, selectedData, groupRowById, groupRowLeafIds, selectionMode, leafById]);
 
   /* ------------------------------- actions ------------------------------- */
 
@@ -731,6 +887,11 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     table,
     rows,
     tree: treeApi,
+    allRowIds,
+    isGroupRow,
+    groupingEnabled,
+    grouped,
+    serverGroups,
     config,
     configApi,
     columnTree: orderedTree,

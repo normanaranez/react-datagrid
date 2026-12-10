@@ -71,3 +71,6 @@ export const IconAlignRight = (p: SVGProps<SVGSVGElement>) => (
 export const IconViews = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M2 4.5h12M2 8h12M2 11.5h7" /></svg>
 );
+export const IconGroup = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="M2 3h12M4 7h10M4 11h10M2 3v8" /></svg>
+);

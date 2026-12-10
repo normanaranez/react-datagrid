@@ -45,6 +45,19 @@ async function settle() {
 }
 
 describe('useInfiniteRows', () => {
+  it('passes groupKeys: [] to fetchPage by default', () => {
+    const { fetchPage, last } = controllableFetch();
+    setup(fetchPage);
+    expect(last().params.groupKeys).toEqual([]);
+  });
+
+  it('does not fetch when enabled is false', () => {
+    const { fetchPage } = controllableFetch();
+    const { result } = renderHook(() => useInfiniteRows<Item>({ fetchPage, pageSize: 3, query: query(), enabled: false }));
+    expect(fetchPage).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('idle');
+  });
+
   it('is idle and never fetches without fetchPage', () => {
     const { result } = setup(undefined);
     expect(result.current).toMatchObject({ status: 'idle', rows: [], hasNextPage: false, isFetching: false });

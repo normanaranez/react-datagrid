@@ -44,6 +44,7 @@ import { resolveTheme, themeToCssVars } from './theme/tokens';
 import { defaultTheme } from './theme/presets/default';
 import { parseConfig } from './features/persistence/config';
 import { GroupPanel, GROUP_PANEL_ID } from './features/grouping/GroupPanel';
+import { isServerNode } from './features/grouping/serverGroups';
 import { ColumnDndContext } from './features/dnd/HeaderDndContext';
 import { FooterTotals } from './features/grouping/FooterTotals';
 
@@ -194,6 +195,32 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     (key: NavigationKey, extend: boolean) => {
       keyboardNav.current = true;
       const swap = (d: 'left' | 'right') => (isRtl ? (d === 'left' ? 'right' : 'left') : d);
+      const focusedNow = table.getFocusedCell();
+      if (key === 'activate') {
+        if (focusedNow && grid.isGroupRow(focusedNow.row)) focusedNow.row.toggleExpanded();
+        return;
+      }
+      // Grouped rows: on a group row (any column) → expands and ← collapses or goes to the parent group;
+      // ← on a data row's first column focuses its group row.
+      if (grid.grouped && !extend && focusedNow && (key === 'left' || key === 'right')) {
+        const row = focusedNow.row;
+        const forward = key === 'right';
+        const parent = row.getParentRow();
+        if (grid.isGroupRow(row)) {
+          if (forward !== row.getIsExpanded()) {
+            row.toggleExpanded(forward);
+            return;
+          }
+          if (!forward && parent) {
+            table.setFocusedCell(parent.id, focusedNow.column.id);
+            return;
+          }
+          if (!forward) return;
+        } else if (!forward && parent && grid.isGroupRow(parent) && focusedNow.column.id === navColumns[0]?.id) {
+          table.setFocusedCell(parent.id, focusedNow.column.id);
+          return;
+        }
+      }
       if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
         const dir = key === 'left' || key === 'right' ? swap(key) : key;
         // Tree data: on the tree column, → expands and ← collapses (or goes to the parent).
@@ -245,7 +272,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       const row = rows[r];
       if (row && c) table.setFocusedCell(row.id, c);
     },
-    [table, rows, navColumns, isRtl, rowHeight, headerRowCount],
+    [table, rows, navColumns, isRtl, rowHeight, headerRowCount, grid.grouped, grid.isGroupRow],
   );
 
   /** Column the keyboard is on: the focused header or the focused cell. */
@@ -255,6 +282,21 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     if (header && rootRef.current?.contains(header)) return header.dataset.colId ?? null;
     return table.getFocusedCell()?.column.id ?? null;
   }, [table]);
+
+  /**
+   * Data rows in display order: a collapsed group stands for every row inside it, and group rows
+   * and server placeholder rows are left out (they aren't data).
+   */
+  const dataRowsInOrder = useCallback(
+    () =>
+      table.getRowModel().rows.flatMap((r) => {
+        if (isServerNode(r.original)) return [];
+        if (!grid.isGroupRow(r)) return [r];
+        if (r.getIsExpanded()) return [];
+        return r.getLeafRows().filter((l) => !l.getIsGrouped() && !isServerNode(l.original));
+      }),
+    [table, grid],
+  );
 
   /* ------------------------------ clipboard ------------------------------ */
 
@@ -282,7 +324,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       );
       text = toTsv(matrix);
     } else {
-      const selected = modelRows.filter((r) => grid.selection.isSelected(r.id));
+      const selected = dataRowsInOrder().filter((r) => grid.selection.isSelected(r.id));
       const source = selected;
       if (source.length) {
         const cols = navColumns.filter((c) => c.columnDef.meta?.exportable !== false);
@@ -298,7 +340,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     }
     if (text) await writeClipboard(text);
     return text;
-  }, [table, grid, navColumns, copyHeaders]);
+  }, [table, grid, navColumns, copyHeaders, dataRowsInOrder]);
 
   /* -------------------------------- export ------------------------------- */
 
@@ -345,10 +387,13 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
           const excluded = new Set(grid.selection.state.excludedIds);
           originals = originals.filter((o, i) => !excluded.has(props.getRowId(o, i)));
         }
+      } else if (grid.serverGroups) {
+        // Server grouping: loaded rows, whether their group is open or not.
+        originals = scope === 'selected' ? grid.selection.selectedRows() : grid.serverGroups.loadedRows();
       } else if (scope === 'selected') {
-        originals = rows.filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
+        originals = dataRowsInOrder().filter((r) => grid.selection.isSelected(r.id)).map((r) => r.original);
       } else {
-        originals = rows.filter((r) => !r.getIsGrouped()).map((r) => r.original);
+        originals = dataRowsInOrder().map((r) => r.original);
       }
 
       const exportTable: ExportTable = {
@@ -366,7 +411,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       }
       props.onExport?.({ ...options, scope });
     },
-    [navColumns, grid, data.isServer, props, config, rows],
+    [navColumns, grid, data.isServer, props, config, dataRowsInOrder],
   );
 
   /* ------------------------------- autosize ------------------------------ */
@@ -453,7 +498,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       toggleExpand: () => {
         const f = table.getFocusedCell();
         if (!f) return;
-        if (f.row.getIsGrouped() || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
+        if (grid.isGroupRow(f.row) || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
         else if (props.renderDetail) toggleDetail(table, f.row, props.expandMode ?? 'multiple');
       },
     },
@@ -495,7 +540,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       selectAll: (acrossPages) =>
         acrossPages
           ? grid.selection.selectAllAcrossPages()
-          : grid.selection.setRows(grid.tree ? grid.tree.allIds : rows.map((r) => r.id), true),
+          : grid.selection.setRows(grid.allRowIds, true),
       exportData,
       copySelection,
       autosizeColumns: autosize,
@@ -578,8 +623,8 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
           style={{ ...(cssVars as CSSProperties), height }}
         >
           {props.toolbar ? props.toolbar(defaultToolbar) : defaultToolbar}
-          <ColumnDndContext axis={props.showGroupPanel ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
-          {grid.options.showGroupPanel ? <GroupPanel /> : null}
+          <ColumnDndContext axis={props.showGroupPanel && grid.groupingEnabled ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
+          {grid.options.showGroupPanel && grid.groupingEnabled ? <GroupPanel /> : null}
           <FilterChips />
           {sel.mode === 'some' && checkboxSelection && selectionMode === 'multiple' && loadedSelected && moreThanLoaded ? (
             <div role="status" className="flex items-center justify-center gap-2 border-b border-dg-border bg-dg-selected px-2 py-1 text-xs">
@@ -601,7 +646,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
             {showSidebar && sidebarLeft ? <ColumnsSidebar options={sidebar ?? {}} /> : null}
             <div
               ref={scrollRef}
-              role={grid.tree ? 'treegrid' : 'grid'}
+              role={grid.tree || grid.grouped ? 'treegrid' : 'grid'}
               tabIndex={focusedKey ? -1 : 0}
               aria-label={props['aria-label'] ?? locale.grid}
               aria-rowcount={headerRowCount + (grid.tree ? rows.length : (data.totalCount ?? rows.length))}

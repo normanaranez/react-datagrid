@@ -110,7 +110,7 @@ describe('useRowSelection', () => {
   const setup = (mode: SelectionMode, isSelectable: (id: string) => boolean = () => true) => {
     const onChange = vi.fn<(s: SelectionState) => void>();
     const hook = renderHook(() =>
-      useRowSelection({ mode, getRowIdAt: (i) => ids[i], isSelectable, onChange }),
+      useRowSelection({ mode, getRowIdsAt: (i) => (ids[i] === undefined ? [] : [ids[i]]), isSelectable, onChange }),
     );
     return { ...hook, onChange };
   };

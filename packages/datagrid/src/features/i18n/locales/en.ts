@@ -133,6 +133,14 @@ export interface GridLocale {
   groupPanelPlaceholder: string;
   total: string;
   groupRowCount: (count: number) => string;
+  /** Label of the group holding blank values. */
+  groupBlank: string;
+  /** Shown when a server group's rows or subgroups fail to load. */
+  groupLoadError: string;
+  rowGroups: string;
+  moveGroupUp: string;
+  moveGroupDown: string;
+  groupByColumn: (label: string) => string;
 }
 
 export const en: GridLocale = {
@@ -292,4 +300,10 @@ export const en: GridLocale = {
   groupPanelPlaceholder: 'Drag a column header here to group by it',
   total: 'Total',
   groupRowCount: (count) => `(${count.toLocaleString('en-US')})`,
+  groupBlank: '(Blank)',
+  groupLoadError: "Couldn't load this group.",
+  rowGroups: 'Row groups',
+  moveGroupUp: 'Move group up',
+  moveGroupDown: 'Move group down',
+  groupByColumn: (label) => `Group by ${label}`,
 };

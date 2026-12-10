@@ -6,7 +6,7 @@ import type { GridColumnDef } from '../../types';
 import { useGridUi } from '../../components/GridContext';
 import { SELECT_COLUMN_ID } from '../../core/columns';
 
-function Checkbox({
+export function Checkbox({
   checked,
   indeterminate,
   onChange,
@@ -43,10 +43,10 @@ function Checkbox({
 
 function SelectAllCheckbox() {
   const { grid } = useGridUi();
-  const { selection, rows, locale } = grid;
+  const { selection, locale } = grid;
   if (grid.options.selectionMode !== 'multiple') return null;
-  // With tree data, "all" includes collapsed rows.
-  const loadedIds = grid.tree ? grid.tree.allIds : rows.map((r) => r.id);
+  // With tree data or grouping, "all" includes rows inside collapsed parents and groups.
+  const loadedIds = grid.allRowIds;
   const selectedLoaded = loadedIds.filter((id) => selection.isSelected(id)).length;
   const all = loadedIds.length > 0 && selectedLoaded === loadedIds.length;
   return (
