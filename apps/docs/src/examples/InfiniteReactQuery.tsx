@@ -1,5 +1,5 @@
-import { DataGrid } from '@normanaranez/react-datagrid';
-import { useGridInfiniteQuery } from '@normanaranez/react-datagrid/react-query';
+import { DataGrid } from '@normanaranez/react-gridwise';
+import { useGridInfiniteQuery } from '@normanaranez/react-gridwise/react-query';
 import { personColumns } from './columns';
 import { fetchPeople } from './mockApi';
 

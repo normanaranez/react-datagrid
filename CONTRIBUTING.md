@@ -1,6 +1,6 @@
 # Contributing to DataGrid
 
-Thanks for your interest in improving `@normanaranez/react-datagrid`! This guide covers how to set up the
+Thanks for your interest in improving `@normanaranez/react-gridwise`! This guide covers how to set up the
 repo, the checks your change needs to pass, and how we handle releases and API changes.
 
 By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
@@ -15,8 +15,8 @@ By participating you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
   [Proposing public API changes](#proposing-public-api-changes). PRs that change the public API
   without prior agreement will usually be asked to go through that step.
 - Looking for something to work on? Try issues labelled
-  [`good first issue`](https://github.com/normanaranez/react-datagrid/labels/good%20first%20issue) or
-  [`help wanted`](https://github.com/normanaranez/react-datagrid/labels/help%20wanted).
+  [`good first issue`](https://github.com/normanaranez/react-gridwise/labels/good%20first%20issue) or
+  [`help wanted`](https://github.com/normanaranez/react-gridwise/labels/help%20wanted).
 
 ## Setup
 
@@ -51,17 +51,17 @@ Run from the repository root:
 Package-specific commands use filters, e.g.:
 
 ```sh
-pnpm --filter @normanaranez/react-datagrid test:watch   # Vitest in watch mode
-pnpm --filter @normanaranez/react-datagrid build        # build only the library
+pnpm --filter @normanaranez/react-gridwise test:watch   # Vitest in watch mode
+pnpm --filter @normanaranez/react-gridwise build        # build only the library
 pnpm --filter repro-template dev               # run the reproduction template
 ```
 
 ## Project layout
 
 ```
-packages/datagrid/        the published library (@normanaranez/react-datagrid)
+packages/datagrid/        the published library (@normanaranez/react-gridwise)
   src/index.ts            main entry: DataGrid, themes, locales, storage adapters, public types
-  src/headless.ts         headless entry (@normanaranez/react-datagrid/headless)
+  src/headless.ts         headless entry (@normanaranez/react-gridwise/headless)
   src/types.ts            public props and types — changes here are public API changes
   src/DataGrid.tsx        the styled component
   src/core/               useDataGrid, column tree, TanStack Table features
@@ -108,7 +108,7 @@ CI runs the same checks plus a full build on every PR.
 ## Changesets
 
 We use [Changesets](https://github.com/changesets/changesets) to version the package and write the
-changelog. If your PR changes anything a user of `@normanaranez/react-datagrid` could notice — a fix, a new
+changelog. If your PR changes anything a user of `@normanaranez/react-gridwise` could notice — a fix, a new
 feature, a new prop, a style change — add a changeset:
 
 ```sh
@@ -144,8 +144,8 @@ from changesets, not commit messages.
 
 ## Proposing public API changes
 
-The public API is everything exported from `@normanaranez/react-datagrid` and
-`@normanaranez/react-datagrid/headless`, including:
+The public API is everything exported from `@normanaranez/react-gridwise` and
+`@normanaranez/react-gridwise/headless`, including:
 
 - `DataGridProps`, column `meta` options, `DataGridRef` methods and all exported types
   (`packages/datagrid/src/types.ts`);

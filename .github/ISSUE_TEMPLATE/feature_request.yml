@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea! Please search [existing issues](https://github.com/normanaranez/react-datagrid/issues)
-        and [Discussions](https://github.com/normanaranez/react-datagrid/discussions) first.
+        Thanks for the idea! Please search [existing issues](https://github.com/normanaranez/react-gridwise/issues)
+        and [Discussions](https://github.com/normanaranez/react-gridwise/discussions) first.
         Larger ideas or new public API are best started as a Discussion.
   - type: textarea
     id: problem

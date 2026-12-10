@@ -1,4 +1,4 @@
-import { useDataGrid } from '@normanaranez/react-datagrid/headless';
+import { useDataGrid } from '@normanaranez/react-gridwise/headless';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

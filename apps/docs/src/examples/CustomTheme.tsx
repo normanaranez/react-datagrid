@@ -1,4 +1,4 @@
-import { DataGrid, themes, type ThemeOverrides } from '@normanaranez/react-datagrid';
+import { DataGrid, themes, type ThemeOverrides } from '@normanaranez/react-gridwise';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

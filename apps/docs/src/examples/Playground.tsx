@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { DataGrid, themes, type ThemeName } from '@normanaranez/react-datagrid';
+import { DataGrid, themes, type ThemeName } from '@normanaranez/react-gridwise';
 import { groupedPersonColumns, personColumns } from './columns';
 import { fetchPeople, people } from './mockApi';
 import { CodeBlock } from '../components/CodeBlock';

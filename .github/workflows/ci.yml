@@ -15,8 +15,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - run: pnpm --filter @normanaranez/react-datagrid size
-      - run: pnpm --filter @normanaranez/react-datagrid bench
+      - run: pnpm --filter @normanaranez/react-gridwise size
+      - run: pnpm --filter @normanaranez/react-gridwise bench
       # Needs the built library, so it runs after `pnpm build` rather than in `pnpm typecheck`.
       - run: pnpm --filter repro-template exec tsc --noEmit
   e2e:

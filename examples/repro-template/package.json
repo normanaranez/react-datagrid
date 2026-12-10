@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@normanaranez/react-datagrid": "workspace:*",
+    "@normanaranez/react-gridwise": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

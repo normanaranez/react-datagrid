@@ -4,7 +4,7 @@
  * (`fetchGroups` for each level, `fetchPage` with `groupKeys` for a group's rows).
  * It uses the grid's own filter functions so client and server agree.
  */
-import { matchFilter, matchGlobal } from '@normanaranez/react-datagrid/headless';
+import { matchFilter, matchGlobal } from '@normanaranez/react-gridwise/headless';
 import type {
   ColumnFilterValue,
   FetchAllParams,
@@ -14,7 +14,7 @@ import type {
   FilterItem,
   GroupResult,
   SortItem,
-} from '@normanaranez/react-datagrid/headless';
+} from '@normanaranez/react-gridwise/headless';
 
 export interface Person {
   id: string;

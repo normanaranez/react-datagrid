@@ -1,5 +1,5 @@
 /**
- * Hot paths on 100k rows, with time budgets. `pnpm --filter @normanaranez/react-datagrid bench`
+ * Hot paths on 100k rows, with time budgets. `pnpm --filter @normanaranez/react-gridwise bench`
  * prints the median of several runs and exits non-zero when a case is over budget.
  * Budgets are generous (CI machines vary); they catch order-of-magnitude regressions.
  * Browser-level numbers (mount, scroll FPS) are on the docs' Performance page.

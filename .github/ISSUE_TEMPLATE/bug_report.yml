@@ -11,18 +11,18 @@ body:
         **A minimal reproduction is required.** Issues without one are labelled `needs-repro`
         and closed automatically after 14 days. The fastest way to make one:
 
-        1. Open the repro template on StackBlitz: https://stackblitz.com/github/normanaranez/react-datagrid/tree/master/examples/repro-template
-           (or copy [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template) locally).
+        1. Open the repro template on StackBlitz: https://stackblitz.com/github/normanaranez/react-gridwise/tree/master/examples/repro-template
+           (or copy [`examples/repro-template`](https://github.com/normanaranez/react-gridwise/tree/master/examples/repro-template) locally).
         2. Change `src/App.tsx` until it shows the bug, keeping only what's needed.
         3. Fork/save it and paste the link below.
 
-        Please search [existing issues](https://github.com/normanaranez/react-datagrid/issues) first. Questions belong in
-        [Discussions](https://github.com/normanaranez/react-datagrid/discussions).
+        Please search [existing issues](https://github.com/normanaranez/react-gridwise/issues) first. Questions belong in
+        [Discussions](https://github.com/normanaranez/react-gridwise/discussions).
   - type: input
     id: version
     attributes:
-      label: "@normanaranez/react-datagrid version"
-      description: Run `npm ls @normanaranez/react-datagrid` (or `pnpm why`).
+      label: "@normanaranez/react-gridwise version"
+      description: Run `npm ls @normanaranez/react-gridwise` (or `pnpm why`).
       placeholder: "0.3.1"
     validations:
       required: true

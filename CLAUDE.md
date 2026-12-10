@@ -4,7 +4,7 @@ How to work in this repo. Read it at the start of every session. `CONTRIBUTING.m
 
 ## The project
 
-`@normanaranez/react-datagrid`: an AG Grid-style React data grid built on TanStack Table v9, TanStack Virtual, dnd-kit and Tailwind v4. pnpm monorepo.
+`@normanaranez/react-gridwise`: an AG Grid-style React data grid built on TanStack Table v9, TanStack Virtual, dnd-kit and Tailwind v4. pnpm monorepo.
 
 | Path | What |
 | --- | --- |
@@ -15,7 +15,7 @@ How to work in this repo. Read it at the start of every session. `CONTRIBUTING.m
 | `packages/datagrid/src/features/<area>/` | One folder per feature (grouping, tree, selection, filter, export, …) |
 | `packages/datagrid/src/features/i18n/locales/en.ts` | Every UI string (`GridLocale` interface + `en` values) |
 | `packages/datagrid/tests/{unit,components,ssr}` | Vitest + Testing Library (jsdom) |
-| `apps/docs/` | Docs site (Vite + React Router + MDX), deployed to https://normanaranez.github.io/react-datagrid/ |
+| `apps/docs/` | Docs site (Vite + React Router + MDX), deployed to https://normanaranez.github.io/react-gridwise/ |
 | `apps/docs/src/examples/*.tsx` | Live examples, used in MDX as `<Example name="File" />`; `mockApi.ts` is the fake backend |
 | `e2e/` | Playwright specs (+ axe scans and visual snapshots) |
 | `docs/superpowers/{specs,plans}/` | Design specs and implementation plans, one pair per feature |
@@ -39,17 +39,17 @@ Run from the repo root unless noted.
 | Command | When |
 | --- | --- |
 | `pnpm dev` | Docs site with the live library at http://localhost:5173. Use it to try a change by hand |
-| `pnpm --filter @normanaranez/react-datagrid exec vitest run [file]` | Library tests (fast, ~4 s); pass a file while iterating |
-| `pnpm --filter @normanaranez/react-datagrid test:watch` | Watch mode |
+| `pnpm --filter @normanaranez/react-gridwise exec vitest run [file]` | Library tests (fast, ~4 s); pass a file while iterating |
+| `pnpm --filter @normanaranez/react-gridwise test:watch` | Watch mode |
 | `pnpm typecheck` | **Root**, not just the package: the docs tsconfig is stricter (unused locals) and also checks the library source |
 | `pnpm lint` | oxlint. Two `only-export-components` warnings in `apps/docs/src/components` already exist; add no new ones |
 | `pnpm test` | All workspace tests |
 | `pnpm build` | Library, then docs (docs `build` regenerates `apps/docs/src/generated/api.json` from `types.ts`, so commit it) |
-| `pnpm --filter @normanaranez/react-datagrid size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 115 kB, headless 38 kB, styles 4 kB) |
+| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 115 kB, headless 38 kB, styles 4 kB) |
 | `pnpm test:e2e:docker` [spec…] | Playwright in the same Docker image CI uses. **Use this, not `pnpm test:e2e`**, or visual snapshots differ by font rendering |
 | `pnpm changeset` | Add a changeset for any user-visible change |
 
-The definition of done for a change: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @normanaranez/react-datagrid size` all green, plus `pnpm test:e2e:docker` when UI, keyboard, focus, layout or ARIA changed.
+The definition of done for a change: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @normanaranez/react-gridwise size` all green, plus `pnpm test:e2e:docker` when UI, keyboard, focus, layout or ARIA changed.
 
 ## Testing standards
 
@@ -117,6 +117,7 @@ This file is the project's memory. Keep it true:
 - 2026-12-10: Per-row hot paths (checkbox `checkState` runs for every visible row on every render) must be O(1). Use id maps, not `rows.find`.
 - 2026-12-10: Export and copy must use "data rows in display order" (`dataRowsInOrder` in `DataGrid.tsx`), never the rendered rows: collapsed groups hide selected rows.
 - 2026-12-10: The headless bundle was at 34.56 / 35 kB before server grouping. Check `size` early when adding to `useDataGrid`.
+- 2026-12-10: Renamed `@normanaranez/react-datagrid` to `@normanaranez/react-gridwise` (repo `normanaranez/react-gridwise`). The old npm package stops at 0.2.0. `package.json` `repository` must match the GitHub repo, or the provenance check fails when publishing. The docs base path comes from the repo name (`DOCS_BASE` in `docs.yml`).
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
 - Earlier: `pkill` patterns can match and kill the shell running them. Stop processes by PID.

@@ -5,7 +5,7 @@ import { LiveMarket } from './LiveMarket';
 import { StyledShowcase } from './StyledShowcase';
 import './overview.css';
 
-const INSTALL = 'pnpm add @normanaranez/react-datagrid';
+const INSTALL = 'pnpm add @normanaranez/react-gridwise';
 
 function InstallCommand() {
   const [copied, setCopied] = useState(false);

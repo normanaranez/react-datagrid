@@ -1,29 +1,33 @@
-# @normanaranez/react-datagrid
+# @normanaranez/react-gridwise
 
-[![npm version](https://img.shields.io/npm/v/@normanaranez/react-datagrid)](https://www.npmjs.com/package/@normanaranez/react-datagrid)
-[![license: MIT](https://img.shields.io/npm/l/@normanaranez/react-datagrid)](https://github.com/normanaranez/react-datagrid/blob/master/LICENSE)
-[![docs](https://img.shields.io/badge/docs-live%20demo-3355ff)](https://normanaranez.github.io/react-datagrid/)
+[![npm version](https://img.shields.io/npm/v/@normanaranez/react-gridwise)](https://www.npmjs.com/package/@normanaranez/react-gridwise)
+[![license: MIT](https://img.shields.io/npm/l/@normanaranez/react-gridwise)](https://github.com/normanaranez/react-gridwise/blob/master/LICENSE)
+[![docs](https://img.shields.io/badge/docs-live%20demo-3355ff)](https://normanaranez.github.io/react-gridwise/)
 
 An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack.com/table),
 [TanStack Virtual](https://tanstack.com/virtual) and Tailwind CSS. Ships a batteries-included
 `<DataGrid>` component and a headless entry point for fully custom UIs.
 
-**Documentation and live demos: <https://normanaranez.github.io/react-datagrid/>**
+**Documentation and live demos: <https://normanaranez.github.io/react-gridwise/>**
 
-[Getting started](https://normanaranez.github.io/react-datagrid/getting-started) ·
-[Props](https://normanaranez.github.io/react-datagrid/api/props) ·
-[Tree data](https://normanaranez.github.io/react-datagrid/features/tree-data) ·
-[Theming](https://normanaranez.github.io/react-datagrid/theming) ·
-[Playground](https://normanaranez.github.io/react-datagrid/playground)
+[Getting started](https://normanaranez.github.io/react-gridwise/getting-started) ·
+[Props](https://normanaranez.github.io/react-gridwise/api/props) ·
+[Tree data](https://normanaranez.github.io/react-gridwise/features/tree-data) ·
+[Theming](https://normanaranez.github.io/react-gridwise/theming) ·
+[Playground](https://normanaranez.github.io/react-gridwise/playground)
 
-> **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://normanaranez.github.io/react-datagrid/changelog).
+> **Renamed:** this package was published as `@normanaranez/react-datagrid` up to 0.2.0. To switch, run
+> `npm uninstall @normanaranez/react-datagrid && npm install @normanaranez/react-gridwise` and change your imports.
+> The API is the same.
+
+> **Status:** pre-1.0. The API may change between minor versions; see the [changelog](https://normanaranez.github.io/react-gridwise/changelog).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/live-dark.png">
-  <img alt="DataGrid showing 10,000 rows of live market prices, updating 12,000 cells a second at 60 frames per second" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/live-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/live-dark.png">
+  <img alt="DataGrid showing 10,000 rows of live market prices, updating 12,000 cells a second at 60 frames per second" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/live-light.png" width="100%">
 </picture>
 
-<sub>The live demo from the <a href="https://normanaranez.github.io/react-datagrid/">documentation home page</a>: 10,000 rows of mock prices, 12,000 cell updates a second at 60 fps.</sub>
+<sub>The live demo from the <a href="https://normanaranez.github.io/react-gridwise/">documentation home page</a>: 10,000 rows of mock prices, 12,000 cell updates a second at 60 fps.</sub>
 
 ## Features
 
@@ -51,8 +55,8 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
   sidebar; sum/avg/min/max/count per group and in footer totals; tri-state group selection;
   lazy, paged server-side grouping with `fetchGroups`.
 - **Phase 2 (in progress)** — cell editing with validation and master/detail rows.
-- **React Query adapter** — `@normanaranez/react-datagrid/react-query` for cached infinite loading.
-- **Headless** — `@normanaranez/react-datagrid/headless` exposes `useDataGrid` and the virtualization,
+- **React Query adapter** — `@normanaranez/react-gridwise/react-query` for cached infinite loading.
+- **Headless** — `@normanaranez/react-gridwise/headless` exposes `useDataGrid` and the virtualization,
   filter, selection, clipboard, export and persistence helpers without any markup.
 
 
@@ -64,30 +68,30 @@ nothing is built into the library.
 **Team directory:** custom colours, an 18px radius, 60px rows, and cell renderers for the avatar, status pill and rating bar.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/team-dark.png">
-  <img alt="DataGrid styled as a team directory with avatars, status pills and rating bars" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/team-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/team-dark.png">
+  <img alt="DataGrid styled as a team directory with avatars, status pills and rating bars" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/team-light.png" width="100%">
 </picture>
 
 **Expense ledger:** ruled stripes, a solid header and compact 30px rows. Values are formatted for display but copy and export as plain numbers.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/ledger-dark.png">
-  <img alt="DataGrid styled as an expense ledger with debit, credit and running balance columns" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/ledger-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/ledger-dark.png">
+  <img alt="DataGrid styled as an expense ledger with debit, credit and running balance columns" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/ledger-light.png" width="100%">
 </picture>
 
 **Tree data:** folders are created from each file's path, and folder sizes are the sum of the files inside them.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/tree-dark.png">
-  <img alt="DataGrid showing a file tree with expandable folders and summed folder sizes" src="https://raw.githubusercontent.com/normanaranez/react-datagrid/master/.github/assets/tree-light.png" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/tree-dark.png">
+  <img alt="DataGrid showing a file tree with expandable folders and summed folder sizes" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/tree-light.png" width="100%">
 </picture>
 
 ## Install
 
 ```sh
-npm install @normanaranez/react-datagrid
+npm install @normanaranez/react-gridwise
 # or
-pnpm add @normanaranez/react-datagrid
+pnpm add @normanaranez/react-gridwise
 ```
 
 Peer dependencies: `react` and `react-dom` 18 or newer (tested with React 19). `@tanstack/react-query` 5 is
@@ -96,7 +100,7 @@ optional and only needed for the React Query adapter.
 Import the stylesheet once, e.g. in your app entry:
 
 ```ts
-import '@normanaranez/react-datagrid/styles.css';
+import '@normanaranez/react-gridwise/styles.css';
 ```
 
 The stylesheet is precompiled — you don't need Tailwind in your app.
@@ -104,8 +108,8 @@ The stylesheet is precompiled — you don't need Tailwind in your app.
 ## Quick start
 
 ```tsx
-import { DataGrid, localStorageAdapter, type GridColumnDef } from '@normanaranez/react-datagrid';
-import '@normanaranez/react-datagrid/styles.css';
+import { DataGrid, localStorageAdapter, type GridColumnDef } from '@normanaranez/react-gridwise';
+import '@normanaranez/react-gridwise/styles.css';
 
 interface Person {
   id: string;
@@ -149,7 +153,7 @@ export function PeopleGrid() {
 
 `columns` are TanStack Table column definitions; grid-specific options live in `meta`
 (`align`, `filterType`, `dataType`, `valueFormatter`, `pinnable`, `editable`, ...).
-See [ColumnDef & meta](https://normanaranez.github.io/react-datagrid/api/column-def).
+See [ColumnDef & meta](https://normanaranez.github.io/react-gridwise/api/column-def).
 
 ### Server-side infinite loading
 
@@ -172,11 +176,11 @@ See [ColumnDef & meta](https://normanaranez.github.io/react-datagrid/api/column-
 
 Sorting and filtering default to server-side (`manualSorting` / `manualFiltering`) in this mode.
 
-With React Query, `useGridInfiniteQuery` from `@normanaranez/react-datagrid/react-query` wraps the same
+With React Query, `useGridInfiniteQuery` from `@normanaranez/react-gridwise/react-query` wraps the same
 `fetchPage` in `useInfiniteQuery` so pages are cached:
 
 ```tsx
-import { useGridInfiniteQuery } from '@normanaranez/react-datagrid/react-query';
+import { useGridInfiniteQuery } from '@normanaranez/react-gridwise/react-query';
 
 const { dataSource } = useGridInfiniteQuery({ queryKey: ['people'], fetchPage, pageSize: 100 });
 return <DataGrid columns={columns} getRowId={(row) => row.id} dataSource={dataSource} />;
@@ -200,7 +204,7 @@ gridRef.current?.exportData({ format: 'xlsx', scope: 'all', fileName: 'people' }
 Pick a preset, override individual tokens, or both. Tokens map to `--dg-*` CSS variables.
 
 ```tsx
-import { DataGrid, DataGridThemeProvider, materialTheme } from '@normanaranez/react-datagrid';
+import { DataGrid, DataGridThemeProvider, materialTheme } from '@normanaranez/react-gridwise';
 
 // One grid
 <DataGrid theme={materialTheme} colorMode="dark" {...props} />
@@ -220,17 +224,17 @@ import { DataGrid, DataGridThemeProvider, materialTheme } from '@normanaranez/re
 Presets: `defaultTheme`, `materialTheme`, `antdTheme`, `bootstrapTheme`, `chakraTheme`,
 `shadcnTheme` (also available as `themes.<name>`). For finer control, the `classNames` prop
 lets you add classes to slots such as `root`, `header`, `row`, `cell` and `toolbar`.
-See [Theming](https://normanaranez.github.io/react-datagrid/theming).
+See [Theming](https://normanaranez.github.io/react-gridwise/theming).
 
 ## Documentation
 
-The full documentation, with a live example on every page, is at **<https://normanaranez.github.io/react-datagrid/>**.
+The full documentation, with a live example on every page, is at **<https://normanaranez.github.io/react-gridwise/>**.
 
-- [Getting started](https://normanaranez.github.io/react-datagrid/getting-started)
-- [Props](https://normanaranez.github.io/react-datagrid/api/props) · [Events](https://normanaranez.github.io/react-datagrid/api/events) · [Ref methods](https://normanaranez.github.io/react-datagrid/api/ref) · [GridConfig](https://normanaranez.github.io/react-datagrid/api/config)
-- [Features](https://normanaranez.github.io/react-datagrid/features/infinite-scroll) · [Tree data](https://normanaranez.github.io/react-datagrid/features/tree-data) · [Theming](https://normanaranez.github.io/react-datagrid/theming) · [Hotkeys](https://normanaranez.github.io/react-datagrid/hotkeys) · [Headless](https://normanaranez.github.io/react-datagrid/headless) · [Performance](https://normanaranez.github.io/react-datagrid/performance)
+- [Getting started](https://normanaranez.github.io/react-gridwise/getting-started)
+- [Props](https://normanaranez.github.io/react-gridwise/api/props) · [Events](https://normanaranez.github.io/react-gridwise/api/events) · [Ref methods](https://normanaranez.github.io/react-gridwise/api/ref) · [GridConfig](https://normanaranez.github.io/react-gridwise/api/config)
+- [Features](https://normanaranez.github.io/react-gridwise/features/infinite-scroll) · [Tree data](https://normanaranez.github.io/react-gridwise/features/tree-data) · [Theming](https://normanaranez.github.io/react-gridwise/theming) · [Hotkeys](https://normanaranez.github.io/react-gridwise/hotkeys) · [Headless](https://normanaranez.github.io/react-gridwise/headless) · [Performance](https://normanaranez.github.io/react-gridwise/performance)
 
-The docs site lives in [`apps/docs`](https://github.com/normanaranez/react-datagrid/tree/master/apps/docs) and runs locally with `pnpm dev`.
+The docs site lives in [`apps/docs`](https://github.com/normanaranez/react-gridwise/tree/master/apps/docs) and runs locally with `pnpm dev`.
 
 ## Developing this project
 
@@ -245,11 +249,11 @@ pnpm dev          # docs site with every example, at http://localhost:5173
 
 | Path | What it is |
 | --- | --- |
-| [`packages/datagrid`](https://github.com/normanaranez/react-datagrid/tree/master/packages/datagrid) | The library: `src/` (components, core, features, theme), `tests/`, `bench/` |
-| [`apps/docs`](https://github.com/normanaranez/react-datagrid/tree/master/apps/docs) | Docs site (Vite, React Router, MDX); examples live in `src/examples` |
-| [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template) | Minimal app to fork for bug reports |
-| [`e2e`](https://github.com/normanaranez/react-datagrid/tree/master/e2e) | Playwright tests: interactions, accessibility (axe) and visual snapshots |
-| [`.github`](https://github.com/normanaranez/react-datagrid/tree/master/.github) | CI, release and docs workflows; issue and PR templates |
+| [`packages/datagrid`](https://github.com/normanaranez/react-gridwise/tree/master/packages/datagrid) | The library: `src/` (components, core, features, theme), `tests/`, `bench/` |
+| [`apps/docs`](https://github.com/normanaranez/react-gridwise/tree/master/apps/docs) | Docs site (Vite, React Router, MDX); examples live in `src/examples` |
+| [`examples/repro-template`](https://github.com/normanaranez/react-gridwise/tree/master/examples/repro-template) | Minimal app to fork for bug reports |
+| [`e2e`](https://github.com/normanaranez/react-gridwise/tree/master/e2e) | Playwright tests: interactions, accessibility (axe) and visual snapshots |
+| [`.github`](https://github.com/normanaranez/react-gridwise/tree/master/.github) | CI, release and docs workflows; issue and PR templates |
 
 ### Scripts
 
@@ -261,8 +265,8 @@ pnpm dev          # docs site with every example, at http://localhost:5173
 | `pnpm test` | Unit, component and SSR tests (Vitest) |
 | `pnpm test:e2e` | Playwright tests against a production build of the docs |
 | `pnpm test:e2e:docker` | The same tests inside Playwright's Docker image, exactly as CI runs them |
-| `pnpm --filter @normanaranez/react-datagrid size` | Checks bundle sizes against their budgets |
-| `pnpm --filter @normanaranez/react-datagrid bench` | Times 100k-row filtering, export and clipboard against budgets |
+| `pnpm --filter @normanaranez/react-gridwise size` | Checks bundle sizes against their budgets |
+| `pnpm --filter @normanaranez/react-gridwise bench` | Times 100k-row filtering, export and clipboard against budgets |
 | `pnpm changeset` | Records a change for the next release |
 
 Visual snapshots are recorded in Playwright's Docker image so fonts match CI; update them with
@@ -271,14 +275,14 @@ CI runs all of the above on every push and pull request.
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](https://github.com/normanaranez/react-datagrid/blob/master/CONTRIBUTING.md) and our
-[Code of Conduct](https://github.com/normanaranez/react-datagrid/blob/master/CODE_OF_CONDUCT.md).
+Contributions are welcome! Please read [CONTRIBUTING.md](https://github.com/normanaranez/react-gridwise/blob/master/CONTRIBUTING.md) and our
+[Code of Conduct](https://github.com/normanaranez/react-gridwise/blob/master/CODE_OF_CONDUCT.md).
 
 - Found a bug? Open an issue with a minimal reproduction — start from
-  [`examples/repro-template`](https://github.com/normanaranez/react-datagrid/tree/master/examples/repro-template).
-- Have a question? Ask in [Discussions](https://github.com/normanaranez/react-datagrid/discussions).
-- Security issue? See [SECURITY.md](https://github.com/normanaranez/react-datagrid/blob/master/SECURITY.md) — please don't open a public issue.
+  [`examples/repro-template`](https://github.com/normanaranez/react-gridwise/tree/master/examples/repro-template).
+- Have a question? Ask in [Discussions](https://github.com/normanaranez/react-gridwise/discussions).
+- Security issue? See [SECURITY.md](https://github.com/normanaranez/react-gridwise/blob/master/SECURITY.md) — please don't open a public issue.
 
 ## License
 
-[MIT](https://github.com/normanaranez/react-datagrid/blob/master/LICENSE) © 2026 Norman Aranez
+[MIT](https://github.com/normanaranez/react-gridwise/blob/master/LICENSE) © 2026 Norman Aranez

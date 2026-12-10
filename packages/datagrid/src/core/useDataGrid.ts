@@ -242,7 +242,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   });
   useWarnOnce(
     activeGrouping.length > 0 && !!fetchPage && !options.fetchGroups,
-    '[react-datagrid] Grouping server data without `fetchGroups` groups only the loaded rows. Pass `fetchGroups` to group on the server.',
+    '[react-gridwise] Grouping server data without `fetchGroups` groups only the loaded rows. Pass `fetchGroups` to group on the server.',
   );
   const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query, enabled: !serverGrouping });
 

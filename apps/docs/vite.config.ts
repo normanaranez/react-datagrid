@@ -36,10 +36,10 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
-      { find: /^@normanaranez\/react-datagrid\/headless$/, replacement: lib('headless.ts') },
-      { find: /^@normanaranez\/react-datagrid\/react-query$/, replacement: lib('reactQuery.ts') },
-      { find: /^@normanaranez\/react-datagrid\/styles\.css$/, replacement: lib('styles.css') },
-      { find: /^@normanaranez\/react-datagrid$/, replacement: lib('index.ts') },
+      { find: /^@normanaranez\/react-gridwise\/headless$/, replacement: lib('headless.ts') },
+      { find: /^@normanaranez\/react-gridwise\/react-query$/, replacement: lib('reactQuery.ts') },
+      { find: /^@normanaranez\/react-gridwise\/styles\.css$/, replacement: lib('styles.css') },
+      { find: /^@normanaranez\/react-gridwise$/, replacement: lib('index.ts') },
     ],
   },
 })
