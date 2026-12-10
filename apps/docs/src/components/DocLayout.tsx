@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { RepoLinks } from './RepoLinks';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { themes, type ThemeName } from '@normanaranez/react-gridwise';
 import { nav } from '../nav';
@@ -110,7 +111,7 @@ export function DocLayout() {
             ☰
           </button>
           <NavLink to="/" className="font-semibold text-zinc-900 dark:text-white">
-            DataGrid
+            GridWise
           </NavLink>
           <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v{__LIB_VERSION__}</span>
           <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">
@@ -145,11 +146,20 @@ export function DocLayout() {
             >
               {settings.dir.toUpperCase()}
             </button>
+            {/* On phones the header is full; the links move into the ☰ menu. */}
+            <div className="hidden sm:block">
+              <RepoLinks />
+            </div>
           </div>
         </div>
       </header>
       <div className="mx-auto flex max-w-[90rem] gap-8 px-4">
         <aside className={`${menuOpen ? 'fixed inset-0 top-14 z-30 block overflow-auto bg-white p-4 dark:bg-zinc-950' : 'hidden'} w-64 shrink-0 lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:overflow-auto lg:py-6`}>
+          {menuOpen ? (
+            <div className="mb-4 sm:hidden">
+              <RepoLinks />
+            </div>
+          ) : null}
           <SideNav onNavigate={() => setMenuOpen(false)} />
         </aside>
         <main id="content" className="min-w-0 flex-1 py-8">
