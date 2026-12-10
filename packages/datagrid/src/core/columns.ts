@@ -24,6 +24,7 @@ export interface ColumnDefShape {
   enablePinning?: boolean;
   enableGrouping?: boolean;
   enableCellSelection?: boolean;
+  getGroupingValue?: unknown;
 }
 
 export const SELECT_COLUMN_ID = '__select__';
@@ -82,6 +83,29 @@ export function getDefaultAlignment(info: ColumnInfo | undefined): Required<Alig
   return { align, headerAlign };
 }
 
+/** Reads a leaf column's raw value the way TanStack does (accessorFn, or a dotted accessorKey). */
+function readerOf(shape: ColumnDefShape): ((row: unknown, index: number) => unknown) | undefined {
+  if (typeof shape.accessorFn === 'function') return shape.accessorFn as (row: unknown, index: number) => unknown;
+  if (typeof shape.accessorKey !== 'string') return undefined;
+  const key = shape.accessorKey;
+  const path = key.includes('.') ? key.split('.') : null;
+  return (row) => {
+    if (row == null) return undefined;
+    if (!path || key in (row as object)) return (row as Record<string, unknown>)[key];
+    let v: unknown = row;
+    for (const k of path) v = v == null ? undefined : (v as Record<string, unknown>)[k];
+    return v;
+  };
+}
+
+/** True for values grouped under "(Blank)". */
+export function isBlankGroupValue(v: unknown): boolean {
+  return v === null || v === undefined || v === '';
+}
+
+// TanStack keys groups by `${value}`, so every blank maps to '' (not "null" / "undefined").
+const blankToEmpty = (v: unknown) => (isBlankGroupValue(v) ? '' : v);
+
 /**
  * Applies grid defaults derived from `meta` to each definition: the shared filter
  * function and the enable flags. Explicit TanStack options on a column win.
@@ -100,8 +124,11 @@ export function prepareColumnDefs<TData extends RowData>(defs: ReadonlyArray<Gri
     };
     if (shape.columns?.length) {
       prepared.columns = prepareColumnDefs(shape.columns as ReadonlyArray<GridColumnDef<TData>>).map(asShape);
-    } else if (!shape.filterFn) {
-      prepared.filterFn = 'grid';
+    } else {
+      if (!shape.filterFn) prepared.filterFn = 'grid';
+      const read = readerOf(shape);
+      // Blank values (null, undefined, '') share one group, labelled "(Blank)".
+      if (read && !shape.getGroupingValue) prepared.getGroupingValue = (row: unknown, index: number) => blankToEmpty(read(row, index));
     }
     if (!shape.sortFn && (meta.dataType === 'date' || meta.filterType === 'date')) prepared.sortFn = 'datetime';
     return prepared as unknown as GridColumnDef<TData>;

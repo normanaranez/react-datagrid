@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { DataGrid, type DataGridRef, type GridColumnDef } from '../../src';
 
@@ -6,21 +6,23 @@ interface Person {
   id: string;
   name: string;
   dept: string | null | undefined;
+  team: string;
   salary: number;
 }
 
 const people: Person[] = [
-  { id: 'a', name: 'Ada', dept: 'Sales', salary: 10 },
-  { id: 'b', name: 'Bob', dept: 'Sales', salary: 20 },
-  { id: 'c', name: 'Cy', dept: 'Sales', salary: 30 },
-  { id: 'd', name: 'Di', dept: 'Tech', salary: 40 },
-  { id: 'e', name: 'Ed', dept: 'Tech', salary: 50 },
-  { id: 'f', name: 'Flo', dept: 'Tech', salary: 60 },
+  { id: 'a', name: 'Ada', dept: 'Sales', team: 'A', salary: 10 },
+  { id: 'b', name: 'Bob', dept: 'Sales', team: 'A', salary: 20 },
+  { id: 'c', name: 'Cy', dept: 'Sales', team: 'A', salary: 30 },
+  { id: 'd', name: 'Di', dept: 'Tech', team: 'B', salary: 40 },
+  { id: 'e', name: 'Ed', dept: 'Tech', team: 'B', salary: 50 },
+  { id: 'f', name: 'Flo', dept: 'Tech', team: 'B', salary: 60 },
 ];
 
 const columns: GridColumnDef<Person>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'dept', header: 'Department' },
+  { accessorKey: 'team', header: 'Team' },
   { accessorKey: 'salary', header: 'Salary', meta: { dataType: 'number', aggregation: 'sum' } },
 ];
 
@@ -99,5 +101,112 @@ describe('row grouping: selection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ungroup Department' }));
     expect(ref.current?.getSelectedRows().map((p) => p.id).sort()).toEqual(['a', 'b', 'c']);
     expect(checkboxIn(rowWith('Ada')).checked).toBe(true);
+  });
+});
+
+const groupLabels = () =>
+  screen
+    .getAllByRole('row')
+    .filter((r) => r.getAttribute('aria-expanded') !== null)
+    .map((r) => `${r.getAttribute('aria-level')}:${r.getAttribute('aria-expanded')}`);
+
+describe('row grouping: expansion, keyboard and ARIA', () => {
+  it('groupDefaultExpanded={1} opens the first level only', () => {
+    renderGrid({ initialConfig: { grouping: ['dept', 'team'] }, groupDefaultExpanded: 1 });
+    expect(groupLabels()).toEqual(['1:true', '2:false', '1:true', '2:false']);
+  });
+
+  it('groupDefaultExpanded={-1} opens every level', () => {
+    renderGrid({ initialConfig: { grouping: ['dept', 'team'] }, groupDefaultExpanded: -1 });
+    expect(groupLabels()).toEqual(['1:true', '2:true', '1:true', '2:true']);
+    expect(screen.getByText('Ada')).toBeInTheDocument();
+  });
+
+  it('a group the user collapses stays collapsed when data changes', () => {
+    const { rerender } = renderGrid({ groupDefaultExpanded: -1 });
+    fireEvent.click(within(rowWith('Sales')).getByRole('button', { name: 'Collapse row' }));
+    rerender(
+      <DataGrid<Person>
+        columns={columns}
+        data={[...people, { id: 'g', name: 'Gus', dept: 'Sales', team: 'A', salary: 70 }]}
+        getRowId={(r) => r.id}
+        height={500}
+        showGroupPanel
+        initialConfig={{ grouping: ['dept'] }}
+        groupDefaultExpanded={-1}
+      />,
+    );
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Gus')).not.toBeInTheDocument();
+  });
+
+  it('the grid is a treegrid with aria-level while grouped', () => {
+    renderGrid({ groupDefaultExpanded: -1 });
+    expect(screen.getByRole('treegrid')).toBeInTheDocument();
+    expect(rowWith('Sales')).toHaveAttribute('aria-level', '1');
+    expect(rowWith('Ada')).toHaveAttribute('aria-level', '2');
+  });
+
+  it('arrow keys expand and collapse a group, and ← on a row focuses its group', async () => {
+    renderGrid();
+    const grid = screen.getByRole('treegrid');
+    const focusCell = (cell: HTMLElement) => {
+      fireEvent.mouseDown(cell);
+      fireEvent.mouseUp(cell);
+    };
+    focusCell(within(rowWith('Sales')).getAllByRole('gridcell')[1]!);
+    fireEvent.keyDown(grid, { key: 'ArrowRight' });
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.keyDown(grid, { key: 'Enter' });
+    expect(rowWith('Sales')).toHaveAttribute('aria-expanded', 'true');
+    focusCell(within(rowWith('Ada')).getAllByRole('gridcell').find((c) => c.textContent === 'Ada')!);
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    await waitFor(() => expect(document.activeElement?.closest('[role="row"]')?.textContent).toContain('Sales'));
+  });
+
+  it('blank values form one "(Blank)" group', () => {
+    const blanks: Person[] = [
+      { id: 'x', name: 'Xi', dept: null, team: 'A', salary: 1 },
+      { id: 'y', name: 'Yu', dept: undefined, team: 'A', salary: 2 },
+      { id: 'z', name: 'Zo', dept: '', team: 'A', salary: 3 },
+    ];
+    renderGrid({ data: [...people, ...blanks] });
+    expect(rowWith('(Blank)').textContent).toContain('(3)');
+    expect(groupLabels()).toHaveLength(3);
+  });
+
+  it('grouping by a hidden column still groups and uses its valueFormatter', () => {
+    const cols: GridColumnDef<Person>[] = [
+      { accessorKey: 'name', header: 'Name' },
+      { accessorKey: 'dept', header: 'Department', meta: { valueFormatter: (v) => `Dept ${String(v)}` } },
+    ];
+    renderGrid({ columns: cols, initialConfig: { grouping: ['dept'], columnVisibility: { dept: false } } });
+    expect(rowWith('Dept Sales').textContent).toContain('(3)');
+  });
+
+  it('grouping UI is hidden with treeData, and rows are not grouped', () => {
+    render(
+      <DataGrid<Person>
+        columns={columns}
+        data={people}
+        getRowId={(r) => r.id}
+        height={500}
+        showGroupPanel
+        initialConfig={{ grouping: ['dept'] }}
+        treeData={{ getDataPath: (r) => [r.dept ?? '', r.name] }}
+      />,
+    );
+    expect(screen.queryByText('Drag a column header here to group by it')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Group by this column' })).not.toBeInTheDocument();
+  });
+
+  it('undo restores the previous grouping', () => {
+    const { ref } = renderGrid({ initialConfig: {} });
+    act(() => ref.current?.setConfig({ grouping: ['dept'] }));
+    expect(ref.current?.getConfig().grouping).toEqual(['dept']);
+    act(() => ref.current?.undo());
+    expect(ref.current?.getConfig().grouping ?? []).toEqual([]);
   });
 });

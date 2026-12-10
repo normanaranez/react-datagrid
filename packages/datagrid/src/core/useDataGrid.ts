@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedCallback, useThrottledCallback } from '@tanstack/react-pacer';
 import {
   functionalUpdate,
@@ -122,6 +122,10 @@ export interface DataGridInstance<TData extends RowData> {
   allRowIds: string[];
   /** True for a group header row. */
   isGroupRow: (row: GridRow<TData>) => boolean;
+  /** Row grouping is available (off with `treeData` or `renderDetail`). */
+  groupingEnabled: boolean;
+  /** Rows are currently grouped. */
+  grouped: boolean;
   actions: GridActions;
   views: ViewsApi;
   locale: GridLocale;
@@ -129,6 +133,7 @@ export interface DataGridInstance<TData extends RowData> {
 }
 
 const EMPTY: never[] = [];
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const noop = () => undefined;
 
 /**
@@ -201,14 +206,20 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
 
   /* ------------------------------- data ---------------------------------- */
 
+  const groupingEnabled = !options.treeData && !options.renderDetail;
+  const activeGrouping = useMemo(
+    () => (groupingEnabled ? (config.grouping ?? EMPTY) : EMPTY) as string[],
+    [groupingEnabled, config.grouping],
+  );
+
   const query: DataQuery = useMemo(
     () => ({
       sorting: config.sorting,
       columnFilters: config.columnFilters,
       globalFilter: config.globalFilter ?? '',
-      grouping: config.grouping ?? [],
+      grouping: activeGrouping,
     }),
-    [config.sorting, config.columnFilters, config.globalFilter, config.grouping],
+    [config.sorting, config.columnFilters, config.globalFilter, activeGrouping],
   );
   const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query });
 
@@ -423,7 +434,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       sorting: config.sorting,
       columnFilters: config.columnFilters,
       globalFilter: config.globalFilter ?? '',
-      grouping: config.grouping ?? [],
+      grouping: activeGrouping,
       columnResizing,
       cellSelection,
       expanded,
@@ -467,7 +478,28 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   rowsRef.current = rows;
 
   // Data rows, without group rows. When grouped on the client, rows inside collapsed groups count too.
-  const clientGrouped = (config.grouping?.length ?? 0) > 0 && !table.options.manualGrouping;
+  const grouped = activeGrouping.length > 0;
+  const clientGrouped = grouped && !table.options.manualGrouping;
+
+  // groupDefaultExpanded: open groups above that depth (-1 = all) the first time they appear,
+  // so a group the user collapsed stays collapsed when the data changes.
+  const groupDefaultExpanded = options.groupDefaultExpanded ?? 0;
+  const seenGroups = useRef(new Set<string>());
+  const groupedFlatRows = clientGrouped ? table.getGroupedRowModel().flatRows : EMPTY;
+  useIsomorphicLayoutEffect(() => {
+    if (!groupDefaultExpanded) return;
+    const open: Record<string, boolean> = {};
+    let any = false;
+    for (const r of groupedFlatRows as GridRow<TData>[]) {
+      if (!r.getIsGrouped() || seenGroups.current.has(r.id)) continue;
+      seenGroups.current.add(r.id);
+      if (groupDefaultExpanded < 0 || r.depth < groupDefaultExpanded) {
+        open[r.id] = true;
+        any = true;
+      }
+    }
+    if (any) setExpanded((prev) => (prev === true ? prev : { ...prev, ...open }));
+  }, [groupedFlatRows, groupDefaultExpanded]);
   const filteredRows = table.getFilteredRowModel().rows;
   const leafRows = clientGrouped ? filteredRows : rows;
   const leafById = useMemo(() => new Map(leafRows.map((r) => [r.id, r])), [leafRows]);
@@ -785,6 +817,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     tree: treeApi,
     allRowIds,
     isGroupRow,
+    groupingEnabled,
+    grouped,
     config,
     configApi,
     columnTree: orderedTree,

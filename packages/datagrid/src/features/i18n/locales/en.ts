@@ -133,6 +133,8 @@ export interface GridLocale {
   groupPanelPlaceholder: string;
   total: string;
   groupRowCount: (count: number) => string;
+  /** Label of the group holding blank values. */
+  groupBlank: string;
 }
 
 export const en: GridLocale = {
@@ -292,4 +294,5 @@ export const en: GridLocale = {
   groupPanelPlaceholder: 'Drag a column header here to group by it',
   total: 'Total',
   groupRowCount: (count) => `(${count.toLocaleString('en-US')})`,
+  groupBlank: '(Blank)',
 };

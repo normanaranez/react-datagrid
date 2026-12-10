@@ -194,6 +194,32 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     (key: NavigationKey, extend: boolean) => {
       keyboardNav.current = true;
       const swap = (d: 'left' | 'right') => (isRtl ? (d === 'left' ? 'right' : 'left') : d);
+      const focusedNow = table.getFocusedCell();
+      if (key === 'activate') {
+        if (focusedNow?.row.getIsGrouped()) focusedNow.row.toggleExpanded();
+        return;
+      }
+      // Grouped rows: on a group row (any column) → expands and ← collapses or goes to the parent group;
+      // ← on a data row's first column focuses its group row.
+      if (grid.grouped && !extend && focusedNow && (key === 'left' || key === 'right')) {
+        const row = focusedNow.row;
+        const forward = key === 'right';
+        const parent = row.getParentRow();
+        if (row.getIsGrouped()) {
+          if (forward !== row.getIsExpanded()) {
+            row.toggleExpanded(forward);
+            return;
+          }
+          if (!forward && parent) {
+            table.setFocusedCell(parent.id, focusedNow.column.id);
+            return;
+          }
+          if (!forward) return;
+        } else if (!forward && parent?.getIsGrouped() && focusedNow.column.id === navColumns[0]?.id) {
+          table.setFocusedCell(parent.id, focusedNow.column.id);
+          return;
+        }
+      }
       if (key === 'up' || key === 'down' || key === 'left' || key === 'right') {
         const dir = key === 'left' || key === 'right' ? swap(key) : key;
         // Tree data: on the tree column, → expands and ← collapses (or goes to the parent).
@@ -245,7 +271,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       const row = rows[r];
       if (row && c) table.setFocusedCell(row.id, c);
     },
-    [table, rows, navColumns, isRtl, rowHeight, headerRowCount],
+    [table, rows, navColumns, isRtl, rowHeight, headerRowCount, grid.grouped],
   );
 
   /** Column the keyboard is on: the focused header or the focused cell. */
@@ -578,8 +604,8 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
           style={{ ...(cssVars as CSSProperties), height }}
         >
           {props.toolbar ? props.toolbar(defaultToolbar) : defaultToolbar}
-          <ColumnDndContext axis={props.showGroupPanel ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
-          {grid.options.showGroupPanel ? <GroupPanel /> : null}
+          <ColumnDndContext axis={props.showGroupPanel && grid.groupingEnabled ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
+          {grid.options.showGroupPanel && grid.groupingEnabled ? <GroupPanel /> : null}
           <FilterChips />
           {sel.mode === 'some' && checkboxSelection && selectionMode === 'multiple' && loadedSelected && moreThanLoaded ? (
             <div role="status" className="flex items-center justify-center gap-2 border-b border-dg-border bg-dg-selected px-2 py-1 text-xs">
@@ -601,7 +627,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
             {showSidebar && sidebarLeft ? <ColumnsSidebar options={sidebar ?? {}} /> : null}
             <div
               ref={scrollRef}
-              role={grid.tree ? 'treegrid' : 'grid'}
+              role={grid.tree || grid.grouped ? 'treegrid' : 'grid'}
               tabIndex={focusedKey ? -1 : 0}
               aria-label={props['aria-label'] ?? locale.grid}
               aria-rowcount={headerRowCount + (grid.tree ? rows.length : (data.totalCount ?? rows.length))}

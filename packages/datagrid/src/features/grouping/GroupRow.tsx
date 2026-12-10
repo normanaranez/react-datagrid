@@ -7,7 +7,7 @@ import { IconChevronDown, IconChevronRight } from '../../components/Icons';
 import { formatValue } from '../../core/format';
 import { getAggregatedValue, leafRowsOf } from './useRowGrouping';
 import { Checkbox } from '../selection/SelectionColumn';
-import { SELECT_COLUMN_ID } from '../../core/columns';
+import { SELECT_COLUMN_ID, isBlankGroupValue } from '../../core/columns';
 
 const justify = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
@@ -15,6 +15,8 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
   const { grid, rowHeight } = useGridUi<TData>();
   const leaves = leafRowsOf(row);
   const groupColumnId = row.groupingColumnId;
+  const focused = grid.table.getFocusedCell();
+  const focusedColumn = focused?.row.id === row.id ? focused.column.id : undefined;
   return (
     <>
       {columns.map((column) => {
@@ -39,7 +41,9 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
               </button>
               <span className="truncate font-semibold">
                 {groupColumnId ? `${grid.getLabel(groupColumnId)}: ` : ''}
-                {formatValue(row.groupingValue, row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
+                {isBlankGroupValue(row.groupingValue)
+                  ? grid.locale.groupBlank
+                  : formatValue(row.groupingValue, row.original, groupColumnId ? grid.getColumnInfo(groupColumnId)?.meta : undefined, grid.locale.code)}
               </span>
               <span className="text-dg-muted">{grid.locale.groupRowCount(leaves.length)}</span>
             </span>
@@ -61,6 +65,12 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
           <div
             key={column.id}
             role="gridcell"
+            data-col-id={column.id}
+            data-focused={focusedColumn === column.id || undefined}
+            tabIndex={focusedColumn === column.id ? 0 : -1}
+            onMouseDown={(e) => {
+              if (e.button === 0 && column.id !== SELECT_COLUMN_ID) grid.table.setFocusedCell(row.id, column.id);
+            }}
             className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border bg-dg-header ${justify[isLabelCell ? 'left' : column.id === SELECT_COLUMN_ID ? 'center' : align]}`}
             style={{ width: column.getSize(), height: rowHeight }}
           >
