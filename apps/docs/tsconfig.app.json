@@ -17,7 +17,8 @@
     "jsx": "react-jsx",
     "paths": {
       "@normanaranez/react-datagrid": ["../../packages/datagrid/src/index.ts"],
-      "@normanaranez/react-datagrid/headless": ["../../packages/datagrid/src/headless.ts"]
+      "@normanaranez/react-datagrid/headless": ["../../packages/datagrid/src/headless.ts"],
+      "@normanaranez/react-datagrid/react-query": ["../../packages/datagrid/src/reactQuery.ts"]
     },
     "strict": true,
 
