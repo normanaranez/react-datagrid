@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DataGrid, themes, type ColorMode, type Density, type ThemeName } from '@normanaranez/react-datagrid';
+import { DataGrid, themes, type ColorMode, type Density, type ThemeName } from '@normanaranez/react-gridwise';
 import { personColumns } from './columns';
 import { people } from './mockApi';
 

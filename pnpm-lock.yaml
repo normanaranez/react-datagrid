@@ -209,7 +209,7 @@ importers:
 
   apps/docs:
     dependencies:
-      '@normanaranez/react-datagrid':
+      '@normanaranez/react-gridwise':
         specifier: workspace:*
         version: link:../../packages/datagrid
       '@tanstack/react-query':
@@ -279,7 +279,7 @@ importers:
 
   examples/repro-template:
     dependencies:
-      '@normanaranez/react-datagrid':
+      '@normanaranez/react-gridwise':
         specifier: workspace:*
         version: link:../../packages/datagrid
       react:

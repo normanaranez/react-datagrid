@@ -1,5 +1,5 @@
 /*
- * @normanaranez/react-datagrid styles. Ships Tailwind's theme and utilities (no preflight,
+ * @normanaranez/react-gridwise styles. Ships Tailwind's theme and utilities (no preflight,
  * so the host app's base styles are untouched) and maps the grid's CSS
  * variables into Tailwind colours: `bg-dg-header`, `text-dg-muted`, `border-dg`…
  */

@@ -1,10 +1,10 @@
 /**
- * Minimal reproduction for @normanaranez/react-datagrid.
+ * Minimal reproduction for @normanaranez/react-gridwise.
  *
  * Edit this file until it shows the bug, then remove everything that isn't
  * needed to trigger it. See README.md for how to share it.
  */
-import { DataGrid, type GridColumnDef } from '@normanaranez/react-datagrid';
+import { DataGrid, type GridColumnDef } from '@normanaranez/react-gridwise';
 
 interface Person {
   id: string;

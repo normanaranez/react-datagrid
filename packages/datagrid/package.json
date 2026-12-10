@@ -1,5 +1,5 @@
 {
-  "name": "@normanaranez/react-datagrid",
+  "name": "@normanaranez/react-gridwise",
   "version": "0.2.0",
   "description": "AG Grid-style data grid for React built on TanStack Table, Virtual and Tailwind CSS",
   "keywords": [
@@ -21,12 +21,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/normanaranez/react-datagrid.git",
+    "url": "git+https://github.com/normanaranez/react-gridwise.git",
     "directory": "packages/datagrid"
   },
-  "homepage": "https://normanaranez.github.io/react-datagrid/",
+  "homepage": "https://normanaranez.github.io/react-gridwise/",
   "bugs": {
-    "url": "https://github.com/normanaranez/react-datagrid/issues"
+    "url": "https://github.com/normanaranez/react-gridwise/issues"
   },
   "type": "module",
   "sideEffects": [

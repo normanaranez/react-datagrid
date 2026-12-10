@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@normanaranez/react-datagrid/styles.css';
+import '@normanaranez/react-gridwise/styles.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

@@ -1,4 +1,4 @@
-import { DataGrid, type ContextMenuItem, type ContextMenuParams } from '@normanaranez/react-datagrid';
+import { DataGrid, type ContextMenuItem, type ContextMenuParams } from '@normanaranez/react-gridwise';
 import { personColumns } from './columns';
 import { people, type Person } from './mockApi';
 

@@ -1,5 +1,5 @@
 {
-  "name": "react-datagrid",
+  "name": "react-gridwise",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter docs dev",
-    "build": "pnpm --filter @normanaranez/react-datagrid build && pnpm --filter docs build",
+    "build": "pnpm --filter @normanaranez/react-gridwise build && pnpm --filter docs build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "oxlint packages apps",

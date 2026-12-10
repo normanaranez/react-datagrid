@@ -1,4 +1,4 @@
-import { DataGrid, type GridColumnDef } from '@normanaranez/react-datagrid';
+import { DataGrid, type GridColumnDef } from '@normanaranez/react-gridwise';
 import { people, type Person } from './mockApi';
 
 // Define columns once, outside the component, so they stay stable.

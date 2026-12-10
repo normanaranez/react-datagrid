@@ -1,4 +1,4 @@
-import type { GridColumnDef } from '@normanaranez/react-datagrid';
+import type { GridColumnDef } from '@normanaranez/react-gridwise';
 import { currency, type Person } from './mockApi';
 
 const usd = currency();
