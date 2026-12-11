@@ -1,3 +1,12 @@
+<p align="center">
+  <a href="https://normanaranez.github.io/react-gridwise/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/apps/docs/public/logo_with_name_dark.png">
+      <img alt="GridWise" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/apps/docs/public/logo_with_name.png" width="420">
+    </picture>
+  </a>
+</p>
+
 # @normanaranez/react-gridwise
 
 [![npm version](https://img.shields.io/npm/v/@normanaranez/react-gridwise)](https://www.npmjs.com/package/@normanaranez/react-gridwise)

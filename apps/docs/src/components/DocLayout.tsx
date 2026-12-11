@@ -3,6 +3,8 @@ import { RepoLinks } from './RepoLinks';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { themes, type ThemeName } from '@normanaranez/react-gridwise';
 import { nav } from '../nav';
+
+const BASE = import.meta.env.BASE_URL;
 import { useDocsSettings } from './DocsSettings';
 
 function Toc() {
@@ -110,8 +112,10 @@ export function DocLayout() {
           >
             ☰
           </button>
-          <NavLink to="/" className="font-semibold text-zinc-900 dark:text-white">
-            GridWise
+          <NavLink to="/" aria-label="GridWise home" className="flex shrink-0 items-center">
+            {/* The navy lettering disappears on dark backgrounds, so dark mode uses a light-lettered copy. */}
+            <img src={`${BASE}logo_with_name.png`} alt="" width={136} height={28} className="h-7 w-auto dark:hidden" />
+            <img src={`${BASE}logo_with_name_dark.png`} alt="" width={136} height={28} className="hidden h-7 w-auto dark:block" />
           </NavLink>
           <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v{__LIB_VERSION__}</span>
           <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">

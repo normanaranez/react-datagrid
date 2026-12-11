@@ -34,6 +34,13 @@
   padding-block: 1.5rem 2rem;
 }
 
+.ov-logo {
+  display: block;
+  width: 4.5rem;
+  height: auto;
+  margin-bottom: 1.25rem;
+}
+
 .ov-hero h1 {
   font-family: var(--ov-display);
   font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4rem);
