@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.2.4
+
+### Patch Changes
+
+- [#13](https://github.com/normanaranez/react-gridwise/pull/13) [`57ca94c`](https://github.com/normanaranez/react-gridwise/commit/57ca94c45b01623d893cabf6c5306dfc36fdb919) Thanks [@normanaranez](https://github.com/normanaranez)! - The README (shown on the npm page) now lists install commands for npm, pnpm, yarn and bun. The docs site has a new design in the GridWise brand colours, with a new home page. No code changes.
+
 ## 0.2.3
 
 ### Patch Changes
