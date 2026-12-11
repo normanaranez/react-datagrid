@@ -62,7 +62,7 @@ import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
 import { useTreeColumns, useTreeModel, type TreeState } from '../features/tree/useTreeData';
 import { setTreeRowSelected, treeCheckState } from '../features/tree/treeData';
-import type { GridEditingApi, SelectionState } from '../types';
+import type { GridEditingApi, GridHistory, SelectionState } from '../types';
 import { createOverlayStore, type OverlayEntry } from '../features/editing/overlay';
 import { useCellEditing, type EditingInternal, type RangeContext } from '../features/editing/useCellEditing';
 import { mergeBounds } from '../features/range/useCellRange';
@@ -110,7 +110,10 @@ export interface DataGridInstance<TData extends RowData> {
   table: ReactTable<GridFeatures, TData>;
   rows: GridRow<TData>[];
   config: GridConfig;
+  /** Layout state and actions. Undo and redo are in `history`. */
   configApi: GridConfigApi;
+  /** Undo and redo for edits and layout changes, on one timeline. */
+  history: GridHistory;
   /** Column hierarchy in the current display order. */
   columnTree: ColumnNode[];
   columnIndex: Map<string, ColumnNode>;
@@ -130,7 +133,7 @@ export interface DataGridInstance<TData extends RowData> {
   /** True for a group header row. */
   isGroupRow: (row: GridRow<TData>) => boolean;
   /** Server grouping state (`fetchGroups` + `fetchPage` while grouped), else null. */
-  serverGroups: ServerGroupsApi<TData> | null;
+  serverGroups: Omit<ServerGroupsApi<TData>, 'tree'> | null;
   /** Row grouping is available (off with `treeData` or `renderDetail`). */
   groupingEnabled: boolean;
   /** Rows are currently grouped. */
@@ -767,14 +770,27 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   });
   clearEditRedo.current = editing.clearRedo;
 
-  // Master-detail: forget panels of rows that are gone or no longer have a detail (`hasDetail` turned false), so a
+  // The public layout API leaves out the config's own timeline: `history` merges it with edits.
+  const { defaultConfig, setConfig: setLayout, reset: resetLayout, hydrated } = configApi;
+  const publicConfigApi = useMemo<GridConfigApi>(
+    () => ({ config, defaultConfig, update, setConfig: setLayout, reset: resetLayout, hydrated }),
+    [config, defaultConfig, update, setLayout, resetLayout, hydrated],
+  );
+  const history = useMemo<GridHistory>(
+    () => ({ undo: editing.undo, redo: editing.redo, canUndo: editing.canUndo, canRedo: editing.canRedo }),
+    [editing.undo, editing.redo, editing.canUndo, editing.canRedo],
+  );
+
+  // Master-detail: forget panels of rows that are gone (client data) or no longer have a detail (`hasDetail` turned false), so a
   // row that comes back starts closed. Not while server data is reloading (a refresh replaces the rows but keeps their ids).
   useEffect(() => {
     if (!options.renderDetail || treeState || data.isFetching || expanded === true) return;
     const byId = table.getCoreRowModel().rowsById;
-    const gone = new Set(Object.keys(expanded).filter((id) => !byId[id]?.getCanExpand()));
+    // Server data only holds the loaded pages (and nothing after a failed refresh): a missing id isn't a gone row.
+    const server = !!(options.fetchPage || options.dataSource);
+    const gone = new Set(Object.keys(expanded).filter((id) => (byId[id] ? !byId[id].getCanExpand() : !server)));
     if (gone.size) setExpanded((prev) => (prev === true ? prev : Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id)))));
-  }, [baseData, data.isFetching, options.renderDetail, treeState, expanded, table]);
+  }, [baseData, data.isFetching, options.renderDetail, options.fetchPage, options.dataSource, treeState, expanded, table]);
 
   // Drop overlay entries once the data has the edited value (or something newer), or the row is gone.
   // Runs after the data changes, never during render.
@@ -993,7 +1009,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     grouped,
     serverGroups,
     config,
-    configApi,
+    configApi: publicConfigApi,
+    history,
     columnTree: orderedTree,
     columnIndex,
     getColumnInfo,

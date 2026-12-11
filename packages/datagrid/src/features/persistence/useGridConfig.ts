@@ -5,6 +5,7 @@ import type { ConfigChangeMeta, GridConfig, StorageAdapter } from '../../types';
 import {
   createDefaultConfig,
   migrateConfig,
+  upgradeSchema,
   parseConfig,
   sanitizeConfig,
   stableStringify,
@@ -36,18 +37,28 @@ export interface UpdateOptions {
   coalesceKey?: string;
 }
 
+/** The grid's layout state (`grid.configApi`). Undo and redo live in `grid.history`, which also covers edits. */
 export interface GridConfigApi {
+  /** The current layout: column order, sizes, visibility, pinning, sorting, filters and more. */
   config: GridConfig;
+  /** The layout `reset` returns to. */
   defaultConfig: GridConfig;
+  /** Changes the layout and records an undo step (unless `options.history` is false). */
   update: (updater: (config: GridConfig) => GridConfig, change: ConfigChangeMeta, options?: UpdateOptions) => void;
+  /** Replaces part of the layout; the result is checked against the current columns. */
   setConfig: (config: Partial<GridConfig>, source?: 'api' | 'view' | 'import' | 'storage') => void;
+  /** Returns to `defaultConfig` (keeps the sidebar open or closed). */
   reset: () => void;
+  /** False until the stored config has been read (async adapters). */
+  hydrated: boolean;
+}
+
+/** @internal The config API plus its own layout timeline, which the grid merges with edits into `history`. */
+export interface GridConfigInternal extends GridConfigApi {
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  /** False until the stored config has been read (async adapters). */
-  hydrated: boolean;
   /** @internal Timeline position of the next undo step, if any. */
   peekUndoSeq: () => number | undefined;
   /** @internal Timeline position of the next redo step, if any. */
@@ -57,8 +68,9 @@ export interface GridConfigApi {
 }
 
 const CONFIG_KEY = 'config';
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
+export function useGridConfig(options: UseGridConfigOptions): GridConfigInternal {
   const { defaults, initialConfig, config: controlled, onConfigChange, storage, storageKey, migrate } = options;
   const historyLimit = options.historyLimit ?? 50;
   const key = storageKey ? `${storageKey}:${CONFIG_KEY}` : CONFIG_KEY;
@@ -149,7 +161,10 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
   const setConfig = useCallback<GridConfigApi['setConfig']>(
     (partial, source = 'api') => {
       const prev = currentRef.current;
-      const next = sanitizeConfig({ ...prev, ...partial }, defaultsRef.current);
+      // A stored config (a view, an import) may be in an older grid format: upgrade it before merging, or it would take
+      // the current config's schemaVersion and skip its migrations. A partial from code is in the current format.
+      const input = source === 'api' ? partial : upgradeSchema(partial as Record<string, unknown>);
+      const next = sanitizeConfig({ ...prev, ...input }, defaultsRef.current);
       if (source !== 'storage') pushHistory(prev);
       commit(next, { type: 'set', source });
     },
@@ -193,7 +208,9 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
     const apply = (json: string | null) => {
       if (cancelled) return;
       if (json) {
-        const raw = migrateConfig(parseConfig(json), defaultsRef.current.version, migrate);
+        // The grid's format first, so the app's `migrate` only ever sees the current format.
+        const parsed = parseConfig(json);
+        const raw = migrateConfig(isRecord(parsed) ? upgradeSchema(parsed) : parsed, defaultsRef.current.version, migrate);
         if (raw) {
           const next = sanitizeConfig(raw, defaultsRef.current);
           if (controlled === undefined) setInternal(next);

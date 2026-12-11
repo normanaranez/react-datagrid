@@ -677,8 +677,8 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       toggleSidebar: () => {
         if (sidebarEnabled) grid.actions.toggleSidebar();
       },
-      undo: () => (grid.editing as EditingInternal<TData>).undo(),
-      redo: () => (grid.editing as EditingInternal<TData>).redo(),
+      undo: () => grid.history.undo(),
+      redo: () => grid.history.redo(),
       export: () => setExportMenuOpen(true),
       help: () => setShortcutsOpen(true),
       toggleExpand: () => {
@@ -718,8 +718,10 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         const parsed = parseConfig(json);
         if (parsed && typeof parsed === 'object') grid.configApi.setConfig(parsed as Record<string, never>, 'import');
       },
-      undo: () => (grid.editing as EditingInternal<TData>).undo(),
-      redo: () => (grid.editing as EditingInternal<TData>).redo(),
+      undo: () => grid.history.undo(),
+      redo: () => grid.history.redo(),
+      canUndo: () => grid.history.canUndo,
+      canRedo: () => grid.history.canRedo,
       getSelectedRows: grid.selection.selectedRows,
       getSelectionState: () => grid.selection.state,
       clearSelection: grid.selection.clear,

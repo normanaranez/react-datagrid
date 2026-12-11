@@ -1,6 +1,7 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { GridUiContext } from '../GridContext';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -38,6 +39,8 @@ export function Popover({
   placement = 'bottom-start',
   autoFocus = true,
 }: PopoverProps) {
+  // Every grid menu goes through here, so `classNames.menu` applies to all of them.
+  const menuClass = useContext(GridUiContext)?.classNames.menu ?? '';
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
@@ -134,7 +137,7 @@ export function Popover({
       onPointerDown={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className={`fixed z-50 min-w-48 rounded-dg bg-dg-menu p-1 text-dg-text shadow-dg-menu outline-none ${className ?? ''}`}
+      className={`fixed z-50 min-w-48 rounded-dg bg-dg-menu p-1 text-dg-text shadow-dg-menu outline-none ${menuClass} ${className ?? ''}`}
       style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
     >
       {children}

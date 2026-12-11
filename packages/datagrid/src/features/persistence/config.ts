@@ -3,6 +3,25 @@ import type { AlignmentConfig, Density, FilterItem, GridConfig, SortItem } from 
 
 export const CONFIG_VERSION = 1;
 
+type SchemaMigration = (config: Record<string, unknown>) => Record<string, unknown>;
+/**
+ * The grid's own config format (internal; tests patch it). When the stored shape changes, bump `version` and add
+ * `migrations[old]`, which upgrades a config from `old` to `old + 1`.
+ */
+export const SCHEMA: { version: number; migrations: Record<number, SchemaMigration> } = { version: 1, migrations: {} };
+
+/** Upgrades a stored config to the current schema. Configs from before schema versions count as schema 1. */
+export function upgradeSchema(
+  config: Record<string, unknown>,
+  migrations: Record<number, SchemaMigration> = SCHEMA.migrations,
+  target = SCHEMA.version,
+): Record<string, unknown> {
+  let from = typeof config.schemaVersion === 'number' ? config.schemaVersion : 1;
+  let next = config;
+  for (; from < target; from++) next = migrations[from]?.(next) ?? next;
+  return next.schemaVersion === target ? next : { ...next, schemaVersion: target };
+}
+
 export interface ConfigDefaults {
   tree: ColumnNode[];
   /** Alignment declared in column meta; used for reset. */
@@ -17,6 +36,7 @@ export interface ConfigDefaults {
 export function createDefaultConfig(defaults: ConfigDefaults, initial?: Partial<GridConfig>): GridConfig {
   const base: GridConfig = {
     version: defaults.version,
+    schemaVersion: SCHEMA.version,
     columnOrder: defaults.tree.flatMap(getLeafIds),
     columnSizing: {},
     columnVisibility: { ...defaults.columnVisibility },
@@ -43,7 +63,7 @@ const DENSITIES = new Set(['compact', 'standard', 'comfortable']);
  * added, groups are kept contiguous and malformed fields fall back to defaults.
  */
 export function sanitizeConfig(raw: unknown, defaults: ConfigDefaults): GridConfig {
-  const input = isRecord(raw) ? raw : {};
+  const input = isRecord(raw) ? upgradeSchema(raw) : {};
   const all = flattenTree(defaults.tree);
   const allIds = new Set(all.map((n) => n.id));
   const leafIds = new Set(defaults.tree.flatMap(getLeafIds));
@@ -96,6 +116,7 @@ export function sanitizeConfig(raw: unknown, defaults: ConfigDefaults): GridConf
 
   return {
     version: defaults.version,
+    schemaVersion: SCHEMA.version,
     columnOrder,
     columnSizing,
     columnVisibility,
@@ -144,8 +165,8 @@ export function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-/** True when two configs describe the same layout (ignores the sidebar state). */
+/** True when two configs describe the same layout (ignores the sidebar state and the grid's format version). */
 export function configsEqual(a: GridConfig, b: GridConfig): boolean {
-  const strip = (c: GridConfig) => ({ ...c, sidebarOpen: undefined });
+  const strip = (c: GridConfig) => ({ ...c, sidebarOpen: undefined, schemaVersion: undefined });
   return stableStringify(strip(a)) === stableStringify(strip(b));
 }

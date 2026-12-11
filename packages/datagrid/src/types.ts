@@ -12,7 +12,7 @@ import type { GridLocale } from './features/i18n/locales/en';
 import type { ThemeInput } from './theme/tokens';
 
 export type { GridFeatures } from './core/features';
-export type { GridLocale } from './features/i18n/locales/en';
+export type { GridLocale, ShortcutLabel } from './features/i18n/locales/en';
 export type { GridTheme, ThemeInput } from './theme/tokens';
 
 /* -------------------------------------------------------------------------- */
@@ -148,7 +148,13 @@ export interface AlignmentConfig {
 
 /** Serializable grid layout: everything a user can change about the grid. */
 export interface GridConfig {
+  /** Your app's config version (`configVersion`); a stored config with an older one goes through `migrate`. */
   version: number;
+  /**
+   * The grid's own format version, set by the grid. Stored configs without it are read as version 1 and upgraded
+   * automatically, so a grid update never needs your `migrate`. Leave it out when you build a config by hand.
+   */
+  schemaVersion?: number;
   columnOrder: string[];
   columnSizing: Record<string, number>;
   columnVisibility: Record<string, boolean>;
@@ -226,9 +232,11 @@ export interface FetchPageResult<TData, TCursor = unknown> {
   totalCount?: number;
 }
 
-export type FetchPage<TData, TCursor = unknown> = (
-  params: FetchPageParams<TCursor>,
-) => Promise<FetchPageResult<TData, TCursor>>;
+/**
+ * Loads one page of server rows. Bivariant, so a function written for a typed cursor (`FetchPage<Row, number>`) can be
+ * passed where the grid expects `FetchPage<Row>`.
+ */
+export type FetchPage<TData, TCursor = unknown> = BivariantFn<[params: FetchPageParams<TCursor>], Promise<FetchPageResult<TData, TCursor>>>;
 
 /** One group returned by `fetchGroups`. */
 export interface GroupResult {
@@ -584,6 +592,18 @@ export type TreeDataOptions<TData extends RowData> = TreeDataCommonOptions<TData
       }
   );
 
+/** The grid's undo timeline: cell edits and layout changes in the order they happened (`grid.history`). */
+export interface GridHistory {
+  /** Undoes the latest step, an edit or a layout change. */
+  undo: () => void;
+  /** Redoes the latest undone step. */
+  redo: () => void;
+  /** Whether there is a step to undo. */
+  canUndo: boolean;
+  /** Whether there is a step to redo. */
+  canRedo: boolean;
+}
+
 /** Imperative API available through `ref`. */
 export interface DataGridRef<TData extends RowData> {
   getConfig: () => GridConfig;
@@ -591,8 +611,14 @@ export interface DataGridRef<TData extends RowData> {
   resetConfig: () => void;
   exportConfig: () => string;
   importConfig: (json: string) => void;
+  /** Undoes the latest edit or layout change. */
   undo: () => void;
+  /** Redoes the latest undone step. */
   redo: () => void;
+  /** Whether `undo` has a step to undo, as of the last render (call it after React has re-rendered). */
+  canUndo: () => boolean;
+  /** Whether `redo` has a step to redo, as of the last render. */
+  canRedo: () => boolean;
   getSelectedRows: () => TData[];
   getSelectionState: () => SelectionState;
   clearSelection: () => void;

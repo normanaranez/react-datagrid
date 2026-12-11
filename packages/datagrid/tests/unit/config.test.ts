@@ -6,6 +6,7 @@ import {
   parseConfig,
   sanitizeConfig,
   stableStringify,
+  upgradeSchema,
 } from '../../src/features/persistence/config';
 import type { GridConfig } from '../../src';
 import { groupedLeafOrder, makeDefaults } from '../fixtures';
@@ -14,6 +15,7 @@ describe('createDefaultConfig', () => {
   it('builds an empty layout in definition order', () => {
     expect(createDefaultConfig(makeDefaults())).toEqual({
       version: 1,
+      schemaVersion: 1,
       columnOrder: groupedLeafOrder,
       columnSizing: {},
       columnVisibility: {},
@@ -240,5 +242,34 @@ describe('configsEqual', () => {
     expect(configsEqual(base, { ...base, columnOrder: [...base.columnOrder].reverse() })).toBe(false);
     expect(configsEqual(base, { ...base, alignment: { age: { align: 'left' } } })).toBe(false);
     expect(configsEqual(base, { ...base, sorting: [{ id: 'age', desc: false }] })).toBe(false);
+  });
+});
+
+describe('library schema version', () => {
+  it("keeps the library's schema version apart from the app's config version", () => {
+    const config = createDefaultConfig({ ...makeDefaults(), version: 7 });
+    expect(config.version).toBe(7);
+    expect(config.schemaVersion).toBe(1);
+    expect(sanitizeConfig({ ...config, version: 3, schemaVersion: undefined }, makeDefaults())).toMatchObject({ schemaVersion: 1 });
+  });
+
+  it('reads a config without a schema version as schema 1 and runs the library migrations in order', () => {
+    const migrations = { 1: (c: Record<string, unknown>) => ({ ...c, a: 1 }), 2: (c: Record<string, unknown>) => ({ ...c, b: (c.a as number) + 1 }) };
+    expect(upgradeSchema({ version: 5 }, migrations, 3)).toEqual({ version: 5, schemaVersion: 3, a: 1, b: 2 });
+    expect(upgradeSchema({ schemaVersion: 2, a: 9 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 9, b: 10 });
+    expect(upgradeSchema({ schemaVersion: 3, a: 0 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 0 });
+  });
+
+  it("runs the app's migrate on its own version, whatever the library's schema version", () => {
+    const migrate = vi.fn((_c: Record<string, unknown>, _from: number) => ({ density: 'compact' as const }));
+    expect(migrateConfig({ version: 1, schemaVersion: 1 }, 2, migrate)).toMatchObject({ version: 2, density: 'compact' });
+    expect(migrate).toHaveBeenCalledWith(expect.anything(), 1);
+  });
+});
+
+describe('schema version in comparisons', () => {
+  it('a config saved before schema versions equals its sanitized self (saved views stay unmodified)', () => {
+    const { schemaVersion: _drop, ...old } = createDefaultConfig(makeDefaults());
+    expect(configsEqual(old as GridConfig, sanitizeConfig(old, makeDefaults()))).toBe(true);
   });
 });

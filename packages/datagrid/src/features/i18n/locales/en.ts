@@ -1,3 +1,8 @@
+import type { GridHotkeyAction } from '../../../types';
+
+/** A shortcut named in the shortcuts dialog: a configurable hotkey action or one of the fixed keys. */
+export type ShortcutLabel = GridHotkeyAction | 'navigate' | 'extend' | 'sortHeader' | 'multiSort' | 'edit' | 'cancelEdit' | 'nextCell';
+
 /** Every user-visible string in the grid. Pass a partial object to override some. */
 export interface GridLocale {
   /** BCP 47 tag used for `Intl` number and date formatting. */
@@ -37,7 +42,6 @@ export interface GridLocale {
   sortAscending: string;
   sortDescending: string;
   clearSort: string;
-  sortOrder: (index: number) => string;
   filter: string;
   clearFilter: string;
   clearAllFilters: string;
@@ -120,7 +124,8 @@ export interface GridLocale {
 
   shortcutsTitle: string;
   close: string;
-  shortcutLabels: Record<string, string>;
+  /** Names of the shortcuts in the shortcuts dialog: one per hotkey action, plus the built-in keys. */
+  shortcutLabels: Partial<Record<ShortcutLabel, string>>;
 
   edit: string;
   invalidValue: string;
@@ -193,7 +198,6 @@ export const en: GridLocale = {
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
   clearSort: 'Clear sort',
-  sortOrder: (index) => `Sort priority ${index}`,
   filter: 'Filter',
   clearFilter: 'Clear filter',
   clearAllFilters: 'Clear all filters',

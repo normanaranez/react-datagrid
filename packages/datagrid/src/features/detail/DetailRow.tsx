@@ -27,6 +27,7 @@ export function DetailRow<TData extends RowData>({ row, index }: { row: GridRow<
         style={{ height: detailHeight === 'auto' ? undefined : detailHeight }}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           // No stopPropagation here: hotkeys listen on the document, so stopping the key would also silence a
           // nested grid's shortcuts. The grid ignores panel keys itself (useGridHotkeys `run`, isGridTarget).
