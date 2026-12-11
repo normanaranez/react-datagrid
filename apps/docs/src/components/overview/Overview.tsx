@@ -70,6 +70,7 @@ export function Overview() {
   return (
     <div className="ov">
       <header className="ov-hero">
+        <img src={`${import.meta.env.BASE_URL}logo.png`} alt="GridWise" width={72} height={68} className="ov-logo" />
         <h1>A React data grid that keeps up with live data</h1>
         <p className="ov-lead">
           Sort, filter and scroll while thousands of prices change every second below. Built on TanStack Table and TanStack Virtual,
