@@ -42,20 +42,10 @@ export interface DetailTable<TData extends RowData> {
 }
 interface DetailOptions<TData> {
   detailExpandMode?: 'single' | 'multiple' | undefined;
-  expandMode?: 'single' | 'multiple' | undefined;
   onDetailExpandedChange?: ((row: TData, expanded: boolean) => void) | undefined;
-  onDetailToggle?: ((row: TData, expanded: boolean) => void) | undefined;
 }
-/** The detail expand mode, from the current prop or its deprecated name. */
-export const detailModeOf = (o: DetailOptions<never>): 'single' | 'multiple' => o.detailExpandMode ?? o.expandMode ?? 'multiple';
-/** Calls `onDetailExpandedChange` and the deprecated `onDetailToggle`. */
-export function detailToggleOf<TData>(o: DetailOptions<TData>): OnToggle<TData> {
-  if (!o.onDetailExpandedChange && !o.onDetailToggle) return undefined;
-  return (row, expanded) => {
-    o.onDetailExpandedChange?.(row, expanded);
-    o.onDetailToggle?.(row, expanded);
-  };
-}
+export const detailModeOf = (o: DetailOptions<never>): 'single' | 'multiple' => o.detailExpandMode ?? 'multiple';
+export const detailToggleOf = <TData,>(o: DetailOptions<TData>): OnToggle<TData> => o.onDetailExpandedChange;
 type OnToggle<TData> = ((row: TData, expanded: boolean) => void) | undefined;
 
 // From the rows, not the state: it can be `true` (all) and keep ids of rows that are gone. Runs per click, not per render.

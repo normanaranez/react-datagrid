@@ -1,14 +1,25 @@
 import { normalizeOrder, type ColumnNode, getLeafIds, flattenTree } from '../../core/columnTree';
-import { LEGACY_NUMBER_OPS, type LegacyNumberFilterOp } from '../filter/filterFns';
 import type { AlignmentConfig, Density, FilterItem, GridConfig, SortItem } from '../../types';
 import { warnOnce } from '../../core/warnOnce';
 
 export const CONFIG_VERSION = 1;
 
 type SchemaMigration = (config: Record<string, unknown>) => Record<string, unknown>;
+
+/** Number filter operators before 0.6, for the schema 1 → 2 migration. */
+const SHORT_NUMBER_OPS: Record<string, string> = {
+  eq: 'equals',
+  ne: 'notEquals',
+  lt: 'lessThan',
+  lte: 'lessThanOrEqual',
+  gt: 'greaterThan',
+  gte: 'greaterThanOrEqual',
+};
+
 /**
  * The grid's own config format (internal; tests patch it). When the stored shape changes, bump `version` and add
- * `migrations[old]`, which upgrades a config from `old` to `old + 1`.
+ * `migrations[old]`, which upgrades a config from `old` to `old + 1`. A migration must leave a config that is already in
+ * the current shape unchanged: hand-built configs have no `schemaVersion`, so they run every migration.
  */
 export const SCHEMA: { version: number; migrations: Record<number, SchemaMigration> } = {
   version: 2,
@@ -18,7 +29,7 @@ export const SCHEMA: { version: number; migrations: Record<number, SchemaMigrati
       if (!Array.isArray(config.columnFilters)) return config;
       const columnFilters = (config.columnFilters as unknown[]).map((item) => {
         if (!isRecord(item) || !isRecord(item.value) || item.value.kind !== 'number') return item;
-        const op = LEGACY_NUMBER_OPS[item.value.op as LegacyNumberFilterOp];
+        const op = typeof item.value.op === 'string' ? SHORT_NUMBER_OPS[item.value.op] : undefined;
         return op ? { ...item, value: { ...item.value, op } } : item;
       });
       return { ...config, columnFilters };
@@ -68,7 +79,9 @@ export function createDefaultConfig(defaults: ConfigDefaults, initial?: Partial<
     sidebarOpen: defaults.sidebarOpen,
     density: defaults.density,
   };
-  return initial ? sanitizeConfig({ ...base, ...initial }, defaults) : base;
+  // An initial config may be one an app saved from onConfigChange in an older release: upgrade it before merging, or it
+  // would take the base's schemaVersion and skip its migrations. Migrations are no-ops on configs already current.
+  return initial ? sanitizeConfig({ ...base, ...upgradeSchema(initial as Record<string, unknown>) }, defaults) : base;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

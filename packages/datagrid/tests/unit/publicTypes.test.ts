@@ -65,3 +65,41 @@ test('defaultHotkeys and aggregations are read-only', async () => {
   };
   expect(typeof write).toBe('function');
 });
+
+test('1.0 removed the deprecated prop names and filter ops', () => {
+  const props: Partial<DataGridProps<{ id: string }>>[] = [
+    // @ts-expect-error renamed to loadMoreThreshold
+    { threshold: 5 },
+    // @ts-expect-error renamed to cellSelection
+    { enableCellSelection: true },
+    // @ts-expect-error renamed to onColumnOrderChange
+    { onColumnMove: () => undefined },
+    // @ts-expect-error renamed to onColumnSizingChange
+    { onColumnResize: () => undefined },
+    // @ts-expect-error renamed to onColumnPinningChange
+    { onColumnPin: () => undefined },
+    // @ts-expect-error renamed to detailExpandMode
+    { expandMode: 'single' },
+    // @ts-expect-error renamed to onDetailExpandedChange
+    { onDetailToggle: () => undefined },
+    // @ts-expect-error renamed to filterCell
+    { classNames: { filterRow: 'x' } },
+  ];
+  // @ts-expect-error short number ops are gone
+  const item: FilterItem = { id: 'n', value: { kind: 'number', op: 'gte', value: 1 } };
+  const ref = {} as import('../../src').DataGridRef<{ id: string }>;
+  // @ts-expect-error selectAll takes an options object
+  const call = () => ref.selectAll(true);
+  expect([props.length, typeof item, typeof call]).toEqual([8, 'object', 'function']);
+});
+
+test('1.0 no longer exports the internal helpers deprecated in 0.5', async () => {
+  const main = await import('../../src');
+  const headless = await import('../../src/headless');
+  for (const name of ['gridFeatures', 'resolveTheme', 'themeToCssVars', 'tokenVar', 'LocaleProvider', 'useLocale', 'sanitizeConfig']) {
+    expect(name in main, name).toBe(false);
+  }
+  for (const name of ['gridFeatures', 'useGridVirtualizer', 'buildColumnTree', 'moveColumn', 'useGridConfig', 'useViews', 'useInfiniteRows', 'formatValue', 'buildTree', 'defaultExpandedIds']) {
+    expect(name in headless, name).toBe(false);
+  }
+});

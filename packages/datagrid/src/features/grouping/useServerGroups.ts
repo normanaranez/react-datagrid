@@ -8,6 +8,7 @@ import {
   buildServerTree,
   emptyCache,
   groupPathKey,
+  isServerGroupOpen,
   isServerNode,
   type PageState,
   type ServerGroupCache,
@@ -133,6 +134,12 @@ export function useServerGroups<TData>(options: {
         (res) => {
           if (gen !== generation.current) return;
           const before = stateOf(req);
+          // An empty page that points back at itself would be requested forever: show it as a failed load.
+          if (req.append && !res.items.length && res.nextCursor != null && Object.is(res.nextCursor, pageParam)) {
+            const error = new Error('The next page cursor did not change.');
+            setStateOf(req, { ...(before ?? { items: [], nextCursor: undefined, hasMore: false }), status: 'error', error });
+            return;
+          }
           setStateOf(req, {
             items: req.append ? [...(before?.items ?? []), ...res.items] : res.items,
             nextCursor: res.nextCursor,
@@ -191,9 +198,7 @@ export function useServerGroups<TData>(options: {
   const current = cacheRef.current.key === queryKey;
   const tree = useMemo(() => {
     const cache = current ? cacheRef.current.cache : emptyCache<TData>();
-    // "Expand all" (expanded === true) opens groups that have subgroups, never a last level: that would load rows.
-    const isExpanded = (id: string, path: string[]) =>
-      expanded === true ? path.length < grouping.length : !!(expanded as Record<string, boolean>)[id];
+    const isExpanded = (id: string, path: string[]) => isServerGroupOpen(expanded, id, path, grouping.length);
     const built = buildServerTree(cache, grouping, isExpanded);
     // The top level shows the grid's own loading / error / empty states until it has groups.
     if (!cache.levels.get(TOP_LEVEL_KEY)?.items?.length) built.roots = [];
@@ -232,7 +237,9 @@ export function useServerGroups<TData>(options: {
     (node: ServerNode) => {
       if (node.__dgServer !== 'more') return;
       const state = stateOf(node);
-      const append = !!state && state.items.length > 0 && (state.hasMore || state.status === 'error');
+      // A level with a next cursor appends, even after an empty first page (so a cursor that never moves is caught);
+      // a failed load retries its page.
+      const append = !!state && (state.hasMore || (state.status === 'error' && state.items.length > 0));
       run({ target: node.target, path: node.path, append });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

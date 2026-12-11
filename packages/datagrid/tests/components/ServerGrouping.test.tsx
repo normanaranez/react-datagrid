@@ -449,4 +449,47 @@ describe('server grouping: 0.6 fixes', () => {
     await waitFor(() => expect(onCellEdit).toHaveBeenCalledTimes(3));
     expect(onCellEdit).toHaveBeenLastCalledWith(expect.objectContaining({ rowId: 'a', newValue: 'Ada', source: 'undo' }));
   });
+
+  it('an empty page whose nextCursor does not move shows the error state instead of asking forever', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async () => ({ groups: [], nextCursor: 'same' }));
+    renderServer(api);
+    await waitFor(() => expect(screen.getByText('Could not load data')).toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.fetchGroups).toHaveBeenCalledTimes(2);
+  });
+
+  it('under "Expand all", opening a last-level group keeps later-loading groups opening by themselves', async () => {
+    const api = fakeApi();
+    const base = api.fetchGroups.getMockImplementation()!;
+    let releasePage2: () => void = () => undefined;
+    const page2 = new Promise<void>((r) => (releasePage2 = r));
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
+      if (p.groupKeys.length) return base(p);
+      if (p.pageParam === undefined) return { groups: [{ key: 'Sales', count: 3 }], nextCursor: 'p2' };
+      await page2;
+      return { groups: [{ key: 'Tech', count: 3 }], nextCursor: null };
+    });
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('Sales'));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    const team = await waitFor(() => rowWith('(2)'));
+    fireEvent.click(within(team).getByRole('button', { name: 'Expand row' }));
+    await waitFor(() => rowWith('Ada'));
+    await act(async () => releasePage2());
+    await waitFor(() => expect(rowWith('Tech').getAttribute('aria-expanded')).toBe('true'));
+    await waitFor(() => rowWith('(1)'));
+  });
+
+  it('a nested level whose empty first page has a stuck cursor pages once, then shows the group error', async () => {
+    const api = fakeApi();
+    const base = api.fetchGroups.getMockImplementation()!;
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => (p.groupKeys.length ? { groups: [], nextCursor: 'x' } : base(p)));
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    await waitFor(() => expect(screen.getByText("Couldn't load this group.")).toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.fetchGroups.mock.calls.filter(([p]) => p.groupKeys.length).length).toBe(2);
+  });
 });

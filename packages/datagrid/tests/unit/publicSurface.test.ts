@@ -28,15 +28,13 @@ test('the main entry exports the documented runtime API', () => {
       'chakraTheme', 'configsEqual', 'defaultDensity', 'defaultHotkeys', 'defaultTheme', 'en', 'localStorageAdapter',
       'materialTheme', 'matchFilter', 'memoryStorageAdapter', 'mergeLocale', 'noopStorageAdapter', 'sessionStorageAdapter',
       'shadcnTheme', 'themes', 'useDataGrid',
-      // Deprecated in 0.5, removed in 1.0.
-      'LocaleProvider', 'gridFeatures', 'resolveTheme', 'sanitizeConfig', 'themeToCssVars', 'tokenVar', 'useLocale',
     ].sort(),
   );
 });
 
-test('the headless entry keeps its deprecated helpers until 1.0', () => {
+test('the headless entry no longer exports the helpers deprecated in 0.5', () => {
   for (const name of ['moveColumn', 'buildTree', 'useViews', 'useGridConfig', 'useGridVirtualizer', 'migrateConfig']) {
-    expect(headless).toHaveProperty(name);
+    expect(headless).not.toHaveProperty(name);
   }
 });
 

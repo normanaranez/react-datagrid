@@ -22,6 +22,4 @@ test('classNames.filterCell styles each floating filter cell (filterRow still wo
   );
   expect(document.querySelector('.my-filter')).not.toBeNull();
   unmount();
-  render(<DataGrid<Item> columns={columns} data={[{ id: 'a', name: 'Ada' }]} getRowId={(r) => r.id} height={300} floatingFilters classNames={{ filterRow: 'old-filter' }} />);
-  expect(document.querySelector('.old-filter')).not.toBeNull();
 });

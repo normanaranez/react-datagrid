@@ -1,5 +1,6 @@
 import type { ExpandedState, RowData } from '@tanstack/react-table';
 import type { GridRow } from '../../types';
+import { EXPAND_ALL_KEY, isServerNode } from './serverGroups';
 
 /**
  * Opens or closes a group row. TanStack's `row.toggleExpanded` treats `expanded === true` ("Expand all") as every row
@@ -9,6 +10,10 @@ import type { GridRow } from '../../types';
 export function toggleGroupRow<TData extends RowData>(row: GridRow<TData>, open = !row.getIsExpanded()): void {
   if (open === row.getIsExpanded()) return;
   row.table.setExpanded((old: ExpandedState) => {
+    // Server groups keep "Expand all" and record this group as an exception, so groups that load later still open.
+    if (isServerNode(row.original) && (old === true || old[EXPAND_ALL_KEY])) {
+      return { ...(old === true ? { [EXPAND_ALL_KEY]: true } : old), [row.id]: open };
+    }
     const next: Record<string, boolean> = {};
     if (old === true) {
       for (const r of Object.values(row.table.getRowModel().rowsById)) if (r.getIsExpanded()) next[r.id] = true;

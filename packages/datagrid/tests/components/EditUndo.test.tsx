@@ -214,3 +214,20 @@ describe('ref.canUndo (0.6)', () => {
     expect(afterRedo).toBe(false);
   });
 });
+
+describe('a failed redo after a newer edit (1.0)', () => {
+  test('does not come back: the newer edit cleared redo', async () => {
+    let rejectRedo: (e: Error) => void = () => undefined;
+    const onCellEdit = vi.fn((p: CellEditParams<Item>) => (p.source === 'redo' ? new Promise<void>((_, rej) => (rejectRedo = rej)) : undefined));
+    const ref = renderGrid({ onCellEdit });
+    await editCell('a', 'name', 'Ada L.');
+    act(() => ref.current!.undo());
+    await flush();
+    act(() => ref.current!.redo());
+    await flush();
+    await editCell('b', 'name', 'Bob L.');
+    await act(async () => rejectRedo(new Error('no')));
+    await flush();
+    expect(ref.current!.canRedo()).toBe(false);
+  });
+});

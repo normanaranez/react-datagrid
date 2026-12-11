@@ -7,6 +7,7 @@ import {
   sanitizeConfig,
   stableStringify,
   upgradeSchema,
+  SCHEMA,
 } from '../../src/features/persistence/config';
 import type { GridConfig } from '../../src';
 import { resetWarnings } from '../../src/core/warnOnce';
@@ -259,6 +260,15 @@ describe('library schema version', () => {
     expect(upgradeSchema({ version: 5 }, migrations, 3)).toEqual({ version: 5, schemaVersion: 3, a: 1, b: 2 });
     expect(upgradeSchema({ schemaVersion: 2, a: 9 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 9, b: 10 });
     expect(upgradeSchema({ schemaVersion: 3, a: 0 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 0 });
+  });
+
+  it('every library migration leaves a config already in the current shape unchanged', () => {
+    // Hand-built configs without a schemaVersion run every migration, so each must be a no-op on today's shape.
+    const current = {
+      ...createDefaultConfig(makeDefaults()),
+      columnFilters: [{ id: 'age', value: { kind: 'number', op: 'greaterThanOrEqual', value: 1 } }],
+    } as Record<string, unknown>;
+    for (const [from, migrate] of Object.entries(SCHEMA.migrations)) expect(migrate(current), `migration ${from}`).toEqual(current);
   });
 
   it('warns once in development when a config comes from a newer grid version', () => {

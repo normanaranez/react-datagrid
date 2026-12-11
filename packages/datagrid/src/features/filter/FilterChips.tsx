@@ -1,7 +1,7 @@
 'use client';
 import { useGridUi } from '../../components/GridContext';
 import { IconClose } from '../../components/Icons';
-import { LEGACY_NUMBER_OPS, isColumnFilterValue, type ColumnFilterValue, type LegacyNumberFilterOp } from './filterFns';
+import { isColumnFilterValue, type ColumnFilterValue } from './filterFns';
 import type { GridLocale } from '../i18n/locales/en';
 
 export function describeFilter(v: ColumnFilterValue, t: GridLocale): string {
@@ -12,7 +12,7 @@ export function describeFilter(v: ColumnFilterValue, t: GridLocale): string {
     }
     case 'number': {
       const sym = { equals: '=', notEquals: '≠', lessThan: '<', lessThanOrEqual: '≤', greaterThan: '>', greaterThanOrEqual: '≥' };
-      const op = LEGACY_NUMBER_OPS[v.op as LegacyNumberFilterOp] ?? v.op;
+      const op = v.op;
       if (op === 'blank') return t.filterBlank;
       if (op === 'notBlank') return t.filterNotBlank;
       if (op === 'between') return `${v.value ?? ''} – ${v.valueTo ?? ''}`;

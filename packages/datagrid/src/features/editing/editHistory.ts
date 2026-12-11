@@ -19,12 +19,15 @@ export function createEditHistory(limit: number, nextSeq: () => number) {
   let past: EditHistoryEntry[] = [];
   let future: EditHistoryEntry[] = [];
   let ids = 0;
+  /** Bumped whenever the redo stack is cleared by a new step: a redo that fails after that has nothing to go back to. */
+  let redoEpoch = 0;
   const trim = (edits: HistoryEdit[], keep: Set<string>) => edits.filter((e) => keep.has(cellKey(e)));
   return {
     push(edits: HistoryEdit[]): EditHistoryEntry {
       const entry = { id: ++ids, seq: nextSeq(), edits };
       past = [...past, entry].slice(-limit);
       future = [];
+      redoEpoch++;
       return entry;
     },
     /** Takes the latest step off the undo stack, onto the redo stack. */
@@ -56,7 +59,12 @@ export function createEditHistory(limit: number, nextSeq: () => number) {
      * A replay saved some cells and failed others: the step stays where it moved with the cells that saved, and the
      * failed cells go back as their own step, so the next press retries only them.
      */
-    restoreFailed(entry: EditHistoryEntry, cells: Iterable<{ rowId: string; columnId: string }>, from: 'undo' | 'redo') {
+    restoreFailed(
+      entry: EditHistoryEntry,
+      cells: Iterable<{ rowId: string; columnId: string }>,
+      from: 'undo' | 'redo',
+      epoch = redoEpoch,
+    ) {
       const failed = new Set([...cells].map(cellKey));
       const back = { ...entry, id: ++ids, edits: entry.edits.filter((e) => failed.has(cellKey(e))) };
       const update = (list: EditHistoryEntry[]) =>
@@ -67,7 +75,8 @@ export function createEditHistory(limit: number, nextSeq: () => number) {
         });
       past = update(past);
       future = update(future);
-      if (back.edits.length) this.restore(back, from);
+      // A newer step cleared redo since this redo started: the failed cells don't come back.
+      if (back.edits.length && !(from === 'redo' && epoch !== redoEpoch)) this.restore(back, from);
     },
     removeById(id: number) {
       past = past.filter((e) => e.id !== id);
@@ -87,7 +96,9 @@ export function createEditHistory(limit: number, nextSeq: () => number) {
     },
     clearRedo() {
       future = [];
+      redoEpoch++;
     },
+    epoch: (): number => redoEpoch,
     peekUndoSeq: (): number | undefined => past.at(-1)?.seq,
     peekRedoSeq: (): number | undefined => future[0]?.seq,
   };
