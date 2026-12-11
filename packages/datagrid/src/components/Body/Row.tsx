@@ -4,6 +4,7 @@ import type { RowData } from '@tanstack/react-table';
 import type { GridColumn, GridRow } from '../../types';
 import { useGridUi } from '../GridContext';
 import { Cell } from './Cell';
+import type { EditingInternal } from '../../features/editing/useCellEditing';
 
 export interface RowProps<TData extends RowData> {
   row: GridRow<TData>;
@@ -18,6 +19,9 @@ export interface RowProps<TData extends RowData> {
 
 function RegionCells<TData extends RowData>({ row, columns }: { row: GridRow<TData>; columns: GridColumn<TData>[] }) {
   const { grid, layout, dynamicRowHeight, rowHeight } = useGridUi<TData>();
+  const edit = grid.editing as EditingInternal<TData>;
+  const editsOn = edit.hasEditableColumns;
+  const active = edit.active;
   return (
     <>
       {columns.map((column) => {
@@ -35,6 +39,15 @@ function RegionCells<TData extends RowData>({ row, columns }: { row: GridRow<TDa
             edges={selected ? cell.getSelectionEdges() : null}
             rowHeight={dynamicRowHeight ? rowHeight : undefined}
             width={column.getSize()}
+            {...(editsOn
+              ? {
+                  editable: edit.isEditable(row, column.id),
+                  editing: edit.hasDraft(row.id, column.id),
+                  editorActive: active?.rowId === row.id && active.columnId === column.id,
+                  editStatus: edit.getStatus(row.id, column.id),
+                  editError: edit.getError(row.id, column.id),
+                }
+              : {})}
           />
         );
       })}
@@ -68,6 +81,8 @@ export function Row<TData extends RowData>({ row, index, start, selected, detail
       onDoubleClick={(e) => options.onRowDoubleClick?.(row, e)}
       className={`dg-row absolute start-0 top-0 flex flex-col ${ui.classNames.row ?? ''}`}
       style={{
+        // The editing row stays above its neighbours, so an error message under a cell isn't covered.
+        zIndex: grid.editing.active?.rowId === row.id ? 30 : undefined,
         transform: `translateY(${start}px)`,
         width: layout.totalWidth,
         height: dynamicRowHeight || detail ? undefined : rowHeight,

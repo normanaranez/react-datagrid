@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDebouncedCallback, useThrottledCallback } from '@tanstack/react-pacer';
 import {
   functionalUpdate,
@@ -62,7 +62,11 @@ import type { GridLocale } from '../features/i18n/locales/en';
 import { isFilterEmpty } from '../features/filter/filterFns';
 import { useTreeColumns, useTreeModel, type TreeState } from '../features/tree/useTreeData';
 import { setTreeRowSelected, treeCheckState } from '../features/tree/treeData';
-import type { SelectionState } from '../types';
+import type { GridEditingApi, SelectionState } from '../types';
+import { createOverlayStore, type OverlayEntry } from '../features/editing/overlay';
+import { useCellEditing, type EditingInternal, type RangeContext } from '../features/editing/useCellEditing';
+import { mergeBounds } from '../features/range/useCellRange';
+import { valuesEqual } from '../features/editing/parse';
 
 export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, 'theme' | 'colorMode' | 'classNames'> & {
   /** Display-only columns prepended and pinned to the start (e.g. the checkbox column). */
@@ -135,6 +139,8 @@ export interface DataGridInstance<TData extends RowData> {
   views: ViewsApi;
   locale: GridLocale;
   options: UseDataGridOptions<TData>;
+  /** Cell editing state and actions. */
+  editing: GridEditingApi<TData>;
 }
 
 const EMPTY: never[] = [];
@@ -165,6 +171,9 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const manualSorting = options.manualSorting ?? isServer;
   const manualFiltering = options.manualFiltering ?? isServer;
   const locale = useMemo(() => mergeLocale(options.locale), [options.locale]);
+  // Edited values by row and column id; editable columns read through it.
+  const [overlay] = useState(createOverlayStore);
+  const overlayVersion = useSyncExternalStore(overlay.subscribe, () => overlay.version, () => overlay.version);
   // Tree data adds its own column and wraps the others' accessors.
   const treeColumns = useTreeColumns(userColumns, options.treeData, locale);
   const columns = treeColumns.columns;
@@ -193,6 +202,10 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     };
   }, [tree, configVersion, options.initialConfig?.density, options.initialConfig?.sidebarOpen]);
 
+  // One counter orders layout and edit undo steps on a single timeline.
+  const seqRef = useRef(0);
+  const nextSeq = useCallback(() => ++seqRef.current, []);
+  const clearEditRedo = useRef<(() => void) | null>(null);
   const configApi = useGridConfig({
     defaults,
     ...(options.initialConfig ? { initialConfig: options.initialConfig } : {}),
@@ -201,6 +214,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     ...(storage ? { storage } : {}),
     storageKey,
     ...(options.migrate ? { migrate: options.migrate } : {}),
+    nextSeq,
+    onPush: () => clearEditRedo.current?.(),
   });
   const { config, update } = configApi;
   const configRef = useRef(config);
@@ -444,8 +459,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   /* ------------------------------- table --------------------------------- */
 
   const preparedColumns = useMemo(
-    () => [...(systemColumns ?? []), ...prepareColumnDefs(columns)],
-    [columns, systemColumns],
+    () => [...(systemColumns ?? []), ...prepareColumnDefs(columns, overlay)],
+    [columns, systemColumns, overlay],
   );
 
   const tableColumnOrder = useMemo(() => [...systemIds, ...config.columnOrder], [systemIds, config.columnOrder]);
@@ -454,15 +469,21 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     [systemIds, config.columnPinning],
   );
 
+  const tableRowId = (row: TData, index: number) => {
+    if (isServerNode(row)) return row.id;
+    const t = treeStateRef.current;
+    return t ? (t.idOf(row) || getRowId(row, index)) : getRowId(row, index);
+  };
+  overlay.idOf = tableRowId as (row: unknown, index: number) => string;
+  const baseData = serverGroups ? (serverGroups.tree.roots as TData[]) : treeState ? treeState.visible.roots : rowsData;
+  // A new array whenever the overlay changes, so TanStack rebuilds the row model (and its cached values) once per edit.
+  const tableData = useMemo(() => (overlayVersion ? [...baseData] : baseData), [baseData, overlayVersion]);
+
   const table = useTable<GridFeatures, TData>({
     features: gridFeatures,
     columns: preparedColumns,
-    data: serverGroups ? (serverGroups.tree.roots as TData[]) : treeState ? treeState.visible.roots : rowsData,
-    getRowId: (row: TData, index: number) => {
-      if (isServerNode(row)) return row.id;
-      const t = treeStateRef.current;
-      return t ? (t.idOf(row) || getRowId(row, index)) : getRowId(row, index);
-    },
+    data: tableData,
+    getRowId: tableRowId,
     ...(treeState ? { getSubRows: (row: TData) => treeStateRef.current?.visible.children.get(row) } : {}),
     ...(serverGroups
       ? {
@@ -695,6 +716,72 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   /* ------------------------------- actions ------------------------------- */
 
   const getColumnInfo = useCallback((id: string) => columnInfo.get(id), [columnInfo]);
+
+  /* ------------------------------- editing ------------------------------- */
+
+  const getAnyRow = useCallback(
+    (id: string): GridRow<TData> | undefined =>
+      (table.getPrePaginatedRowModel().rowsById[id] ?? table.getCoreRowModel().rowsById[id]) as GridRow<TData> | undefined,
+    [table],
+  );
+  const leafColumnIds = useMemo(() => [...columnInfo.values()].filter((c) => !c.isGroup).map((c) => c.id), [columnInfo]);
+  const editing: EditingInternal<TData> = useCellEditing<TData>({
+    store: overlay,
+    getColumnInfo,
+    columnIds: leafColumnIds,
+    getRow: getAnyRow,
+    isGroupRow,
+    isFiller: (original) => !!treeStateRef.current?.model.fillers.has(original),
+    isServerNode,
+    mode: options.editMode ?? 'cell',
+    onCellEdit: options.onCellEdit,
+    onCellsEdit: options.onCellsEdit,
+    locale,
+    nextSeq,
+    configHistory: configApi,
+    getRangeContext: () => {
+      const rows = table.getRowModel().rows;
+      // Same column positions as copy: range indexes without the system columns.
+      const ordered = Object.entries(table.getCellSelectionColumnIndexes()).sort((x, y) => x[1] - y[1]);
+      const data = ordered.filter(([id]) => !isSystemColumn(id));
+      const columnIds = data.map(([id]) => id);
+      let bounds: RangeContext<TData>['bounds'] = null;
+      const merged = table.getSelectedCellCount() > 1 ? mergeBounds(table.getCellSelectionBounds()) : null;
+      if (merged) {
+        const min = data.findIndex(([, i]) => i >= merged.minColumnIndex);
+        let max = -1;
+        data.forEach(([, i], k) => {
+          if (i <= merged.maxColumnIndex) max = k;
+        });
+        if (min !== -1 && max >= min) bounds = { ...merged, minColumnIndex: min, maxColumnIndex: max };
+      }
+      const f = table.getFocusedCell();
+      const rowIndex = f ? rows.findIndex((r) => r.id === f.row.id) : -1;
+      const columnIndex = f ? columnIds.indexOf(f.column.id) : -1;
+      return { rows, columnIds, bounds, focused: rowIndex >= 0 && columnIndex >= 0 ? { rowIndex, columnIndex } : null };
+    },
+  });
+  clearEditRedo.current = editing.clearRedo;
+
+  // Drop overlay entries once the data has the edited value (or something newer), or the row is gone.
+  // Runs after the data changes, never during render.
+  useEffect(() => {
+    if (overlay.isEmpty()) return;
+    const stale: [string, string][] = [];
+    const rebased: [string, string, OverlayEntry][] = [];
+    overlay.forEach((rowId, columnId, entry) => {
+      const row = getAnyRow(rowId);
+      const read = overlay.readers.get(columnId);
+      if (!row || !read) return void stale.push([rowId, columnId]);
+      const source = read(row.original, row.index);
+      if (valuesEqual(source, entry.base)) return;
+      // Still saving: the app wrote an older save's value. The newer edit stays on screen, based on the new source.
+      if (entry.status === 'saving' && !valuesEqual(source, entry.value)) rebased.push([rowId, columnId, { ...entry, base: source }]);
+      else stale.push([rowId, columnId]);
+    });
+    for (const [rowId, columnId] of stale) overlay.delete(rowId, columnId);
+    for (const [rowId, columnId, entry] of rebased) overlay.set(rowId, columnId, entry);
+  }, [baseData, overlay, getAnyRow]);
   const getLabel = useCallback((id: string) => columnInfo.get(id)?.label ?? id, [columnInfo]);
 
   const actions: GridActions = useMemo(() => {
@@ -904,6 +991,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     views,
     locale,
     options,
+    editing,
   };
 }
 

@@ -6,6 +6,7 @@ import { aggregate } from '../grouping/aggregations';
 import { useGridUi } from '../../components/GridContext';
 import { IconChevronDown, IconChevronRight } from '../../components/Icons';
 import { leafDescendantsOf, TREE_COLUMN_ID, type TreeModel } from './treeData';
+import { SET_LEAF_READER } from '../editing/overlay';
 
 /** Mutable holder so column accessors always read the latest tree. */
 export interface TreeRef<TData> {
@@ -41,13 +42,20 @@ export function wrapColumnsForTree<TData extends RowData>(
         : readPath(row, accessorKey as string);
     const base = (row: TData, index: number): unknown => (tree.current?.fillers.has(row) ? undefined : read(row, index));
     const agg = shape.meta?.aggregation;
+    // Editable columns get a leaf reader that sees edits (set by the edit overlay).
+    let leafRead = base;
     const wrapped = (row: TData, index: number): unknown => {
       const model = tree.current;
       if (agg && model && (model.children.get(row)?.length ?? 0) > 0) {
-        return aggregate(agg, leafDescendantsOf(model, row).map((leaf) => base(leaf, 0)));
+        return aggregate(agg, leafDescendantsOf(model, row).map((leaf) => leafRead(leaf, 0)));
       }
       return base(row, index);
     };
+    if (agg) {
+      (wrapped as typeof wrapped & { [SET_LEAF_READER]?: unknown })[SET_LEAF_READER] = (fn: (row: TData, index: number) => unknown) => {
+        leafRead = fn;
+      };
+    }
     const next: ColumnDefShape = { ...shape, id: resolveColumnId(shape), accessorFn: wrapped };
     delete next.accessorKey;
     return next;

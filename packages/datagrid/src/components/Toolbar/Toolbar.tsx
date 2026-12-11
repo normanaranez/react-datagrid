@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import type { Density } from '../../types';
 import { useGridUi } from '../GridContext';
+import type { EditingInternal } from '../../features/editing/useCellEditing';
 import { GlobalSearch } from '../../features/filter/GlobalSearch';
 import { ExportMenu } from '../../features/export/ExportMenu';
 import { Popover } from '../Menu/Popover';
@@ -15,6 +16,8 @@ const iconBtn =
 export function Toolbar({ sidebarEnabled, viewsEnabled }: { sidebarEnabled: boolean; viewsEnabled: boolean }) {
   const ui = useGridUi();
   const { grid, formatHotkey } = ui;
+  // Undo and redo cover edits and layout changes on one timeline.
+  const editing = grid.editing as EditingInternal<Record<string, unknown>>;
   const t = grid.locale;
   const exportRef = useRef<HTMLButtonElement>(null);
   const viewsRef = useRef<HTMLButtonElement>(null);
@@ -50,10 +53,10 @@ export function Toolbar({ sidebarEnabled, viewsEnabled }: { sidebarEnabled: bool
           </Popover>
         </>
       ) : null}
-      <button type="button" className={iconBtn} aria-label={t.undo} title={title(t.undo, 'undo')} disabled={!grid.configApi.canUndo} onClick={grid.configApi.undo}>
+      <button type="button" className={iconBtn} aria-label={t.undo} title={title(t.undo, 'undo')} disabled={!editing.canUndo} onClick={editing.undo}>
         <IconUndo />
       </button>
-      <button type="button" className={iconBtn} aria-label={t.redo} title={title(t.redo, 'redo')} disabled={!grid.configApi.canRedo} onClick={grid.configApi.redo}>
+      <button type="button" className={iconBtn} aria-label={t.redo} title={title(t.redo, 'redo')} disabled={!editing.canRedo} onClick={editing.redo}>
         <IconRedo />
       </button>
       <select

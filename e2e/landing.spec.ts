@@ -52,6 +52,14 @@ test('the comparison table and the sponsor links are present', async ({ page }) 
   await expect(page.locator('main a[href="https://buymeacoffee.com/normanaranez"]').first()).toBeVisible();
 });
 
+test('the comparison table shows cell editing as included', async ({ page }) => {
+  await page.goto('/');
+  const table = page.getByRole('table', { name: /Feature comparison/ });
+  const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Cell editing' }) });
+  // The first cell after the feature name is GridWise.
+  await expect(row.getByRole('cell').first()).toHaveText('Yes');
+});
+
 for (const scheme of ['light', 'dark'] as const) {
   test(`the home page has no axe violations in ${scheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });

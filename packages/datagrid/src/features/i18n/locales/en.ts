@@ -124,6 +124,13 @@ export interface GridLocale {
 
   edit: string;
   invalidValue: string;
+  /** Accessible name of a cell editor. */
+  editCell: (column: string) => string;
+  editSaving: string;
+  editSaveFailed: string;
+  editInvalid: (message: string) => string;
+  pasteSkipped: (count: number) => string;
+  cellsCleared: (count: number) => string;
   expandRow: string;
   collapseRow: string;
   /** Default header of the tree data column. */
@@ -283,15 +290,28 @@ export const en: GridLocale = {
     alignRight: 'Align column right',
     cyclePin: 'Cycle column pin',
     toggleSidebar: 'Toggle sidebar',
-    undo: 'Undo layout change',
-    redo: 'Redo layout change',
+    undo: 'Undo',
+    redo: 'Redo',
     export: 'Export',
     help: 'Show shortcuts',
     toggleExpand: 'Expand or collapse row',
+    clearCells: 'Clear cells',
+    edit: 'Edit cell',
+    cancelEdit: 'Cancel editing',
+    nextCell: 'Save and edit next cell',
   },
 
   edit: 'Edit',
   invalidValue: 'Invalid value',
+  editCell: (column) => `Edit ${column}`,
+  editSaving: 'Saving…',
+  editSaveFailed: "Couldn't save this change",
+  editInvalid: (message) => `Invalid value: ${message}`,
+  pasteSkipped: (count) =>
+    count === 1
+      ? "1 cell wasn't pasted because it isn't editable or valid"
+      : `${count} cells weren't pasted because they aren't editable or valid`,
+  cellsCleared: (count) => (count === 1 ? 'Cleared 1 cell' : `Cleared ${count} cells`),
   expandRow: 'Expand row',
   collapseRow: 'Collapse row',
   treeColumn: 'Group',

@@ -7,6 +7,8 @@ Shortcuts work while the grid has focus. Press <Kbd>?</Kbd> inside the grid to s
 | Move focus | arrow keys, Home, End, Page Up, Page Down |
 | Extend range | Shift + arrows |
 | Copy | Mod+C |
+| Paste (editable columns) | Mod+V |
+| Clear cells (editable columns) | Delete (Backspace with a range) |
 | Select all | Mod+A |
 | Toggle row selection | Space |
 | Search | Mod+F |
@@ -19,6 +21,10 @@ Shortcuts work while the grid has focus. Press <Kbd>?</Kbd> inside the grid to s
 | Undo / redo | Mod+Z / Mod+Shift+Z |
 | Export | Mod+E |
 | Shortcuts help | ? |
+
+On editable cells, a few keys are fixed: <Kbd>Enter</Kbd> or <Kbd>F2</Kbd> starts editing (or just start typing), <Kbd>Enter</Kbd> saves and moves down, <Kbd>Tab</Kbd> saves and edits the next cell, and <Kbd>Escape</Kbd> cancels. See [Cell Editing](/advanced/cell-editing).
+
+`paste` can only be turned off (`paste: null`): pasting uses the browser's own paste event, so it follows the browser's shortcut.
 
 Rebind any action, or pass `null` to turn it off:
 
