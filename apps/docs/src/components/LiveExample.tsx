@@ -17,15 +17,15 @@ export function LiveExample({
   const [tab, setTab] = useState<'preview' | 'code'>('preview');
   const id = title?.toLowerCase().replace(/\W+/g, '-');
   return (
-    <section className="not-prose my-6 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800" aria-labelledby={id}>
-      <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+    <section className="not-prose gw-card my-8 overflow-hidden" aria-labelledby={id}>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
         <div className="flex items-baseline gap-2">
-          <h3 id={id} className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+          <h3 id={id} className="text-sm font-bold text-heading">
             {title ?? 'Example'}
           </h3>
-          {file ? <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{file}</span> : null}
+          {file ? <span className="font-mono text-xs text-fg-muted">{file}</span> : null}
         </div>
-        <div role="tablist" aria-label="Example view" className="flex gap-1 text-xs">
+        <div role="tablist" aria-label="Example view" className="flex gap-1 rounded-[var(--radius-control)] border border-line p-0.5 text-xs">
           {(['preview', 'code'] as const).map((t) => (
             <button
               key={t}
@@ -33,7 +33,7 @@ export function LiveExample({
               type="button"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`rounded-md px-2.5 py-1 capitalize ${tab === t ? 'bg-white font-semibold shadow-sm dark:bg-zinc-800' : 'text-zinc-600 dark:text-zinc-300'}`}
+              className={`rounded-md px-3 py-1 font-medium capitalize transition-colors ${tab === t ? 'bg-gw-blue-600 text-white' : 'text-fg-muted hover:text-heading'}`}
             >
               {t}
             </button>
@@ -41,13 +41,13 @@ export function LiveExample({
         </div>
       </div>
       {tab === 'preview' ? (
-        <div className="p-3">
+        <div className="bg-page p-3 sm:p-4">
           <ExampleFrame>
             <Example />
           </ExampleFrame>
         </div>
       ) : (
-        <div className="px-3">
+        <div className="px-4">
           <CodeBlock code={source} />
         </div>
       )}

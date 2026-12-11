@@ -7,7 +7,17 @@ import { useDocsSettings } from '../DocsSettings';
 /* Team directory: soft, roomy, people-first                                */
 /* ------------------------------------------------------------------------ */
 
-const AVATAR_HUES = [228, 262, 196, 330, 160, 24, 290, 205];
+// Avatar fills from the logo palette, each paired with a text colour that passes 4.5:1.
+const AVATARS: [bg: string, fg: string][] = [
+  ['#016BF8', '#FFFFFF'],
+  ['#0C499A', '#FFFFFF'],
+  ['#01D6B8', '#010A21'],
+  ['#136CD7', '#FFFFFF'],
+  ['#0A3574', '#FFFFFF'],
+  ['#009AF9', '#010A21'],
+  ['#30F5C4', '#010A21'],
+  ['#01154C', '#FFFFFF'],
+];
 const STATUS_LABEL: Record<Person['status'], string> = { active: 'Active', 'on-leave': 'On leave', inactive: 'Inactive' };
 
 const teamColumns: GridColumnDef<Person>[] = [
@@ -18,10 +28,10 @@ const teamColumns: GridColumnDef<Person>[] = [
     accessorFn: (p) => `${p.firstName} ${p.lastName}`,
     cell: ({ row }) => {
       const p = row.original;
-      const hue = AVATAR_HUES[(p.firstName.charCodeAt(0) + p.lastName.charCodeAt(0)) % AVATAR_HUES.length];
+      const [bg, fg] = AVATARS[(p.firstName.charCodeAt(0) + p.lastName.charCodeAt(0)) % AVATARS.length]!;
       return (
         <span className="ov-person">
-          <span className="ov-avatar" style={{ '--hue': hue } as React.CSSProperties} aria-hidden>
+          <span className="ov-avatar" style={{ background: bg, color: fg }} aria-hidden>
             {p.firstName[0]}
             {p.lastName[0]}
           </span>
@@ -81,34 +91,36 @@ const teamTheme: ThemeOverrides = {
   light: {
     bg: '#ffffff',
     headerBg: '#ffffff',
-    headerText: '#5b5f7a',
-    border: '#ebe8f4',
-    rowHover: '#f7f5fd',
+    headerText: 'rgba(11, 27, 63, 0.7)',
+    border: 'rgba(11, 27, 63, 0.08)',
+    rowHover: 'rgba(1, 107, 248, 0.04)',
     rowStripe: '#ffffff',
-    rowSelected: '#efeaff',
-    text: '#24223a',
-    textMuted: '#6d6a86',
-    accent: '#6a4dff',
+    rowSelected: 'rgba(2, 124, 254, 0.10)',
+    text: '#0b1b3f',
+    textMuted: 'rgba(11, 27, 63, 0.7)',
+    accent: '#016bf8',
     accentText: '#ffffff',
+    focusRing: '#136cd7',
     radius: '18px',
     fontSize: '14px',
     headerFontWeight: '500',
   },
   dark: {
-    bg: '#17152a',
-    headerBg: '#17152a',
-    headerText: '#b5b1d1',
-    border: '#2a2745',
-    rowHover: '#1f1c38',
-    rowStripe: '#17152a',
-    rowSelected: '#2a2452',
-    text: '#ecebf7',
-    textMuted: '#a6a2c4',
-    accent: '#9d8bff',
-    accentText: '#17152a',
-    menuBg: '#1f1c38',
-    inputBg: '#17152a',
-    inputBorder: '#3a3660',
+    bg: '#01154c',
+    headerBg: '#01154c',
+    headerText: 'rgba(255, 255, 255, 0.7)',
+    border: 'rgba(255, 255, 255, 0.08)',
+    rowHover: 'rgba(0, 154, 249, 0.08)',
+    rowStripe: '#01154c',
+    rowSelected: 'rgba(2, 124, 254, 0.18)',
+    text: '#ffffff',
+    textMuted: 'rgba(255, 255, 255, 0.65)',
+    accent: '#009af9',
+    accentText: '#010a21',
+    focusRing: '#30f5c4',
+    menuBg: '#01154c',
+    inputBg: '#010a21',
+    inputBorder: '#136cd7',
     radius: '18px',
     fontSize: '14px',
     headerFontWeight: '500',
@@ -200,35 +212,41 @@ const ledgerTheme: ThemeOverrides = {
   name: 'overview-ledger',
   light: {
     bg: '#ffffff',
-    headerBg: '#1d4b39',
-    headerText: '#f1f8f4',
-    border: '#cfe2d6',
-    rowHover: '#e6f2ea',
-    rowStripe: '#f2f8f4',
-    rowSelected: '#d5ecdd',
-    text: '#17261f',
-    textMuted: '#4c6157',
-    accent: '#1d6b4f',
+    headerBg: '#01154c',
+    headerText: '#ffffff',
+    border: 'rgba(11, 27, 63, 0.14)',
+    rowHover: 'rgba(2, 124, 254, 0.07)',
+    rowStripe: '#f5f8ff',
+    rowSelected: 'rgba(2, 124, 254, 0.14)',
+    rangeBg: 'rgba(2, 124, 254, 0.12)',
+    rangeBorder: '#136cd7',
+    text: '#0b1b3f',
+    textMuted: 'rgba(11, 27, 63, 0.7)',
+    accent: '#016bf8',
     accentText: '#ffffff',
+    focusRing: '#136cd7',
     radius: '4px',
     fontSize: '13px',
     headerFontWeight: '600',
   },
   dark: {
-    bg: '#0f1a15',
-    headerBg: '#1d4b39',
-    headerText: '#e3f1e9',
-    border: '#24382e',
-    rowHover: '#17271f',
-    rowStripe: '#13211a',
-    rowSelected: '#1c3529',
-    text: '#e3f1e9',
-    textMuted: '#9db8aa',
-    accent: '#5cc596',
-    accentText: '#0f1a15',
-    menuBg: '#17271f',
-    inputBg: '#0f1a15',
-    inputBorder: '#2e4a3c',
+    bg: '#010a21',
+    headerBg: '#0a3574',
+    headerText: '#ffffff',
+    border: '#002474',
+    rowHover: 'rgba(0, 154, 249, 0.08)',
+    rowStripe: '#01154c',
+    rowSelected: 'rgba(2, 124, 254, 0.2)',
+    rangeBg: 'rgba(0, 154, 249, 0.16)',
+    rangeBorder: '#009af9',
+    text: 'rgba(255, 255, 255, 0.88)',
+    textMuted: 'rgba(255, 255, 255, 0.62)',
+    accent: '#009af9',
+    accentText: '#010a21',
+    focusRing: '#30f5c4',
+    menuBg: '#01154c',
+    inputBg: '#010a21',
+    inputBorder: '#136cd7',
     radius: '4px',
     fontSize: '13px',
     headerFontWeight: '600',
@@ -273,7 +291,7 @@ export function StyledShowcase() {
           aria-label="Expense ledger"
         />
         <figcaption>
-          <strong>Expense ledger.</strong> Ruled stripes, a solid header and 30px rows; value formatters keep copy and export as plain
+          <strong>Expense ledger.</strong> A solid navy header, ruled lines and 30px rows; value formatters keep copy and export as plain
           numbers. Drag across cells and copy them into a spreadsheet.
         </figcaption>
       </figure>
