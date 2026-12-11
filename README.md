@@ -71,6 +71,17 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
   filter, selection, clipboard, export and persistence helpers without any markup.
 
 
+## How it compares
+
+The features other grids charge for, compared with the free tiers of AG Grid, MUI X and TanStack Table.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/compare-dark.png">
+  <img alt="Feature comparison of GridWise with the free tiers of AG Grid Community, MUI X Data Grid and TanStack Table. AG Grid Community needs Enterprise for set filters, row grouping, tree data, Excel export and cell range selection; MUI X needs Pro or Premium for multi-column sorting, row grouping, tree data and Excel export. GridWise includes all of these free. Cell editing and master-detail rows are not in GridWise yet." src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/compare-light.png" width="100%">
+</picture>
+
+<sub>Free tiers only, checked 11 December 2026. The <a href="https://normanaranez.github.io/react-gridwise/">documentation home page</a> links the source for every row.</sub>
+
 ## What it looks like
 
 Every grid below is the same `<DataGrid>` component. The look comes from theme tokens and cell renderers in the app's own code;
@@ -83,7 +94,7 @@ nothing is built into the library.
   <img alt="GridWise styled as a team directory with avatars, status pills and rating bars" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/team-light.png" width="100%">
 </picture>
 
-**Expense ledger:** ruled stripes, a solid header and compact 30px rows. Values are formatted for display but copy and export as plain numbers.
+**Expense ledger:** a solid navy header, ruled lines and compact 30px rows. Values are formatted for display but copy and export as plain numbers.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/ledger-dark.png">
