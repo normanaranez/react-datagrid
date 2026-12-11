@@ -1,4 +1,4 @@
-# @normanaranez/react-datagrid
+# @normanaranez/react-gridwise
 
 ## 1.1.0
 

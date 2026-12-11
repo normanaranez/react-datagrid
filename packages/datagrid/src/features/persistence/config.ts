@@ -197,6 +197,14 @@ export function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/**
+ * Whether a page's `nextCursor` points back at the cursor it was asked for. Compares by content, because a server may
+ * build a new `{ page: 1 }` object on every response.
+ */
+export function sameCursor(a: unknown, b: unknown): boolean {
+  return Object.is(a, b) || stableStringify(a) === stableStringify(b);
+}
+
 /** True when two configs describe the same layout (ignores the sidebar state and the grid's format version). */
 export function configsEqual(a: GridConfig, b: GridConfig): boolean {
   const strip = (c: GridConfig) => ({ ...c, sidebarOpen: undefined, schemaVersion: undefined });

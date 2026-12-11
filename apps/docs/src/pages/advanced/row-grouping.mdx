@@ -101,7 +101,7 @@ When a last-level group opens, `fetchPage` is called with `groupKeys` set to its
 
 How it behaves:
 
-- Each level is paged: when the last loaded group comes within `loadMoreThreshold` rows of the screen, the next page of groups loads. An empty page that still has a `nextCursor` loads the one after it. If that `nextCursor` is the same cursor it was asked for, paging stops with an error (the locale's `serverCursorStuck` text) and **Retry**, instead of asking forever.
+- Each level is paged: when the last loaded group comes within `loadMoreThreshold` rows of the screen, the next page of groups loads. An empty page that still has a `nextCursor` loads the one after it. If that `nextCursor` is the same cursor it was asked for (compared by value, so objects work too), paging stops with an error (the locale's `serverCursorStuck` text) and **Retry**, instead of asking forever.
 - At most 6 requests run at once. A change to sorting, filters, search or grouping cancels every request in flight and starts again; groups that were open stay open and reload.
 - A group that fails to load shows **Couldn't load this group.** with a **Retry** button. If the top level fails, the grid shows its usual error state.
 - `groupDefaultExpanded` never opens a last-level group on the server, so it never loads rows on its own.

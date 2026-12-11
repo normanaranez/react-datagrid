@@ -12,7 +12,7 @@ type FetchPage<TData> = (params: FetchPageParams) => Promise<FetchPageResult<TDa
 
 <PropsTable of="FetchPageResult" />
 
-The cursor can be anything: an offset, a page number or an opaque token. Return `nextCursor: null` on the last page.
+The cursor can be anything: an offset, a page number or an opaque token. Return `nextCursor: null` on the last page. An empty page whose `nextCursor` equals the cursor it was asked for (compared by value, so a rebuilt `{ page: 1 }` counts) stops paging with an error (the locale's `serverCursorStuck` text) and **Retry**, instead of asking forever.
 
 Give rows a stable id with `getRowId` based on the row itself (`(r) => r.id`), never its index: a row's index can change between loads, and selection is kept by id.
 

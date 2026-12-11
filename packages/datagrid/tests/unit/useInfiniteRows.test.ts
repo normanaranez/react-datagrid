@@ -34,7 +34,7 @@ const query = (globalFilter = ''): DataQuery => ({ sorting: [], columnFilters: [
 
 function setup(fetchPage: FetchPage<Item> | undefined, q: DataQuery = query()) {
   return renderHook((props: { query: DataQuery; fetchPage: FetchPage<Item> | undefined }) =>
-    useInfiniteRows<Item>({ fetchPage: props.fetchPage, pageSize: 3, query: props.query }),
+    useInfiniteRows<Item>({ fetchPage: props.fetchPage, pageSize: 3, query: props.query, stuckCursorMessage: 'stuck' }),
   { initialProps: { query: q, fetchPage } });
 }
 
@@ -53,7 +53,7 @@ describe('useInfiniteRows', () => {
 
   it('does not fetch when enabled is false', () => {
     const { fetchPage } = controllableFetch();
-    const { result } = renderHook(() => useInfiniteRows<Item>({ fetchPage, pageSize: 3, query: query(), enabled: false }));
+    const { result } = renderHook(() => useInfiniteRows<Item>({ fetchPage, pageSize: 3, query: query(), enabled: false, stuckCursorMessage: 'stuck' }));
     expect(fetchPage).not.toHaveBeenCalled();
     expect(result.current.status).toBe('idle');
   });

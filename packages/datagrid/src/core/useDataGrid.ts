@@ -350,7 +350,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     activeGrouping.length > 0 && !!fetchPage && !options.fetchGroups,
     '[react-gridwise] Grouping server data without `fetchGroups` groups only the loaded rows. Pass `fetchGroups` to group on the server.',
   );
-  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query, enabled: !serverGrouping });
+  const infinite = useInfiniteRows<TData>({ fetchPage, pageSize, query, enabled: !serverGrouping, stuckCursorMessage: locale.serverCursorStuck });
 
   const rowsData: TData[] = useMemo(() => {
     if (dataSource) return dataSource.rows;
