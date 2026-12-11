@@ -19,7 +19,7 @@ With `fetchPage`, filters are sent to the server. Set filter options can come fr
 
 <Example name="ServerFilters" />
 
-The server receives each filter's `op` by name. Number ops are `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between`, `blank` and `notBlank`. Before 0.6 they were `eq`, `ne`, `lt`, `lte`, `gt` and `gte`; saved configs are upgraded automatically, and the short names still filter in the grid until 1.0.
+The server receives each filter's `op` by name. Number ops are `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between`, `blank` and `notBlank`. Before 0.6 they were `eq`, `ne`, `lt`, `lte`, `gt` and `gte`; saved configs (storage, views, imports) are upgraded automatically.
 
 Filter values are plain JSON, so they persist and travel in the URL:
 

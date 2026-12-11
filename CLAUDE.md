@@ -48,7 +48,7 @@ Run from the repo root unless noted.
 | `pnpm lint` | oxlint. Two `only-export-components` warnings in `apps/docs/src/components` already exist; add no new ones |
 | `pnpm test` | All workspace tests |
 | `pnpm build` | Library, then docs (docs `build` regenerates `apps/docs/src/generated/api.json` from `types.ts`, so commit it) |
-| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 119 kB, headless 43.5 kB, styles 4 kB; raised in 0.6 for the deprecated aliases, which 1.0 removes) |
+| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 119 kB, headless 43.5 kB, styles 4 kB) |
 | `pnpm test:e2e:docker` [spec…] | Playwright in the same Docker image CI uses. **Use this, not `pnpm test:e2e`**, or visual snapshots differ by font rendering |
 | `pnpm changeset` | Add a changeset for any user-visible change |
 
@@ -135,6 +135,8 @@ This file is the project's memory. Keep it true:
 - 2026-12-11: `closest('[data-dg-detail]')` also finds an *outer* grid's panel around a nested grid. Bound such checks to this grid or row (`rowEl.contains(panel)`).
 - 2026-12-11: With `expanded === true` ("Expand all") TanStack's `row.toggleExpanded()` treats every row as open, so it can't open a last-level server group. Toggle group rows with `toggleGroupRow` (`features/grouping/toggleGroup.ts`); server grouping overrides `getIsRowExpanded`.
 - 2026-12-11: Undo must decide "row is gone" from the data source, not the row model: rows in closed groups or hidden by a tree filter aren't in the model but still exist (`getSourceRow`).
+- 2026-12-11: Every way a config comes in (storage, views, import, `initialConfig`, `setConfig`) runs `upgradeSchema` first, so library migrations must be no-ops on configs already current (pinned in `config.test.ts`).
+- 2026-12-11: A `null` cell never matches a number filter that has a value, whatever the op. Test filter behaviour with a row the filter should remove, not a blank one.
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
 - Earlier: `pkill` patterns can match and kill the shell running them. Stop processes by PID.

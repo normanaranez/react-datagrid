@@ -85,7 +85,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     checkboxSelection = selectionMode === 'multiple',
     overscan = 8,
     columnOverscan = 2,
-    loadMoreThreshold = props.threshold ?? 10,
+    loadMoreThreshold = 10,
     floatingFilters = false,
     showToolbar = true,
     copyHeaders = false,
@@ -728,7 +728,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       getSelectionState: () => grid.selection.state,
       clearSelection: grid.selection.clear,
       selectAll: (options) =>
-        (typeof options === 'boolean' ? options : options?.acrossPages)
+        options?.acrossPages
           ? grid.selection.selectAllAcrossPages()
           : grid.selection.setRows(grid.allRowIds, true),
       exportData,

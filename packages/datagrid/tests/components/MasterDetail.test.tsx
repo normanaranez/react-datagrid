@@ -70,26 +70,26 @@ describe('master-detail', () => {
     expect(panelText()).toEqual(['Orders of Ada', 'Orders of Cy']);
   });
 
-  test('onDetailToggle receives the source row and the new state', () => {
-    const onDetailToggle = vi.fn();
-    renderGrid({ onDetailToggle });
+  test('onDetailExpandedChange receives the source row and the new state', () => {
+    const onDetailExpandedChange = vi.fn();
+    renderGrid({ onDetailExpandedChange });
     fireEvent.click(arrow('a')!);
-    expect(onDetailToggle).toHaveBeenLastCalledWith(customers[0], true);
+    expect(onDetailExpandedChange).toHaveBeenLastCalledWith(customers[0], true);
     fireEvent.click(arrow('a')!);
-    expect(onDetailToggle).toHaveBeenLastCalledWith(customers[0], false);
+    expect(onDetailExpandedChange).toHaveBeenLastCalledWith(customers[0], false);
   });
 
   test('single mode closes the open panel from every entry point', () => {
-    const onDetailToggle = vi.fn();
-    const { ref } = renderGrid({ expandMode: 'single', onDetailToggle });
+    const onDetailExpandedChange = vi.fn();
+    const { ref } = renderGrid({ detailExpandMode: 'single', onDetailExpandedChange });
     fireEvent.click(arrow('a')!);
     expect(panelText()).toEqual(['Orders of Ada']);
 
     focusCell(cellEl('c', 'name'));
-    onDetailToggle.mockClear();
+    onDetailExpandedChange.mockClear();
     altEnter();
     expect(panelText()).toEqual(['Orders of Cy']);
-    expect(onDetailToggle.mock.calls).toEqual([
+    expect(onDetailExpandedChange.mock.calls).toEqual([
       [customers[0], false],
       [customers[2], true],
     ]);

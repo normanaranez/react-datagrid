@@ -47,11 +47,14 @@ export function setDefaultView(state: ViewsState, id: string | null): ViewsState
   return { ...state, defaultViewId: id };
 }
 
-export function isViewModified(state: ViewsState, config: GridConfig): boolean {
+/**
+ * Whether the config differs from what applying the active view would give. Applying merges the view over the current
+ * config and then `normalize`s it (filling in columns added since the view was saved), so this does the same.
+ */
+export function isViewModified(state: ViewsState, config: GridConfig, normalize: (c: GridConfig) => GridConfig = (c) => c): boolean {
   const active = state.views.find((v) => v.id === state.activeViewId);
   if (!active) return false;
-  // Applying a view merges it over the current config, so a field the view leaves out can't make it "modified".
-  const applied = { ...config, ...upgradeSchema(active.config as Record<string, unknown>) } as GridConfig;
+  const applied = normalize({ ...config, ...upgradeSchema(active.config as Record<string, unknown>) } as GridConfig);
   return !configsEqual(applied, config);
 }
 
@@ -102,8 +105,10 @@ export function useViews(options: {
   config: GridConfig;
   applyConfig: (config: GridConfigInput) => void;
   copySuffix: string;
+  /** What applying a config does to it beyond merging (sanitizing against the current columns). */
+  normalize?: (config: GridConfig) => GridConfig;
 }): ViewsApi {
-  const { builtIn, storage, storageKey, config, applyConfig, copySuffix } = options;
+  const { builtIn, storage, storageKey, config, applyConfig, copySuffix, normalize } = options;
   const key = storageKey ? `${storageKey}:${VIEWS_KEY}` : VIEWS_KEY;
   const builtInViews = useMemo(() => (builtIn ?? []).map((v) => ({ ...v, readOnly: true })), [builtIn]);
   const [userState, setUserState] = useState<ViewsState>({ views: [], activeViewId: null, defaultViewId: null });
@@ -154,10 +159,14 @@ export function useViews(options: {
     [state.views, change],
   );
 
+  // Sanitizing and comparing configs isn't free: only when the views or the config change, not on every render.
+  const normalizeRef = useRef(normalize);
+  normalizeRef.current = normalize;
+  const modified = useMemo(() => isViewModified(state, config, normalizeRef.current), [state, config]);
   return {
     state,
     activeView: state.views.find((v) => v.id === state.activeViewId),
-    modified: isViewModified(state, config),
+    modified,
     apply,
     saveAsNew: (name) => change((s) => addView(s, name, config)),
     saveActive: () => {

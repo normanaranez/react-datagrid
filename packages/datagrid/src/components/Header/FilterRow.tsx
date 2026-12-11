@@ -49,7 +49,7 @@ function FloatingFilter<TData extends RowData>({ column }: { column: GridColumn<
   return (
     <div
       role="gridcell"
-      className={`flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header px-1 ${ui.classNames.filterCell ?? ui.classNames.filterRow ?? ''}`}
+      className={`flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header px-1 ${ui.classNames.filterCell ?? ''}`}
       style={{ width: column.getSize() }}
     >
       {type === 'set' ? (

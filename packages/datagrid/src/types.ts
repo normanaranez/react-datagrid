@@ -534,7 +534,7 @@ export interface SidebarOptions {
   defaultTab?: SidebarTab;
 }
 
-/** Parts of the grid that `classNames` can style. `filterRow` is the deprecated name of `filterCell` (removed in 1.0). */
+/** Parts of the grid that `classNames` can style. */
 export type ClassNameSlot =
   | 'root'
   | 'toolbar'
@@ -542,7 +542,6 @@ export type ClassNameSlot =
   | 'headerCell'
   /** Each cell of the floating filter row. */
   | 'filterCell'
-  | 'filterRow'
   | 'body'
   | 'row'
   | 'cell'
@@ -580,8 +579,6 @@ export interface DataGridProps<TData extends RowData> {
   pageSize?: number;
   /** Infinite loading: how many rows before the end the next page is requested. @default 10 */
   loadMoreThreshold?: number;
-  /** @deprecated Use `loadMoreThreshold`; removed in 1.0. */
-  threshold?: number;
   /** Returns a stable, unique id for a row. Selection, expansion and edits are kept by this id. */
   getRowId: (row: TData, index: number) => string;
   /** Sorting runs on the server. Defaults to `true` when `fetchPage` or `dataSource` is set. */
@@ -613,8 +610,6 @@ export interface DataGridProps<TData extends RowData> {
   isRowSelectable?: (row: TData) => boolean;
   /** Cell range selection (click and drag, Shift+click, Shift+arrows) and copying it. @default true */
   cellSelection?: boolean;
-  /** @deprecated Use `cellSelection`; removed in 1.0. */
-  enableCellSelection?: boolean;
   /** Copying cells or rows puts the column headers on the first line. @default false */
   copyHeaders?: boolean;
   /** Shows a row of filters under the column headers. @default false */
@@ -676,12 +671,6 @@ export interface DataGridProps<TData extends RowData> {
     columnPinning: { left: string[]; right: string[] },
     meta: { columnIds: string[]; side: PinSide | false },
   ) => void;
-  /** @deprecated Use `onColumnOrderChange`; removed in 1.0. */
-  onColumnMove?: (columnId: string, columnOrder: string[]) => void;
-  /** @deprecated Use `onColumnSizingChange`; removed in 1.0. */
-  onColumnResize?: (columnSizing: Record<string, number>) => void;
-  /** @deprecated Use `onColumnPinningChange`; removed in 1.0. */
-  onColumnPin?: (columnIds: string[], side: PinSide | false) => void;
   /** Called when columns are shown or hidden, with every column's visibility. */
   onColumnVisibilityChange?: (visibility: Record<string, boolean>) => void;
   /**
@@ -732,10 +721,6 @@ export interface DataGridProps<TData extends RowData> {
   detailExpandMode?: 'single' | 'multiple';
   /** Called when a detail panel opens or closes, by the user or from code. */
   onDetailExpandedChange?: BivariantFn<[row: TData, expanded: boolean], void>;
-  /** @deprecated Use `detailExpandMode`; removed in 1.0. */
-  expandMode?: 'single' | 'multiple';
-  /** @deprecated Use `onDetailExpandedChange`; removed in 1.0. */
-  onDetailToggle?: BivariantFn<[row: TData, expanded: boolean], void>;
   /** Shows the group panel above the headers, where users drop columns to group rows by them. */
   showGroupPanel?: boolean;
   /** Shows a footer row with each column's `meta.aggregation` total over the loaded, filtered rows. */
@@ -864,11 +849,8 @@ export interface DataGridRef<TData extends RowData> {
   getSelectionState: () => SelectionState;
   /** Deselects every row. */
   clearSelection: () => void;
-  /**
-   * Selects every row. `acrossPages` (server data) selects rows that aren't loaded yet too. Passing a boolean is
-   * deprecated (removed in 1.0).
-   */
-  selectAll: (options?: { acrossPages?: boolean } | boolean) => void;
+  /** Selects every row. `acrossPages` (server data) selects rows that aren't loaded yet too. */
+  selectAll: (options?: { acrossPages?: boolean }) => void;
   /** Downloads a CSV or Excel file. Resolves when the file is written. */
   exportData: (options: ExportOptions) => Promise<void>;
   /**

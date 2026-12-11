@@ -161,9 +161,10 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigInternal
   const setConfig = useCallback<GridConfigApi['setConfig']>(
     (partial, source = 'api') => {
       const prev = currentRef.current;
-      // A stored config (a view, an import) may be in an older grid format: upgrade it before merging, or it would take
-      // the current config's schemaVersion and skip its migrations. A partial from code is in the current format.
-      const input = source === 'api' ? partial : upgradeSchema(partial as Record<string, unknown>);
+      // Any config may be in an older grid format (a view, an import, or one an app saved and passes back through
+      // ref.setConfig): upgrade it before merging, or it would take the current schemaVersion and skip its migrations.
+      // Migrations are no-ops on configs already in the current format.
+      const input = upgradeSchema(partial as Record<string, unknown>);
       const next = sanitizeConfig({ ...prev, ...input }, defaultsRef.current);
       if (source !== 'storage') pushHistory(prev);
       commit(next, { type: 'set', source });

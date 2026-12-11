@@ -310,8 +310,9 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
         const [oldValue, newValue] = direction === 'undo' ? [e.newValue, e.oldValue] : [e.oldValue, e.newValue];
         return [{ row: original, rowId: e.rowId, columnId: e.columnId, oldValue, newValue, source: direction }];
       });
+      const epoch = history.epoch();
       void applyBatch(params, false).then((r) => {
-        if (r.failed.length) history.restoreFailed(step, r.failed, direction);
+        if (r.failed.length) history.restoreFailed(step, r.failed, direction, epoch);
       });
     },
     [applyBatch, history],

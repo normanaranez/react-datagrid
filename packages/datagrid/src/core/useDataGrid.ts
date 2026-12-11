@@ -48,14 +48,14 @@ import {
   pinColumn as pinColumnInTree,
   type ColumnNode,
 } from './columnTree';
-import { CONFIG_VERSION, type ConfigDefaults } from '../features/persistence/config';
+import { CONFIG_VERSION, sanitizeConfig, type ConfigDefaults } from '../features/persistence/config';
 import { useGridConfig, type GridConfigApi } from '../features/persistence/useGridConfig';
 import { useViews, type ViewsApi } from '../features/persistence/views';
 import { useInfiniteRows, type DataQuery, type InfiniteStatus } from '../features/infinite/useInfiniteRows';
 import { useRowSelection, countSelected, setRowsSelected, type RowSelectionApi } from '../features/selection/useRowSelection';
 import { groupCheckState, groupLeafIds } from '../features/grouping/groupSelection';
 import { useServerGroups, type ServerGroupsApi } from '../features/grouping/useServerGroups';
-import { isServerNode } from '../features/grouping/serverGroups';
+import { isServerGroupOpen, isServerNode } from '../features/grouping/serverGroups';
 import { useWarnOnce } from './warnOnce';
 import { mergeLocale } from '../features/i18n/LocaleProvider';
 import type { GridLocale } from '../features/i18n/locales/en';
@@ -97,12 +97,9 @@ export type DataGridUiProps =
   | 'onCellContextMenu'
   | 'onScrollEnd'
   | 'loadMoreThreshold'
-  | 'threshold'
   | 'detailHeight'
   | 'detailExpandMode'
-  | 'expandMode'
-  | 'onDetailExpandedChange'
-  | 'onDetailToggle';
+  | 'onDetailExpandedChange';
 
 export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, DataGridUiProps> & {
   /** Display-only columns prepended and pinned to the start (e.g. the checkbox column). */
@@ -451,7 +448,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const onSortChange = options.onSortChange;
   const onFilterChange = options.onFilterChange;
   const onColumnVisibilityChange = options.onColumnVisibilityChange;
-  const { onColumnPin, onColumnMove, onColumnPinningChange, onColumnOrderChange } = options;
+  const { onColumnPinningChange, onColumnOrderChange } = options;
 
   const setSortingConfig = useCallback(
     (updater: Updater<SortingState>) => {
@@ -494,7 +491,6 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const emitResize = useDebouncedCallback(
     (sizing: Record<string, number>) => {
       options.onColumnSizingChange?.(sizing);
-      options.onColumnResize?.(sizing);
     },
     { wait: 200 },
   );
@@ -623,17 +619,17 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     ...(serverGrouping
       ? {
           getIsRowExpanded: (row: GridRow<TData>) => {
-            const e = expandedRef.current;
             const n = row.original;
-            if (e !== true) return !!e[row.id];
-            return !(isServerNode(n) && n.__dgServer === 'group' && n.path.length >= activeGroupingRef.current.length);
+            if (isServerNode(n) && n.__dgServer === 'group') return isServerGroupOpen(expandedRef.current, row.id, n.path, activeGroupingRef.current.length);
+            const e = expandedRef.current;
+            return e === true || !!e[row.id];
           },
         }
       : {}),
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
     columnResizeDirection: options.dir === 'rtl' ? 'rtl' : 'ltr',
-    enableCellSelection: options.cellSelection ?? options.enableCellSelection ?? true,
+    enableCellSelection: options.cellSelection ?? true,
     enableCellRangeSelection: true,
     enableCellSelectionDrag: true,
     enableMultiSort: true,
@@ -959,7 +955,6 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       const ids = root ? getLeafIds(root) : [id];
       update((cfg) => ({ ...cfg, columnPinning: next }), { type: 'pin', columnIds: ids, from, to: side });
       onColumnPinningChange?.(next, { columnIds: ids, side });
-      onColumnPin?.(ids, side);
     };
     const getAlign = (id: string) => ({
       ...getDefaultAlignment(columnInfo.get(id) ?? systemInfo.get(id)),
@@ -1001,10 +996,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
         });
         if (pinChange) {
           onColumnPinningChange?.(pinning, { columnIds: getLeafIds(a), side: pinChange.to });
-          onColumnPin?.(getLeafIds(a), pinChange.to);
         }
         onColumnOrderChange?.(order, { columnId: activeId });
-        onColumnMove?.(activeId, order);
         return true;
       },
       pinColumn: pin,
@@ -1098,8 +1091,6 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     setGlobalFilterConfig,
     setSortingConfig,
     setGroupingConfig,
-    onColumnPin,
-    onColumnMove,
     onColumnPinningChange,
     onColumnOrderChange,
     onFilterChange,
@@ -1114,6 +1105,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     config,
     applyConfig: (c) => configApi.setConfig(c, 'view'),
     copySuffix: locale.copySuffix,
+    normalize: (c) => sanitizeConfig(c, defaults),
   });
 
   const treeApi = useMemo(

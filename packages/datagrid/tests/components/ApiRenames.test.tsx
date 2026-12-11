@@ -28,31 +28,25 @@ function renderHeadless(options: Partial<UseDataGridOptions<Item>> = {}) {
 }
 
 describe('column events use the onXChange names', () => {
-  test('onColumnOrderChange gets the new order and the moved column; onColumnMove still fires', () => {
+  test('onColumnOrderChange gets the new order and the moved column', () => {
     const onColumnOrderChange = vi.fn();
-    const onColumnMove = vi.fn();
-    const grid = renderHeadless({ onColumnOrderChange, onColumnMove });
+    const grid = renderHeadless({ onColumnOrderChange });
     act(() => void grid().actions.moveColumn('b', 'a'));
     expect(onColumnOrderChange).toHaveBeenCalledWith(['b', 'a'], { columnId: 'b' });
-    expect(onColumnMove).toHaveBeenCalledWith('b', ['b', 'a']);
   });
 
-  test('onColumnPinningChange gets the whole pinning and what changed; onColumnPin still fires', () => {
+  test('onColumnPinningChange gets the whole pinning and what changed', () => {
     const onColumnPinningChange = vi.fn();
-    const onColumnPin = vi.fn();
-    const grid = renderHeadless({ onColumnPinningChange, onColumnPin });
+    const grid = renderHeadless({ onColumnPinningChange });
     act(() => grid().actions.pinColumn('b', 'left'));
     expect(onColumnPinningChange).toHaveBeenCalledWith({ left: ['b'], right: [] }, { columnIds: ['b'], side: 'left' });
-    expect(onColumnPin).toHaveBeenCalledWith(['b'], 'left');
   });
 
-  test('onColumnSizingChange gets the sizes; onColumnResize still fires', async () => {
+  test('onColumnSizingChange gets the sizes', async () => {
     const onColumnSizingChange = vi.fn();
-    const onColumnResize = vi.fn();
-    const grid = renderHeadless({ onColumnSizingChange, onColumnResize });
+    const grid = renderHeadless({ onColumnSizingChange });
     act(() => grid().table.setColumnSizing({ a: 222 }));
     await waitFor(() => expect(onColumnSizingChange).toHaveBeenCalledWith(expect.objectContaining({ a: 222 })));
-    expect(onColumnResize).toHaveBeenCalledWith(expect.objectContaining({ a: 222 }));
   });
 });
 
@@ -92,14 +86,11 @@ describe('renamed props', () => {
 });
 
 describe('ref selectAll and expandAll', () => {
-  test('selectAll takes an options object (a boolean still works until 1.0)', () => {
+  test('selectAll takes an options object', () => {
     const ref = createRef<DataGridRef<Item>>();
     render(<DataGrid<Item> ref={ref} columns={columns} data={data} getRowId={(r) => r.id} height={300} selectionMode="multiple" />);
     act(() => ref.current!.selectAll({ acrossPages: false }));
     expect(ref.current!.getSelectedRows().map((r) => r.id)).toEqual(['1', '2']);
-    act(() => ref.current!.clearSelection());
-    act(() => ref.current!.selectAll(false));
-    expect(ref.current!.getSelectedRows()).toHaveLength(2);
   });
 
   test('expandAll and collapseAll open and close row groups', () => {

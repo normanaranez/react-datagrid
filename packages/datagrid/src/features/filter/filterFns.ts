@@ -28,21 +28,7 @@ export type NumberFilterOp =
   | 'greaterThanOrEqual'
   | 'between'
   | 'blank'
-  | 'notBlank'
-  | LegacyNumberFilterOp;
-
-/** @deprecated Short number operators from before 0.6, still matched; removed in 1.0. Use the long names. */
-export type LegacyNumberFilterOp = 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte';
-
-/** The long name of a number operator, for filters saved before 0.6. */
-export const LEGACY_NUMBER_OPS: Record<LegacyNumberFilterOp, NumberFilterOp> = {
-  eq: 'equals',
-  ne: 'notEquals',
-  lt: 'lessThan',
-  lte: 'lessThanOrEqual',
-  gt: 'greaterThan',
-  gte: 'greaterThanOrEqual',
-};
+  | 'notBlank';
 
 export interface NumberFilterValue {
   kind: 'number';
@@ -107,7 +93,7 @@ const toNumber = (v: unknown): number | null => {
 
 export function matchNumber(cellValue: unknown, filter: NumberFilterValue): boolean {
   const n = toNumber(cellValue);
-  const op = LEGACY_NUMBER_OPS[filter.op as LegacyNumberFilterOp] ?? filter.op;
+  const op = filter.op;
   if (op === 'blank') return n === null;
   if (op === 'notBlank') return n !== null;
   const a = filter.value;

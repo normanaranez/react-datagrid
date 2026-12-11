@@ -139,6 +139,15 @@ describe('isViewModified', () => {
     expect(isViewModified(s, { ...compact, columnOrder: [...compact.columnOrder].reverse() })).toBe(true);
   });
 
+  it('a view saved before a column was added is not modified once applied', () => {
+    const older = { ...base, columnOrder: base.columnOrder.slice(0, -1) };
+    const s = { ...state({ activeViewId: 'old' }), views: [{ id: 'old', name: 'Old', config: older }] };
+    // Applying fills the new column back in, as sanitizeConfig does.
+    const normalize = (c: GridConfig) => ({ ...c, columnOrder: base.columnOrder });
+    expect(isViewModified(s, base, normalize)).toBe(false);
+    expect(isViewModified(s, compact, normalize)).toBe(true);
+  });
+
   it('is false when the active id no longer exists', () => {
     expect(isViewModified(state({ activeViewId: 'ghost' }), compact)).toBe(false);
   });

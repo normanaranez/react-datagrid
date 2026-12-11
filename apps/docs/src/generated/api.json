@@ -961,12 +961,6 @@
         "defaultValue": "10"
       },
       {
-        "name": "threshold",
-        "type": "number",
-        "optional": true,
-        "description": ""
-      },
-      {
         "name": "getRowId",
         "type": "(row: TData, index: number) => string",
         "optional": false,
@@ -1048,12 +1042,6 @@
         "optional": true,
         "description": "Cell range selection (click and drag, Shift+click, Shift+arrows) and copying it.",
         "defaultValue": "true"
-      },
-      {
-        "name": "enableCellSelection",
-        "type": "boolean",
-        "optional": true,
-        "description": ""
       },
       {
         "name": "copyHeaders",
@@ -1223,24 +1211,6 @@
         "description": "Called after a column is pinned or unpinned, with the whole pinning and what changed."
       },
       {
-        "name": "onColumnMove",
-        "type": "(columnId: string, columnOrder: string[]) => void",
-        "optional": true,
-        "description": ""
-      },
-      {
-        "name": "onColumnResize",
-        "type": "(columnSizing: Record<string, number>) => void",
-        "optional": true,
-        "description": ""
-      },
-      {
-        "name": "onColumnPin",
-        "type": "(columnIds: string[], side: PinSide | false) => void",
-        "optional": true,
-        "description": ""
-      },
-      {
         "name": "onColumnVisibilityChange",
         "type": "(visibility: Record<string, boolean>) => void",
         "optional": true,
@@ -1350,18 +1320,6 @@
         "type": "BivariantFn<[row: TData, expanded: boolean], void>",
         "optional": true,
         "description": "Called when a detail panel opens or closes, by the user or from code."
-      },
-      {
-        "name": "expandMode",
-        "type": "'single' | 'multiple'",
-        "optional": true,
-        "description": ""
-      },
-      {
-        "name": "onDetailToggle",
-        "type": "BivariantFn<[row: TData, expanded: boolean], void>",
-        "optional": true,
-        "description": ""
       },
       {
         "name": "showGroupPanel",
@@ -1542,9 +1500,9 @@
       },
       {
         "name": "selectAll",
-        "type": "(options?: { acrossPages?: boolean } | boolean) => void",
+        "type": "(options?: { acrossPages?: boolean }) => void",
         "optional": false,
-        "description": "Selects every row. `acrossPages` (server data) selects rows that aren't loaded yet too. Passing a boolean is\ndeprecated (removed in 1.0)."
+        "description": "Selects every row. `acrossPages` (server data) selects rows that aren't loaded yet too."
       },
       {
         "name": "exportData",

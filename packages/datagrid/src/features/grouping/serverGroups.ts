@@ -48,6 +48,19 @@ export function groupNodeId(grouping: string[], path: string[]): string {
   return `group:${grouping.slice(0, path.length).join(',')}|${groupPathKey(path)}`;
 }
 
+/**
+ * In an expanded record, "Expand all, except the ids listed as false". Server groups load over time, so turning
+ * "Expand all" into a list of what's loaded would leave later groups closed.
+ */
+export const EXPAND_ALL_KEY = '__dgAll';
+
+/** Whether a server group is open. "Expand all" opens every level that holds groups, never a last level (rows). */
+export function isServerGroupOpen(expanded: true | Record<string, boolean>, id: string, path: string[], depth: number): boolean {
+  const all = expanded === true || !!expanded[EXPAND_ALL_KEY];
+  if (expanded !== true && id in expanded) return !!expanded[id];
+  return all && path.length < depth;
+}
+
 export function isServerNode(value: unknown): value is ServerNode {
   return typeof value === 'object' && value !== null && '__dgServer' in value;
 }

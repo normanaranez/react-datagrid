@@ -371,15 +371,15 @@ describe('library schema migrations', () => {
   };
 
   it(
-    'an imported or applied config without a schema version is upgraded, an API partial is not',
+    'imported, applied and API configs from an older schema are all upgraded (an app may pass back a saved config)',
     withSchema2(() => {
       const { result } = setup();
       act(() => result.current.setConfig({ density: 'standard', schemaVersion: from() }, 'import'));
       expect(result.current.config.density).toBe('comfortable');
       act(() => result.current.setConfig({ density: 'standard', schemaVersion: from() }, 'view'));
       expect(result.current.config.density).toBe('comfortable');
-      act(() => result.current.setConfig({ density: 'standard' }, 'api'));
-      expect(result.current.config.density).toBe('standard');
+      act(() => result.current.setConfig({ density: 'standard', schemaVersion: from() }, 'api'));
+      expect(result.current.config.density).toBe('comfortable');
     }),
   );
 

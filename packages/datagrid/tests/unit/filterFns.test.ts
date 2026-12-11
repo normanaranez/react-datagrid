@@ -69,14 +69,14 @@ describe('matchText', () => {
 
 describe('matchNumber', () => {
   it('compares with each operator', () => {
-    expect(matchNumber(5, num('eq', 5))).toBe(true);
-    expect(matchNumber(5, num('ne', 5))).toBe(false);
-    expect(matchNumber(4, num('lt', 5))).toBe(true);
-    expect(matchNumber(5, num('lt', 5))).toBe(false);
-    expect(matchNumber(5, num('lte', 5))).toBe(true);
-    expect(matchNumber(6, num('gt', 5))).toBe(true);
-    expect(matchNumber(5, num('gt', 5))).toBe(false);
-    expect(matchNumber(5, num('gte', 5))).toBe(true);
+    expect(matchNumber(5, num('equals', 5))).toBe(true);
+    expect(matchNumber(5, num('notEquals', 5))).toBe(false);
+    expect(matchNumber(4, num('lessThan', 5))).toBe(true);
+    expect(matchNumber(5, num('lessThan', 5))).toBe(false);
+    expect(matchNumber(5, num('lessThanOrEqual', 5))).toBe(true);
+    expect(matchNumber(6, num('greaterThan', 5))).toBe(true);
+    expect(matchNumber(5, num('greaterThan', 5))).toBe(false);
+    expect(matchNumber(5, num('greaterThanOrEqual', 5))).toBe(true);
   });
 
   it('between is inclusive and order-independent', () => {
@@ -93,11 +93,11 @@ describe('matchNumber', () => {
   });
 
   it('parses numeric strings and rejects non-numeric values', () => {
-    expect(matchNumber('42', num('eq', 42))).toBe(true);
-    expect(matchNumber(' 7 ', num('eq', 7))).toBe(true);
-    expect(matchNumber('abc', num('gt', 0))).toBe(false);
-    expect(matchNumber(null, num('gt', 0))).toBe(false);
-    expect(matchNumber(Number.NaN, num('ne', 1))).toBe(false);
+    expect(matchNumber('42', num('equals', 42))).toBe(true);
+    expect(matchNumber(' 7 ', num('equals', 7))).toBe(true);
+    expect(matchNumber('abc', num('greaterThan', 0))).toBe(false);
+    expect(matchNumber(null, num('greaterThan', 0))).toBe(false);
+    expect(matchNumber(Number.NaN, num('notEquals', 1))).toBe(false);
   });
 
   it('blank matches null, empty, NaN and non-numeric strings', () => {
@@ -108,13 +108,13 @@ describe('matchNumber', () => {
   });
 
   it('matches everything without a value', () => {
-    expect(matchNumber(null, num('eq'))).toBe(true);
-    expect(matchNumber(1, num('gt', Number.NaN))).toBe(true);
+    expect(matchNumber(null, num('equals'))).toBe(true);
+    expect(matchNumber(1, num('greaterThan', Number.NaN))).toBe(true);
   });
 
   it('handles zero and negative numbers', () => {
-    expect(matchNumber(0, num('eq', 0))).toBe(true);
-    expect(matchNumber(-5, num('lt', 0))).toBe(true);
+    expect(matchNumber(0, num('equals', 0))).toBe(true);
+    expect(matchNumber(-5, num('lessThan', 0))).toBe(true);
     expect(matchNumber('-3.5', num('between', -4, -3))).toBe(true);
   });
 });
@@ -239,7 +239,7 @@ describe('matchSet', () => {
 describe('matchFilter', () => {
   it('dispatches on kind', () => {
     expect(matchFilter('abc', text('contains', 'b'))).toBe(true);
-    expect(matchFilter(5, num('gt', 4))).toBe(true);
+    expect(matchFilter(5, num('greaterThan', 4))).toBe(true);
     expect(matchFilter('2024-01-01', date('on', '2024-01-01'))).toBe(true);
     expect(matchFilter('x', { kind: 'set', values: ['x'] })).toBe(true);
     expect(matchFilter('x', { kind: 'set', values: ['y'] })).toBe(false);
@@ -273,9 +273,9 @@ describe('isFilterEmpty', () => {
   });
 
   it('number: empty without a finite value, unless blank', () => {
-    expect(isFilterEmpty(num('eq'))).toBe(true);
-    expect(isFilterEmpty(num('eq', Number.NaN))).toBe(true);
-    expect(isFilterEmpty(num('eq', 0))).toBe(false);
+    expect(isFilterEmpty(num('equals'))).toBe(true);
+    expect(isFilterEmpty(num('equals', Number.NaN))).toBe(true);
+    expect(isFilterEmpty(num('equals', 0))).toBe(false);
     expect(isFilterEmpty(num('blank'))).toBe(false);
   });
 
@@ -318,11 +318,6 @@ describe('number and date operators for 1.0', () => {
     expect(matchNumber(5, num('lessThanOrEqual', 5))).toBe(true);
     expect(matchNumber(6, num('greaterThan', 5))).toBe(true);
     expect(matchNumber(5, num('greaterThanOrEqual', 5))).toBe(true);
-  });
-
-  it('the old short number operators still match until 1.0', () => {
-    expect(matchNumber(5, num('eq', 5))).toBe(true);
-    expect(matchNumber(6, num('gte', 5))).toBe(true);
   });
 
   it('notBlank keeps number cells that have a value, and counts as a filter without one', () => {

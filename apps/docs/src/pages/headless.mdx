@@ -21,4 +21,4 @@
 
 The headless entry also exports the pure helpers: filter matching (`matchFilter`, `matchGlobal`, …), row selection helpers, CSV and TSV writers (`toCsv`, `toTsv`, `parseTsv`), `configsEqual` and the storage adapters. Every type on the instance (`GridConfigApi`, `RowSelectionApi`, `TreeState`, …) is exported too.
 
-Other helpers that used to be exported (column-tree moves, `useGridConfig`, `useViews`, `sanitizeConfig`, …) are deprecated and will be removed in 1.0.
+Other helpers that used to be exported by accident (column-tree moves, `useGridConfig`, `useViews`, `sanitizeConfig`, …) were removed in 1.0. Everything you need is on the `useDataGrid` instance.

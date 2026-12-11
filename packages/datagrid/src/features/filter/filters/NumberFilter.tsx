@@ -1,14 +1,13 @@
 'use client';
 import { useLocale } from '../../i18n/LocaleProvider';
-import { LEGACY_NUMBER_OPS, type LegacyNumberFilterOp, type NumberFilterOp, type NumberFilterValue } from '../filterFns';
+import type { NumberFilterOp, NumberFilterValue } from '../filterFns';
 import { Field, inputClass, type FilterEditorProps } from './shared';
 
 const toNum = (s: string): number | undefined => (s.trim() === '' ? undefined : Number(s));
 
 export function NumberFilter({ value, onChange, label }: FilterEditorProps<NumberFilterValue>) {
   const t = useLocale();
-  // A filter set from code may still use an old short name ('gte'): show it by its long name.
-  const op: NumberFilterOp = LEGACY_NUMBER_OPS[value?.op as LegacyNumberFilterOp] ?? value?.op ?? 'equals';
+  const op: NumberFilterOp = value?.op ?? 'equals';
   const ops: [NumberFilterOp, string][] = [
     ['equals', t.filterEquals],
     ['notEquals', t.filterNotEquals],
