@@ -34,10 +34,11 @@ test.describe('site shell', () => {
     await page.route('https://api.github.com/**', (r) => r.fulfill({ json: { stargazers_count: 3 } }));
   });
 
-  test('the header Sponsor link goes to Buy Me a Coffee', async ({ page }) => {
+  test('the header links to GitHub Sponsors and to Buy Me a Coffee', async ({ page }) => {
     await page.goto('/getting-started');
-    const sponsor = page.getByRole('banner').getByRole('link', { name: /Sponsor/ });
-    await expect(sponsor).toHaveAttribute('href', 'https://buymeacoffee.com/normanaranez');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: /^Sponsor/ })).toHaveAttribute('href', 'https://github.com/sponsors/normanaranez');
+    await expect(header.getByRole('link', { name: /Buy me a coffee/i })).toHaveAttribute('href', 'https://buymeacoffee.com/normanaranez');
   });
 
   test('the theme toggle cycles system, light and dark and remembers the choice', async ({ page }) => {

@@ -3,7 +3,7 @@ import { RepoLinks } from '../RepoLinks';
 import { BrandLogo } from './BrandLogo';
 import { ExampleSettings } from './ExampleSettings';
 import { MenuIcon } from './Icons';
-import { SponsorButton } from './SponsorButton';
+import { CoffeeButton, SponsorButton } from './SponsorButton';
 import { ThemeToggle } from './ThemeToggle';
 
 const LINKS = [
@@ -54,8 +54,9 @@ export function SiteHeader({ onOpenMenu, menuOpen, searchSlot }: { onOpenMenu: (
           <div className="hidden md:block">
             <RepoLinks />
           </div>
-          <div className="hidden sm:block">
+          <div className="hidden items-center gap-2 sm:flex">
             <SponsorButton />
+            <CoffeeButton />
           </div>
         </div>
       </div>
