@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.2.2
+
+### Patch Changes
+
+- [#9](https://github.com/normanaranez/react-gridwise/pull/9) [`578d575`](https://github.com/normanaranez/react-gridwise/commit/578d575ced22d950a51ec05d2bf088720546aff5) Thanks [@normanaranez](https://github.com/normanaranez)! - Added funding links (GitHub Sponsors and Buy Me a Coffee), so `npm fund` and the npm page show how to support GridWise. No code changes.
+
 ## 0.2.1
 
 ### Patch Changes
