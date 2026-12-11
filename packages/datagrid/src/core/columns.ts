@@ -1,6 +1,7 @@
 import type { RowData } from '@tanstack/react-table';
 import type { Align, AlignmentConfig, GridColumnDef, GridColumnMeta } from '../types';
 import type { ColumnNode } from './columnTree';
+import { wrapAccessor, type OverlayStore } from '../features/editing/overlay';
 
 /** Structural view of a column definition, independent of its row type. */
 export interface ColumnDefShape {
@@ -110,7 +111,10 @@ const blankToEmpty = (v: unknown) => (isBlankGroupValue(v) ? '' : v);
  * Applies grid defaults derived from `meta` to each definition: the shared filter
  * function and the enable flags. Explicit TanStack options on a column win.
  */
-export function prepareColumnDefs<TData extends RowData>(defs: ReadonlyArray<GridColumnDef<TData>>): GridColumnDef<TData>[] {
+export function prepareColumnDefs<TData extends RowData>(
+  defs: ReadonlyArray<GridColumnDef<TData>>,
+  overlay?: OverlayStore,
+): GridColumnDef<TData>[] {
   return defs.map((def) => {
     const shape = asShape(def);
     const meta = shape.meta ?? {};
@@ -123,12 +127,20 @@ export function prepareColumnDefs<TData extends RowData>(defs: ReadonlyArray<Gri
       enablePinning: shape.enablePinning ?? meta.pinnable !== false,
     };
     if (shape.columns?.length) {
-      prepared.columns = prepareColumnDefs(shape.columns as ReadonlyArray<GridColumnDef<TData>>).map(asShape);
+      prepared.columns = prepareColumnDefs(shape.columns as ReadonlyArray<GridColumnDef<TData>>, overlay).map(asShape);
     } else {
       if (!shape.filterFn) prepared.filterFn = 'grid';
-      const read = readerOf(shape);
+      let read = readerOf(shape);
+      // Editable columns read edited values from the overlay, so sorting, filtering, grouping, copy and export see them.
+      if (read && overlay && meta.editable) {
+        const id = resolveColumnId(shape);
+        read = wrapAccessor(overlay, id, read);
+        prepared.id = id;
+        prepared.accessorFn = read;
+      }
       // Blank values (null, undefined, '') share one group, labelled "(Blank)".
-      if (read && !shape.getGroupingValue) prepared.getGroupingValue = (row: unknown, index: number) => blankToEmpty(read(row, index));
+      const groupRead = read;
+      if (groupRead && !shape.getGroupingValue) prepared.getGroupingValue = (row: unknown, index: number) => blankToEmpty(groupRead(row, index));
     }
     if (!shape.sortFn && (meta.dataType === 'date' || meta.filterType === 'date')) prepared.sortFn = 'datetime';
     return prepared as unknown as GridColumnDef<TData>;

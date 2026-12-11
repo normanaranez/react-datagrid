@@ -22,6 +22,7 @@ export const defaultHotkeys: Record<GridHotkeyAction, string> = {
   export: 'Mod+E',
   help: 'Shift+/',
   toggleExpand: 'Alt+Enter',
+  clearCells: 'Delete',
 };
 
 /** Resolved bindings: defaults merged with overrides; `null` disables an action. */
@@ -46,13 +47,23 @@ export type NavigationKey =
   | 'pageDown'
   | 'gridStart'
   | 'gridEnd'
-  /** Enter: toggles a group row. */
-  | 'activate';
+  /** Enter: toggles a group row, or starts editing an editable cell. */
+  | 'activate'
+  /** F2: starts editing. */
+  | 'edit'
+  /** Backspace: starts editing with an empty value (or clears a multi-cell range). */
+  | 'editEmpty'
+  /** Escape: clears a save error on the focused cell. */
+  | 'escape';
 
 export interface GridHotkeyHandlers {
   navigate: (key: NavigationKey, extend: boolean) => void;
   actions: Partial<Record<GridHotkeyAction, () => void>>;
+  /** Whether a column is editable. Without one, the editing keys (F2, Backspace, Escape) aren't handled. */
+  editable?: boolean;
 }
+
+const EDITING_KEYS = new Set<NavigationKey>(['edit', 'editEmpty', 'escape']);
 
 /** Fixed navigation keys (not configurable). */
 const NAVIGATION: [string, NavigationKey, boolean][] = [
@@ -71,6 +82,9 @@ const NAVIGATION: [string, NavigationKey, boolean][] = [
   ['Mod+Home', 'gridStart', false],
   ['Mod+End', 'gridEnd', false],
   ['Enter', 'activate', false],
+  ['F2', 'edit', false],
+  ['Backspace', 'editEmpty', false],
+  ['Escape', 'escape', false],
 ];
 
 /**
@@ -89,6 +103,7 @@ export function useGridHotkeys<TData extends RowData>(
   const definitions: UseHotkeyDefinition[] = [];
 
   for (const [hotkey, key, extend] of NAVIGATION) {
+    if (!handlers.editable && EDITING_KEYS.has(key)) continue;
     definitions.push({
       hotkey: hotkey as UseHotkeyDefinition['hotkey'],
       callback: () => handlers.navigate(key, extend),
@@ -99,7 +114,7 @@ export function useGridHotkeys<TData extends RowData>(
     const hotkey = bindings[action];
     const handler = handlers.actions[action];
     if (!hotkey || !handler) continue;
-    const bodyOnly = action === 'toggleRowSelection' || action === 'copy' || action === 'selectAll' || action === 'paste';
+    const bodyOnly = action === 'toggleRowSelection' || action === 'copy' || action === 'selectAll' || action === 'paste' || action === 'clearCells';
     definitions.push({
       hotkey: hotkey as UseHotkeyDefinition['hotkey'],
       callback: () => handler(),

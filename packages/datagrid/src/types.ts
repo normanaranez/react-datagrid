@@ -40,16 +40,30 @@ export type ExportCellValue = string | number | boolean | Date | null;
 
 export type AggregationKind = 'sum' | 'avg' | 'min' | 'max' | 'count';
 
-/** Props passed to a custom cell editor (Phase 2). */
+/** Where focus goes after an edit is committed: like Enter (`down`), Shift+Enter (`up`), Tab (`next`), Shift+Tab (`previous`), or nowhere. */
+export type EditMove = 'down' | 'up' | 'next' | 'previous' | 'none';
+
+/** Props passed to a custom cell editor (`meta.editor` set to a component). */
 export interface CellEditorProps {
+  /** The current draft value. */
   value: unknown;
+  /** The app's source row object, without edits applied. */
   row: unknown;
   columnId: string;
+  /** Updates the draft value. */
   onChange: (value: unknown) => void;
-  onCommit: () => void;
+  /** Commits the current draft. `move` says where focus goes next, as Enter or Tab would. */
+  onCommit: (move?: EditMove) => void;
+  /** Discards the draft and closes the editor. */
   onCancel: () => void;
+  /** Validation or save error to show. */
   error?: string;
+  /** `meta.editorOptions`, for select-like editors. */
   options?: ReadonlyArray<{ label: string; value: unknown }>;
+  /** Accessible name for the input, e.g. "Edit Price". Put it on the focusable element. */
+  ariaLabel: string;
+  /** Text that started the edit when the user typed a character; the editor should start with it. */
+  initialText?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -82,11 +96,22 @@ export interface GridColumnMeta {
   exportValue?: BivariantFn<[value: unknown, row: unknown], ExportCellValue>;
   /** Marks the value as numeric for default alignment, filters and Excel output. */
   dataType?: 'text' | 'number' | 'date' | 'boolean';
-  /* Phase 2 */
+  /**
+   * Lets users edit this column's cells. A function decides per row (it gets the app's source row). Group rows,
+   * auto-created tree parents and server group rows are never editable.
+   */
   editable?: boolean | BivariantFn<[row: unknown], boolean>;
+  /**
+   * Built-in editor, or your own component. Default: from `dataType` (number → 'number', date → 'date',
+   * boolean → 'checkbox', otherwise 'text').
+   */
   editor?: 'text' | 'number' | 'select' | 'date' | 'checkbox' | ComponentType<CellEditorProps>;
+  /** Choices for the 'select' editor (also passed to custom editors as `options`). */
   editorOptions?: ReadonlyArray<{ label: string; value: unknown }>;
+  /** Returns an error message to block an edit, or null/undefined to accept it. Runs on commit and for each pasted value. */
   validate?: BivariantFn<[value: unknown, row: unknown], string | null | undefined>;
+  /** Turns pasted or typed text into the column's value. Default: by editor type (numbers accept `1234.5` and the locale's format). */
+  valueParser?: BivariantFn<[text: string, row: unknown], unknown>;
   aggregation?: AggregationKind | BivariantFn<[values: unknown[]], unknown>;
 }
 
@@ -316,12 +341,16 @@ export interface ExportOptions {
   includeHeaders?: boolean;
 }
 
+/** One changed cell, as `onCellEdit` and `onCellsEdit` receive it. */
 export interface CellEditParams<TData> {
+  /** The app's source row object, without edits applied. */
   row: TData;
   rowId: string;
   columnId: string;
   oldValue: unknown;
   newValue: unknown;
+  /** What caused the edit. */
+  source: 'editor' | 'paste' | 'clear' | 'undo' | 'redo' | 'row';
 }
 
 /* -------------------------------------------------------------------------- */
@@ -350,7 +379,8 @@ export type GridHotkeyAction =
   | 'export'
   | 'help'
   | 'paste'
-  | 'toggleExpand';
+  | 'toggleExpand'
+  | 'clearCells';
 
 export interface SidebarOptions {
   /** Whether the sidebar (and its toolbar toggle) is available. It starts closed unless `initialConfig.sidebarOpen` is true. @default true */
@@ -371,7 +401,9 @@ export type ClassNameSlot =
   | 'cell'
   | 'sidebar'
   | 'menu'
-  | 'overlay';
+  | 'overlay'
+  /** The built-in cell editor's input or select. */
+  | 'editor';
 
 export interface DataGridProps<TData extends RowData> {
   columns: ReadonlyArray<GridColumnDef<TData>>;
@@ -447,8 +479,19 @@ export interface DataGridProps<TData extends RowData> {
   errorState?: (error: unknown, retry: () => void) => ReactNode;
   toolbar?: (defaultToolbar: ReactNode) => ReactNode;
 
-  /* Phase 2 */
+  /**
+   * Called once per changed cell. Return a Promise to show a saving state; reject to undo the change in the grid and
+   * show an error (the Error's message, or the locale's `editSaveFailed`).
+   */
   onCellEdit?: (params: CellEditParams<TData>) => Promise<void> | void;
+  /**
+   * Called once for a batch: a paste, a range clear, an undo/redo, or a saved row. When omitted, batches call
+   * `onCellEdit` once per cell. Rejecting fails the whole batch.
+   */
+  onCellsEdit?: (edits: CellEditParams<TData>[]) => Promise<void> | void;
+  /** 'cell' edits one cell at a time; 'row' edits every editable cell of a row together and saves them as one batch. @default 'cell' */
+  editMode?: 'cell' | 'row';
+  /* Phase 2 */
   renderDetail?: (row: GridRow<TData>) => ReactNode;
   detailHeight?: 'auto' | number;
   expandMode?: 'single' | 'multiple';
@@ -555,4 +598,30 @@ export interface DataGridRef<TData extends RowData> {
   expandAll: () => void;
   /** Tree data: collapse every parent row. */
   collapseAll: () => void;
+  /** Opens the editor on a cell (cell mode) or on the cell's row (row mode). No-op when the cell isn't editable. */
+  startEditing: (rowId: string, columnId: string) => void;
+  /** Closes the open editor: commits by default, or discards with `{ cancel: true }`. */
+  stopEditing: (options?: { cancel?: boolean }) => void;
+}
+
+/** Editing state and actions, returned by `useDataGrid` as `grid.editing` for headless editors. */
+export interface GridEditingApi<TData extends RowData> {
+  mode: 'cell' | 'row';
+  /** The cell whose editor has focus, or null. */
+  active: { rowId: string; columnId: string } | null;
+  /** Row mode: the row being edited, or null. */
+  activeRowId: string | null;
+  isEditable: (row: GridRow<TData>, columnId: string) => boolean;
+  start: (rowId: string, columnId: string, initialText?: string) => void;
+  stop: (options?: { cancel?: boolean }) => void;
+  commit: (move?: EditMove) => void;
+  getDraft: (rowId: string, columnId: string) => unknown;
+  setDraft: (rowId: string, columnId: string, value: unknown) => void;
+  /** Validation or save error for a cell, if any. */
+  getError: (rowId: string, columnId: string) => string | undefined;
+  getStatus: (rowId: string, columnId: string) => 'saving' | 'saved' | undefined;
+  /** Pastes TSV text at the range or focused cell, as the paste event does. */
+  paste: (text: string) => void;
+  /** Clears the range or focused cell, as Delete does. */
+  clear: () => void;
 }

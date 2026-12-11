@@ -23,6 +23,10 @@ export interface UseGridConfigOptions {
   migrate?: MigrateFn;
   historyLimit?: number;
   persistWait?: number;
+  /** Shared counter that orders layout and edit history on one timeline. */
+  nextSeq?: () => number;
+  /** Called when a new layout step is recorded (edit redo is cleared then too). */
+  onPush?: () => void;
 }
 
 export interface UpdateOptions {
@@ -44,6 +48,12 @@ export interface GridConfigApi {
   canRedo: boolean;
   /** False until the stored config has been read (async adapters). */
   hydrated: boolean;
+  /** @internal Timeline position of the next undo step, if any. */
+  peekUndoSeq: () => number | undefined;
+  /** @internal Timeline position of the next redo step, if any. */
+  peekRedoSeq: () => number | undefined;
+  /** @internal Drops the redo steps (a newer edit happened). */
+  clearRedo: () => void;
 }
 
 const CONFIG_KEY = 'config';
@@ -72,6 +82,15 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
 
   const past = useRef<GridConfig[]>([]);
   const future = useRef<GridConfig[]>([]);
+  // Timeline positions, parallel to past/future.
+  const pastSeq = useRef<number[]>([]);
+  const futureSeq = useRef<number[]>([]);
+  const localSeq = useRef(0);
+  const nextSeqRef = useRef(options.nextSeq);
+  nextSeqRef.current = options.nextSeq;
+  const onPushRef = useRef(options.onPush);
+  onPushRef.current = options.onPush;
+  const seq = () => nextSeqRef.current?.() ?? ++localSeq.current;
   const lastCoalesce = useRef<{ key: string; at: number } | null>(null);
   const [, forceHistoryRender] = useState(0);
 
@@ -107,7 +126,10 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
       }
       lastCoalesce.current = options?.coalesceKey ? { key: options.coalesceKey, at: now } : null;
       past.current = [...past.current, prev].slice(-historyLimit);
+      pastSeq.current = [...pastSeq.current, seq()].slice(-historyLimit);
       future.current = [];
+      futureSeq.current = [];
+      onPushRef.current?.();
       forceHistoryRender((n) => n + 1);
     },
     [historyLimit],
@@ -144,7 +166,9 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
     const prev = past.current.at(-1);
     if (!prev) return;
     past.current = past.current.slice(0, -1);
+    pastSeq.current = pastSeq.current.slice(0, -1);
     future.current = [currentRef.current, ...future.current];
+    futureSeq.current = [seq(), ...futureSeq.current];
     lastCoalesce.current = null;
     forceHistoryRender((n) => n + 1);
     commit(prev, { type: 'set', source: 'undo' });
@@ -154,7 +178,9 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
     const next = future.current[0];
     if (!next) return;
     future.current = future.current.slice(1);
+    futureSeq.current = futureSeq.current.slice(1);
     past.current = [...past.current, currentRef.current].slice(-historyLimit);
+    pastSeq.current = [...pastSeq.current, seq()].slice(-historyLimit);
     lastCoalesce.current = null;
     forceHistoryRender((n) => n + 1);
     commit(next, { type: 'set', source: 'redo' });
@@ -197,5 +223,11 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigApi {
     canUndo: past.current.length > 0,
     canRedo: future.current.length > 0,
     hydrated,
+    peekUndoSeq: () => pastSeq.current.at(-1),
+    peekRedoSeq: () => futureSeq.current[0],
+    clearRedo: () => {
+      future.current = [];
+      futureSeq.current = [];
+    },
   };
 }

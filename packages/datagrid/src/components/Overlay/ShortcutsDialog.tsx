@@ -5,6 +5,7 @@ import { useFormatForDisplay } from '@tanstack/react-hotkeys';
 import { useGridUi } from '../GridContext';
 import { resolveHotkeys } from '../../features/hotkeys/useGridHotkeys';
 import { IconClose } from '../Icons';
+import type { EditingInternal } from '../../features/editing/useCellEditing';
 
 /** The "?" dialog listing every keyboard shortcut. Traps focus and restores it on close. */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -28,7 +29,17 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     [t.shortcutLabels.sortHeader ?? '', format('Enter')],
     [t.shortcutLabels.multiSort ?? '', format('Shift+Enter')],
   ];
+  const editable = (grid.editing as EditingInternal<Record<string, unknown>>).hasEditableColumns;
+  if (editable) {
+    rows.push(
+      [t.shortcutLabels.edit ?? '', `${format('Enter')} · F2`],
+      [t.shortcutLabels.cancelEdit ?? '', format('Escape')],
+      [t.shortcutLabels.nextCell ?? '', format('Tab')],
+    );
+  }
   for (const [action, hotkey] of Object.entries(bindings)) {
+    // Paste and clear only do something when a column is editable.
+    if (!editable && (action === 'paste' || action === 'clearCells')) continue;
     if (hotkey) rows.push([t.shortcutLabels[action] ?? action, format(hotkey as Parameters<typeof format>[0])]);
   }
 

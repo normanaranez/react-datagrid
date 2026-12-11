@@ -26,6 +26,10 @@ export interface GridUiContextValue<TData extends RowData = RowData> {
   filterOpenFor: string | null;
   setFilterOpenFor: (id: string | null) => void;
   autosize: (columnIds?: string[]) => void;
+  /** Focuses a grid cell (e.g. after an editor closes). */
+  focusCell: (rowId: string, columnId: string) => void;
+  /** Row editing: moves to the row's next or previous editor without saving. */
+  moveRowEditor: (rowId: string, columnId: string, move: 'next' | 'previous') => void;
   exportData: (options: ExportOptions) => Promise<void>;
   exportProgress: { loaded: number; total?: number } | null;
   cancelExport: () => void;
