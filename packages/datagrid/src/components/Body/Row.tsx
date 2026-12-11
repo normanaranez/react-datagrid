@@ -73,7 +73,8 @@ export function Row<TData extends RowData>({ row, index, start, selected, detail
       aria-rowindex={headerRowCount + index + 1}
       aria-level={grid.tree || grid.grouped ? row.depth + 1 : undefined}
       aria-selected={options.selectionMode && options.selectionMode !== 'none' ? selected : undefined}
-      aria-expanded={row.getCanExpand() || detail !== undefined ? row.getIsExpanded() : undefined}
+      // Rows may only be aria-expanded in a treegrid; master-detail puts it on the expand button.
+      aria-expanded={(grid.tree || grid.grouped) && row.getCanExpand() ? row.getIsExpanded() : undefined}
       data-index={index}
       data-row-id={row.id}
       ref={dynamicRowHeight || detail ? rowVirtualizer.measureElement : undefined}

@@ -68,7 +68,8 @@ An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack
 - **Cell editing** — text, number, date, select, checkbox and custom editors; validation;
   async saves with saving and error states; paste from Excel or Sheets, clear a range, and
   undo/redo; a row editing mode.
-- **Phase 2 (in progress)** — master/detail rows.
+- **Master-detail** — expand a row into a panel with anything in it (a form, a chart, a nested
+  grid); one or many open at once, per-row `hasDetail`, and keyboard access in and out of the panel.
 - **React Query adapter** — `@normanaranez/react-gridwise/react-query` for cached infinite loading.
 - **Headless** — `@normanaranez/react-gridwise/headless` exposes `useDataGrid` and the virtualization,
   filter, selection, clipboard, export and persistence helpers without any markup.
@@ -80,7 +81,7 @@ The features other grids charge for, compared with the free tiers of AG Grid, MU
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/compare-dark.png">
-  <img alt="Feature comparison of GridWise with the free tiers of AG Grid Community, MUI X Data Grid and TanStack Table. AG Grid Community needs Enterprise for set filters, row grouping, tree data, Excel export and cell range selection; MUI X needs Pro or Premium for multi-column sorting, row grouping, tree data and Excel export. GridWise includes all of these free, along with cell editing. Master-detail rows are not in GridWise yet." src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/compare-light.png" width="100%">
+  <img alt="Feature comparison of GridWise with the free tiers of AG Grid Community, MUI X Data Grid and TanStack Table. AG Grid Community needs Enterprise for set filters, row grouping, tree data, Excel export and cell range selection; MUI X needs Pro or Premium for multi-column sorting, row grouping, tree data and Excel export. GridWise includes all of these free, along with cell editing and master-detail rows." src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/.github/assets/compare-light.png" width="100%">
 </picture>
 
 <sub>Free tiers only, checked 11 December 2026. The <a href="https://normanaranez.github.io/react-gridwise/">documentation home page</a> links the source for every row.</sub>

@@ -491,10 +491,19 @@ export interface DataGridProps<TData extends RowData> {
   onCellsEdit?: (edits: CellEditParams<TData>[]) => Promise<void> | void;
   /** 'cell' edits one cell at a time; 'row' edits every editable cell of a row together and saves them as one batch. @default 'cell' */
   editMode?: 'cell' | 'row';
-  /* Phase 2 */
+  /**
+   * Renders a detail panel under a row when it's expanded (master-detail). Adds an expand column. Ignored with
+   * `treeData`, and turns row grouping off.
+   */
   renderDetail?: (row: GridRow<TData>) => ReactNode;
+  /** Which rows have a detail panel. Other rows get no expand arrow and can't be expanded. Default: every row. */
+  hasDetail?: BivariantFn<[row: TData], boolean>;
+  /** Detail panel height: `'auto'` fits the content; a number fixes the height and the panel scrolls. @default 'auto' */
   detailHeight?: 'auto' | number;
+  /** `'single'` keeps at most one detail panel open. @default 'multiple' */
   expandMode?: 'single' | 'multiple';
+  /** Called when a detail panel opens or closes, by the user or from code. */
+  onDetailToggle?: BivariantFn<[row: TData, expanded: boolean], void>;
   showGroupPanel?: boolean;
   showFooterTotals?: boolean;
   /**
@@ -594,10 +603,12 @@ export interface DataGridRef<TData extends RowData> {
   scrollToRow: (index: number) => void;
   refresh: () => void;
   focus: () => void;
-  /** Tree data: expand every parent row. */
+  /** Tree data: expands every parent row. Master-detail: opens every detail panel (`expandMode: 'multiple'` only). */
   expandAll: () => void;
-  /** Tree data: collapse every parent row. */
+  /** Tree data: collapses every parent row. Master-detail: closes every detail panel. */
   collapseAll: () => void;
+  /** Master-detail: opens or closes a row's detail panel. Respects `hasDetail` and `expandMode`. */
+  setDetailExpanded: (rowId: string, expanded: boolean) => void;
   /** Opens the editor on a cell (cell mode) or on the cell's row (row mode). No-op when the cell isn't editable. */
   startEditing: (rowId: string, columnId: string) => void;
   /** Closes the open editor: commits by default, or discards with `{ cancel: true }`. */

@@ -234,5 +234,40 @@ export async function savePerson(id: string, columnId: string, value: unknown): 
   if (person) (person as unknown as Record<string, unknown>)[columnId] = value;
 }
 
+export interface Order {
+  id: string;
+  product: string;
+  quantity: number;
+  total: number;
+  date: string;
+}
+
+const PRODUCTS = ['Keyboard', 'Monitor', 'Dock', 'Webcam', 'Headset', 'Laptop stand', 'Mouse', 'Desk lamp'];
+
+/** Simulated per-person order history for the master-detail examples (deterministic, 0–8 orders, ~300 ms). */
+export async function fetchOrders(personId: string): Promise<Order[]> {
+  await sleep(300);
+  return ordersFor(personId);
+}
+
+/** The same orders, synchronously (for counts shown in the master row). */
+export function ordersFor(personId: string): Order[] {
+  const n = Number(personId.replace(/\D/g, '')) || 1;
+  const rand = mulberry32(n * 7919);
+  const count = Math.floor(rand() * 9);
+  return Array.from({ length: count }, (_, i) => {
+    const quantity = 1 + Math.floor(rand() * 4);
+    const price = [49, 189, 129, 69, 89, 39, 19, 29][Math.floor(rand() * 8)] as number;
+    const date = new Date(Date.UTC(2026, 0, 1) + Math.floor(rand() * 340) * 86_400_000);
+    return {
+      id: `${personId}-o${i + 1}`,
+      product: PRODUCTS[Math.floor(rand() * PRODUCTS.length)] as string,
+      quantity,
+      total: quantity * price,
+      date: date.toISOString().slice(0, 10),
+    };
+  });
+}
+
 export const currency = (locale = 'en-US') =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
