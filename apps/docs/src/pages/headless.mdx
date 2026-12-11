@@ -1,6 +1,6 @@
 # Headless
 
-`useDataGrid` from `@normanaranez/react-gridwise/headless` is the grid without its UI. You get the TanStack table, the rows, the config with persistence and undo, selection, views and all the column actions, and you render whatever markup you like.
+`useDataGrid` from `@normanaranez/react-gridwise/headless` is the grid without its UI. You get the TanStack table, the rows, the config with persistence, undo and redo, selection, views and all the column actions, and you render whatever markup you like.
 
 <Example name="Headless" />
 
@@ -8,4 +8,17 @@
 
 <PropsTable of="GridActions" />
 
-The headless entry also exports the pure helpers: column-tree moves, filter matching, CSV and TSV writers, config validation and storage adapters.
+## Undo and redo
+
+`grid.history` is the same timeline the built-in grid uses: cell edits and layout changes, in the order they happened.
+
+```tsx
+<button disabled={!grid.history.canUndo} onClick={grid.history.undo}>Undo</button>
+<button disabled={!grid.history.canRedo} onClick={grid.history.redo}>Redo</button>
+```
+
+## Helpers
+
+The headless entry also exports the pure helpers: filter matching (`matchFilter`, `matchGlobal`, …), row selection helpers, CSV and TSV writers (`toCsv`, `toTsv`, `parseTsv`), `configsEqual` and the storage adapters. Every type on the instance (`GridConfigApi`, `RowSelectionApi`, `TreeState`, …) is exported too.
+
+Other helpers that used to be exported (column-tree moves, `useGridConfig`, `useViews`, `sanitizeConfig`, …) are deprecated and will be removed in 1.0.
