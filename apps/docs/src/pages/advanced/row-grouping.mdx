@@ -101,12 +101,12 @@ When a last-level group opens, `fetchPage` is called with `groupKeys` set to its
 
 How it behaves:
 
-- Each level is paged: when the last loaded group comes within `loadMoreThreshold` rows of the screen, the next page of groups loads. An empty page that still has a `nextCursor` loads the one after it.
+- Each level is paged: when the last loaded group comes within `loadMoreThreshold` rows of the screen, the next page of groups loads. An empty page that still has a `nextCursor` loads the one after it. If that `nextCursor` is the same cursor it was asked for, paging stops with an error (the locale's `serverCursorStuck` text) and **Retry**, instead of asking forever.
 - At most 6 requests run at once. A change to sorting, filters, search or grouping cancels every request in flight and starts again; groups that were open stay open and reload.
 - A group that fails to load shows **Couldn't load this group.** with a **Retry** button. If the top level fails, the grid shows its usual error state.
 - `groupDefaultExpanded` never opens a last-level group on the server, so it never loads rows on its own.
 - The footer combines the top-level groups' `aggregates`: sums, counts, minimums and maximums directly, and averages weighted by each group's `count`. Custom aggregation functions can't be combined, so their footer cell stays empty.
-- "Expand all" opens every level that holds groups, never a last level, so it doesn't load rows. Those groups say they're closed until you open them.
+- "Expand all" opens every level that holds groups, never a last level, so it doesn't load rows. Those groups say they're closed until you open them. In headless code, open and close server groups with TanStack's own `row.toggleExpanded()`: the grid routes it so this works after "Expand all" too.
 - A result without a `groups` array (or, from `fetchPage`, a `rows` array) is treated as a failed request, with **Retry**.
 - `getRowId` must not depend on the row's index: on the server, the same row can sit at a different index each time it loads.
 - Without `fetchGroups`, grouped server data groups only the rows loaded so far, and a warning in development says so.

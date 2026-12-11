@@ -3008,6 +3008,12 @@
         "description": "Shown when a server group's rows or subgroups fail to load."
       },
       {
+        "name": "serverCursorStuck",
+        "type": "string",
+        "optional": false,
+        "description": "Shown when the server keeps returning an empty page with the same `nextCursor`, so paging stops."
+      },
+      {
         "name": "rowGroups",
         "type": "string",
         "optional": false,
