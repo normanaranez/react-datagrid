@@ -28,6 +28,16 @@
   "bugs": {
     "url": "https://github.com/normanaranez/react-gridwise/issues"
   },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/normanaranez"
+    },
+    {
+      "type": "buymeacoffee",
+      "url": "https://buymeacoffee.com/normanaranez"
+    }
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"

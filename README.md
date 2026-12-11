@@ -12,6 +12,8 @@
 [![npm version](https://img.shields.io/npm/v/@normanaranez/react-gridwise)](https://www.npmjs.com/package/@normanaranez/react-gridwise)
 [![license: MIT](https://img.shields.io/npm/l/@normanaranez/react-gridwise)](https://github.com/normanaranez/react-gridwise/blob/master/LICENSE)
 [![docs](https://img.shields.io/badge/docs-live%20demo-3355ff)](https://normanaranez.github.io/react-gridwise/)
+[![Sponsor](https://img.shields.io/badge/Sponsor-♥-ea4aaa?logo=github)](https://github.com/sponsors/normanaranez)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-☕-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/normanaranez)
 
 An AG Grid-style data grid for React, built on [TanStack Table](https://tanstack.com/table),
 [TanStack Virtual](https://tanstack.com/virtual) and Tailwind CSS. Ships a batteries-included
@@ -291,6 +293,15 @@ Contributions are welcome! Please read [CONTRIBUTING.md](https://github.com/norm
   [`examples/repro-template`](https://github.com/normanaranez/react-gridwise/tree/master/examples/repro-template).
 - Have a question? Ask in [Discussions](https://github.com/normanaranez/react-gridwise/discussions).
 - Security issue? See [SECURITY.md](https://github.com/normanaranez/react-gridwise/blob/master/SECURITY.md) — please don't open a public issue.
+
+## Support this project
+
+GridWise is free and open source, built and maintained in my spare time. If it saves you time or
+powers something you ship, your support helps keep it maintained, fixed and growing with new features.
+Thank you!
+
+- ❤️ [Sponsor on GitHub](https://github.com/sponsors/normanaranez)
+- ☕ [Buy me a coffee](https://buymeacoffee.com/normanaranez)
 
 ## License
 
