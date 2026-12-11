@@ -1,0 +1,106 @@
+/*
+ * GridWise brand tokens. Every colour on the site comes from the logo; see
+ * docs/superpowers/specs/2026-12-11-docs-redesign-design.md for the contrast rules
+ * (light-mode links and focus use blue-700, mint is never text on light backgrounds).
+ */
+@theme {
+  --color-gw-navy-950: #010a21;
+  --color-gw-navy-900: #01154c;
+  --color-gw-navy-800: #002474;
+  --color-gw-blue-900: #0a3574;
+  --color-gw-blue-800: #0c499a;
+  --color-gw-blue-700: #136cd7;
+  --color-gw-blue-600: #016bf8;
+  --color-gw-blue-500: #027cfe;
+  --color-gw-blue-400: #009af9;
+  --color-gw-mint-500: #01d6b8;
+  --color-gw-mint-400: #30f5c4;
+  --color-gw-ink: #0b1b3f;
+  --color-gw-tint: #f5f8ff;
+
+  --font-display: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Semantic tokens: components use these, so light and dark switch in one place. */
+@theme inline {
+  --color-page: var(--gw-page);
+  --color-surface: var(--gw-surface);
+  --color-surface-2: var(--gw-surface-2);
+  --color-line: var(--gw-line);
+  --color-line-strong: var(--gw-line-strong);
+  --color-fg: var(--gw-fg);
+  --color-fg-muted: var(--gw-fg-muted);
+  --color-heading: var(--gw-heading);
+  --color-link: var(--gw-link);
+  --color-focus: var(--gw-focus);
+  --color-hover: var(--gw-hover);
+  --color-selected: var(--gw-selected);
+}
+
+:root {
+  --gw-navy-950: #010a21;
+  --gw-navy-900: #01154c;
+  --gw-navy-800: #002474;
+  --gw-blue-900: #0a3574;
+  --gw-blue-800: #0c499a;
+  --gw-blue-700: #136cd7;
+  --gw-blue-600: #016bf8;
+  --gw-blue-500: #027cfe;
+  --gw-blue-400: #009af9;
+  --gw-mint-500: #01d6b8;
+  --gw-mint-400: #30f5c4;
+  --gw-white: #ffffff;
+  --gw-ink: #0b1b3f;
+
+  --gw-gradient-primary: linear-gradient(135deg, #016bf8 0%, #027cfe 50%, #009af9 100%);
+  --gw-gradient-growth: linear-gradient(135deg, #01d6b8 0%, #30f5c4 100%);
+  /* Button fill: white text stays above 4.5:1 across the whole gradient. */
+  --gw-gradient-button: linear-gradient(135deg, #136cd7 0%, #016bf8 100%);
+  --gw-gradient-card: linear-gradient(180deg, #01154c 0%, #010a21 100%);
+
+  --gw-shadow-card: 0 1px 2px rgb(11 27 63 / 0.06), 0 8px 24px -12px rgb(11 27 63 / 0.18);
+  --gw-shadow-glow: 0 0 0 1px rgb(2 124 254 / 0.35), 0 8px 32px -6px rgb(2 124 254 / 0.55);
+
+  /* Light mode */
+  --gw-page: #ffffff;
+  --gw-surface: #f5f8ff;
+  --gw-surface-2: #ffffff;
+  --gw-line: rgb(11 27 63 / 0.1);
+  --gw-line-strong: rgb(11 27 63 / 0.18);
+  --gw-fg: #0b1b3f;
+  --gw-fg-muted: rgb(11 27 63 / 0.7);
+  --gw-heading: #0b1b3f;
+  --gw-link: #136cd7;
+  --gw-focus: #136cd7;
+  --gw-hover: rgb(1 107 248 / 0.06);
+  --gw-selected: rgb(2 124 254 / 0.1);
+  --gw-glow-opacity: 0.1;
+
+  color-scheme: light;
+}
+
+.dark {
+  --gw-page: #010a21;
+  --gw-surface: #01154c;
+  --gw-surface-2: #01154c;
+  --gw-line: #002474;
+  --gw-line-strong: #0a3574;
+  --gw-fg: rgb(255 255 255 / 0.8);
+  --gw-fg-muted: rgb(255 255 255 / 0.62);
+  --gw-heading: #ffffff;
+  --gw-link: #009af9;
+  --gw-focus: #30f5c4;
+  --gw-hover: rgb(10 53 116 / 0.55);
+  --gw-selected: rgb(2 124 254 / 0.15);
+  --gw-glow-opacity: 0.18;
+  --gw-shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.8);
+
+  color-scheme: dark;
+}

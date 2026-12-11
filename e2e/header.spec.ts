@@ -15,12 +15,14 @@ test('header links to npm and GitHub with live download and star counts', async 
   const npm = header.getByRole('link', { name: /npm/ });
   await expect(npm).toHaveAttribute('href', 'https://www.npmjs.com/package/@normanaranez/react-gridwise');
   await expect(npm).toContainText('1.2K');
-  await expect(npm).toHaveAccessibleName('npm package, 1,234 downloads last week');
+  await expect(npm).toHaveAccessibleName('npm package, 1.2K downloads last week');
+  await expect(npm).toHaveAttribute('title', '1,234 downloads last week');
 
   const github = header.getByRole('link', { name: /GitHub/ });
   await expect(github).toHaveAttribute('href', 'https://github.com/normanaranez/react-gridwise');
   await expect(github).toContainText('1.5K');
-  await expect(github).toHaveAccessibleName('GitHub repository, 1,520 stars');
+  await expect(github).toHaveAccessibleName('GitHub repository, 1.5K stars');
+  await expect(github).toHaveAttribute('title', '1,520 stars on GitHub');
 });
 
 test('header links still show when the counts are unavailable', async ({ page }) => {

@@ -1,28 +1,117 @@
 @import 'tailwindcss';
+@import './styles/tokens.css';
 @source '../../../packages/datagrid/src';
 @custom-variant dark (&:where(.dark, .dark *));
 
-html {
-  scroll-padding-top: 4.5rem;
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    background: var(--gw-page);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--gw-page);
+    color: var(--gw-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--gw-heading);
+    letter-spacing: -0.02em;
+  }
+  code,
+  kbd,
+  pre {
+    font-family: var(--font-mono);
+  }
+  :focus-visible {
+    outline: 2px solid var(--gw-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(2 124 254 / 0.3);
+  }
 }
 
-/* Minimal typography for MDX pages. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gradient text for the highlight word in headlines (large text only: it is 3:1, not 4.5:1, on white). */
+.gw-gradient-text {
+  background: var(--gw-gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Primary call to action: brand gradient, white text, blue glow on hover. */
+.gw-btn-primary {
+  background: var(--gw-gradient-button);
+  background-size: 160% 160%;
+  background-position: 0% 50%;
+  color: #fff;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset;
+  transition:
+    background-position 0.6s var(--ease-out-soft),
+    box-shadow 0.25s ease,
+    transform 0.25s var(--ease-out-soft);
+}
+.gw-btn-primary:hover {
+  background-position: 100% 50%;
+  box-shadow: var(--gw-shadow-glow);
+  transform: translateY(-1px);
+}
+
+/* Card surface: navy gradient in dark mode, white in light mode, 1px border. */
+.gw-card {
+  border: 1px solid var(--gw-line);
+  border-radius: var(--radius-card);
+  background: var(--gw-surface-2);
+  box-shadow: var(--gw-shadow-card);
+}
+.dark .gw-card {
+  background: var(--gw-gradient-card);
+}
+
+/* Glass: header and floating panels only. */
+.gw-glass {
+  background: color-mix(in srgb, var(--gw-page) 90%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* Typography for MDX pages. */
 .prose-docs {
-  line-height: 1.7;
+  line-height: 1.75;
+  font-size: 0.975rem;
 }
 .prose-docs > h1 {
-  @apply mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white;
+  @apply mb-3 text-4xl font-extrabold tracking-tight;
 }
 .prose-docs > h2 {
-  @apply mt-10 mb-3 border-b border-zinc-200 pb-1 text-2xl font-semibold text-zinc-900 dark:border-zinc-800 dark:text-white;
+  @apply mt-12 mb-3 border-b border-line pb-2 text-2xl font-bold;
 }
 .prose-docs > h3 {
-  @apply mt-6 mb-2 text-lg font-semibold text-zinc-900 dark:text-white;
+  @apply mt-8 mb-2 text-lg font-bold;
 }
 .prose-docs > p,
 .prose-docs > ul,
 .prose-docs > ol {
-  @apply my-3;
+  @apply my-4;
 }
 .prose-docs > ul {
   @apply list-disc ps-6;
@@ -30,27 +119,42 @@ html {
 .prose-docs > ol {
   @apply list-decimal ps-6;
 }
-.prose-docs a {
-  @apply text-blue-700 underline underline-offset-2 dark:text-blue-300;
+.prose-docs li::marker {
+  color: var(--gw-blue-500);
 }
-.prose-docs :not(pre) > code {
-  @apply rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.85em] dark:bg-zinc-800;
+.prose-docs a {
+  color: var(--gw-link);
+  @apply font-medium underline decoration-1 underline-offset-[3px];
+  text-decoration-color: color-mix(in srgb, var(--gw-link) 40%, transparent);
+}
+.prose-docs a:hover {
+  text-decoration-color: var(--gw-link);
+}
+.prose-docs strong {
+  color: var(--gw-heading);
+}
+.prose-docs :not(pre) > code:not(.not-prose *) {
+  @apply rounded-md border border-line bg-surface px-1.5 py-0.5 text-[0.85em];
+  color: var(--gw-heading);
 }
 .prose-docs > pre {
-  @apply my-4 overflow-auto rounded-lg border border-zinc-200 p-4 text-sm dark:border-zinc-800;
+  @apply my-5 overflow-auto rounded-2xl border border-line p-4 text-sm;
 }
 .prose-docs > table {
-  @apply my-4 w-full border-collapse text-sm;
+  @apply my-5 block w-full overflow-x-auto border-collapse text-sm;
 }
 .prose-docs > table th,
 .prose-docs > table td {
-  @apply border border-zinc-200 px-3 py-1.5 text-start align-top dark:border-zinc-800;
+  @apply border border-line px-3 py-2 text-start align-top;
 }
 .prose-docs > table th {
-  @apply bg-zinc-50 font-semibold dark:bg-zinc-900;
+  @apply bg-surface font-semibold;
+  color: var(--gw-heading);
 }
 .prose-docs blockquote {
-  @apply border-s-4 border-zinc-300 ps-4 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400;
+  @apply border-s-4 ps-4;
+  border-color: var(--gw-blue-500);
+  color: var(--gw-fg-muted);
 }
 
 /* Shiki dual themes */
@@ -58,4 +162,34 @@ html {
 .dark .shiki span {
   color: var(--shiki-dark) !important;
   background-color: var(--shiki-dark-bg) !important;
+}
+
+/* Motion (all switched off by the reduced-motion rule above). */
+@keyframes gw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gw-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes gw-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.gw-fade-in {
+  animation: gw-fade-in 0.2s ease-out;
+}
+.gw-slide-in {
+  animation: gw-slide-in 0.28s var(--ease-out-soft);
+}
+[dir='rtl'] .gw-slide-in {
+  animation-name: gw-fade-in;
+}
+.gw-page-in {
+  animation: gw-page-in 0.35s var(--ease-out-soft);
 }

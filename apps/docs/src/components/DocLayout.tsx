@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { RepoLinks } from './RepoLinks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { themes, type ThemeName } from '@normanaranez/react-gridwise';
-import { nav } from '../nav';
-
-const BASE = import.meta.env.BASE_URL;
-import { useDocsSettings } from './DocsSettings';
+import { allPages, nav } from '../nav';
+import { RepoLinks } from './RepoLinks';
+import { ExampleSettings } from './site/ExampleSettings';
+import { CloseIcon } from './site/Icons';
+import { SiteFooter } from './site/SiteFooter';
+import { SiteHeader } from './site/SiteHeader';
+import { SponsorButton } from './site/SponsorButton';
 
 function Toc() {
   const location = useLocation();
@@ -19,12 +20,12 @@ function Toc() {
   }, [location.pathname]);
   if (headings.length < 2) return null;
   return (
-    <nav aria-label="On this page" className="sticky top-20 hidden max-h-[calc(100vh-6rem)] w-56 shrink-0 overflow-auto text-sm xl:block">
-      <p className="mb-2 font-semibold text-zinc-900 dark:text-zinc-100">On this page</p>
-      <ul className="space-y-1.5">
+    <nav aria-label="On this page" className="sticky top-24 hidden max-h-[calc(100vh-7rem)] w-56 shrink-0 overflow-auto text-sm xl:block">
+      <p className="mb-3 text-xs font-bold tracking-wider text-heading uppercase">On this page</p>
+      <ul className="space-y-2 border-s border-line">
         {headings.map((h) => (
-          <li key={h.id} className={h.level === 3 ? 'ps-3' : ''}>
-            <a href={`#${h.id}`} className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+          <li key={h.id} className={h.level === 3 ? 'ps-6' : 'ps-3'}>
+            <a href={`#${h.id}`} className="-ms-px block text-fg-muted transition-colors hover:text-heading">
               {h.text}
             </a>
           </li>
@@ -48,20 +49,20 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
     [q],
   );
   return (
-    <nav aria-label="Documentation" className="flex flex-col gap-4 text-sm">
+    <nav aria-label="Documentation" className="flex flex-col gap-6 text-sm">
       <input
         type="search"
         aria-label="Search documentation"
-        placeholder="Search docs…"
+        placeholder="Filter pages…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"
+        className="h-9 w-full rounded-[var(--radius-control)] border border-line bg-page px-3 text-heading placeholder:text-fg-muted"
       />
-      {sections.length === 0 ? <p className="text-zinc-500">No pages match “{query}”.</p> : null}
+      {sections.length === 0 ? <p className="text-fg-muted">No pages match “{query}”.</p> : null}
       {sections.map((section) => (
         <div key={section.title}>
-          <p className="mb-1.5 font-semibold text-zinc-900 dark:text-zinc-100">{section.title}</p>
-          <ul className="space-y-0.5 border-s border-zinc-200 dark:border-zinc-800">
+          <p className="mb-2 text-xs font-bold tracking-wider text-heading uppercase">{section.title}</p>
+          <ul className="space-y-0.5 border-s border-line">
             {section.pages.map((p) => (
               <li key={p.slug}>
                 <NavLink
@@ -69,14 +70,14 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                   end
                   onClick={onNavigate}
                   className={({ isActive }) =>
-                    `-ms-px flex items-center gap-2 border-s py-1 ps-3 ${isActive ? 'border-blue-600 font-medium text-blue-700 dark:border-blue-400 dark:text-blue-300' : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'}`
+                    `-ms-px flex items-center gap-2 border-s-2 py-1.5 ps-3 transition-colors ${
+                      isActive ? 'border-gw-blue-500 font-semibold text-link' : 'border-transparent text-fg-muted hover:border-line-strong hover:text-heading'
+                    }`
                   }
                 >
                   {p.title}
                   {p.advanced ? (
-                    <span className="rounded bg-amber-100 px-1.5 text-[10px] font-semibold uppercase text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-                      Advanced
-                    </span>
+                    <span className="rounded-full border border-line px-1.5 text-[10px] font-semibold tracking-wide text-fg-muted uppercase">Advanced</span>
                   ) : null}
                 </NavLink>
               </li>
@@ -88,93 +89,96 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Slide-out navigation for small screens. */
+function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>('button, a, input')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+      opener?.focus();
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden">
+      <div className="gw-fade-in absolute inset-0 bg-gw-navy-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div
+        id="site-drawer"
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation"
+        className="gw-slide-in absolute inset-y-0 start-0 flex w-[min(20rem,88vw)] flex-col gap-5 overflow-auto border-e border-line bg-page p-4"
+      >
+        <div className="flex items-center justify-between">
+          <span className="font-display font-bold text-heading">Menu</span>
+          <button type="button" aria-label="Close navigation" onClick={onClose} className="flex size-9 items-center justify-center rounded-[var(--radius-control)] text-heading hover:bg-hover">
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <RepoLinks />
+          <SponsorButton />
+        </div>
+        <ExampleSettings showLabel />
+        <SideNav onNavigate={onClose} />
+      </div>
+    </div>
+  );
+}
+
 export function DocLayout() {
-  const settings = useDocsSettings();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Stable, so the drawer's focus effect runs only when it opens or closes.
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const location = useLocation();
+  const slug = location.pathname.replace(/^\/|\/$/g, '');
+  const page = allPages.find((p) => p.slug === slug);
+  const full = page?.layout === 'full';
+
   useEffect(() => {
     if (!location.hash) window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
   return (
-    <div className="min-h-screen bg-white text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900">
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-[var(--radius-control)] focus:bg-page focus:px-4 focus:py-2 focus:font-semibold focus:text-heading focus:shadow-lg"
+      >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
-        <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-3 px-4">
-          <button
-            type="button"
-            className="rounded-md p-2 lg:hidden"
-            aria-label="Open navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            ☰
-          </button>
-          <NavLink to="/" aria-label="GridWise home" className="flex shrink-0 items-center">
-            {/* The navy lettering disappears on dark backgrounds, so dark mode uses a light-lettered copy. */}
-            <img src={`${BASE}logo_with_name.png`} alt="" width={136} height={28} className="h-7 w-auto dark:hidden" />
-            <img src={`${BASE}logo_with_name_dark.png`} alt="" width={136} height={28} className="hidden h-7 w-auto dark:block" />
-          </NavLink>
-          <span className="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 sm:inline dark:bg-zinc-800 dark:text-zinc-300">v{__LIB_VERSION__}</span>
-          <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">
-            <label className="flex items-center gap-1.5">
-              <span className="hidden text-zinc-500 md:inline">Grid theme</span>
-              <select
-                aria-label="Grid theme for examples"
-                value={settings.themeName}
-                onChange={(e) => settings.setThemeName(e.target.value as ThemeName)}
-                className="h-8 rounded-md border border-zinc-300 bg-white px-2 dark:border-zinc-700 dark:bg-zinc-900"
-              >
-                {(Object.keys(themes) as ThemeName[]).map((t) => (
-                  <option key={t} value={t}>
-                    {t === 'antd' ? 'Ant Design' : t === 'shadcn' ? 'shadcn/ui' : t[0]?.toUpperCase() + t.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              aria-pressed={settings.colorMode === 'dark'}
-              onClick={() => settings.setColorMode(settings.colorMode === 'dark' ? 'light' : 'dark')}
-              className="h-8 rounded-md border border-zinc-300 px-2.5 dark:border-zinc-700"
-            >
-              {settings.colorMode === 'dark' ? 'Dark' : 'Light'}
-            </button>
-            <button
-              type="button"
-              aria-pressed={settings.dir === 'rtl'}
-              onClick={() => settings.setDir(settings.dir === 'rtl' ? 'ltr' : 'rtl')}
-              className="h-8 rounded-md border border-zinc-300 px-2.5 dark:border-zinc-700"
-            >
-              {settings.dir.toUpperCase()}
-            </button>
-            {/* On phones the header is full; the links move into the ☰ menu. */}
-            <div className="hidden sm:block">
-              <RepoLinks />
-            </div>
+      <SiteHeader menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
+      <Drawer open={menuOpen} onClose={closeMenu} />
+      {full ? (
+        <main id="content" key={location.pathname} className="gw-page-in flex-1">
+          <Outlet />
+        </main>
+      ) : (
+        <div className="mx-auto flex w-full max-w-[90rem] flex-1 gap-10 px-4 sm:px-6">
+          <aside className="hidden w-60 shrink-0 lg:sticky lg:top-16 lg:block lg:h-[calc(100vh-4rem)] lg:overflow-auto lg:py-8 lg:pe-2">
+            <SideNav />
+          </aside>
+          <main id="content" className="min-w-0 flex-1 py-10">
+            <article key={location.pathname} className="gw-page-in prose-docs max-w-none">
+              <Outlet />
+            </article>
+          </main>
+          <div className="py-10">
+            <Toc />
           </div>
         </div>
-      </header>
-      <div className="mx-auto flex max-w-[90rem] gap-8 px-4">
-        <aside className={`${menuOpen ? 'fixed inset-0 top-14 z-30 block overflow-auto bg-white p-4 dark:bg-zinc-950' : 'hidden'} w-64 shrink-0 lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:overflow-auto lg:py-6`}>
-          {menuOpen ? (
-            <div className="mb-4 sm:hidden">
-              <RepoLinks />
-            </div>
-          ) : null}
-          <SideNav onNavigate={() => setMenuOpen(false)} />
-        </aside>
-        <main id="content" className="min-w-0 flex-1 py-8">
-          <article className="prose-docs max-w-none">
-            <Outlet />
-          </article>
-        </main>
-        <div className="py-8">
-          <Toc />
-        </div>
-      </div>
+      )}
+      <SiteFooter />
     </div>
   );
 }

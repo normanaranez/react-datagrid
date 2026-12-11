@@ -66,47 +66,48 @@ function useRepoStats(): Stats {
   return stats;
 }
 
-const NpmIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-    <path fill="#cb3837" d="M0 0h16v16H0z" />
-    <path fill="#fff" d="M3 3h10v10h-2.5V5.5H8V13H3z" />
+// Single-colour marks: the site only uses colours from the GridWise logo.
+export const NpmIcon = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor">
+    <path fillRule="evenodd" d="M0 0h16v16H0zM3 3v10h5V5.5h2.5V13H13V3z" />
   </svg>
 );
 
-const GithubIcon = () => (
+export const GithubIcon = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor">
     <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
   </svg>
 );
 
-const StarIcon = () => (
+export const StarIcon = () => (
   <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false" fill="currentColor">
     <path d="M8 .25a.75.75 0 01.67.42l1.88 3.81 4.2.61a.75.75 0 01.42 1.28l-3.04 2.96.72 4.19a.75.75 0 01-1.09.79L8 12.33l-3.76 1.98a.75.75 0 01-1.09-.79l.72-4.19L.83 6.37a.75.75 0 01.42-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z" />
   </svg>
 );
 
 const linkClass =
-  'flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 px-2 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800';
-const countClass = 'tabular-nums text-xs text-zinc-500 dark:text-zinc-400';
+  'flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 text-heading transition-colors hover:bg-hover';
+const countClass = 'tabular-nums text-xs text-fg-muted';
 
 /** Header links to the npm package and the GitHub repo, with weekly downloads and stars. */
 export function RepoLinks() {
   const { downloads, stars } = useRepoStats();
   return (
     <div className="flex items-center gap-2">
+      {/* The accessible name is built from the visible text plus hidden words, so it always contains what's on screen. */}
       <a
         href={NPM_URL}
         target="_blank"
         rel="noreferrer"
         className={linkClass}
-        aria-label={downloads === undefined ? 'npm package' : `npm package, ${full.format(downloads)} downloads last week`}
         title={downloads === undefined ? 'npm package' : `${full.format(downloads)} downloads last week`}
       >
         <NpmIcon />
+        <span className="sr-only">npm package{downloads !== undefined ? ', ' : ''}</span>
         {downloads !== undefined ? (
           <span className={countClass}>
             {compact.format(downloads)}
-            <span className="hidden sm:inline">/wk</span>
+            <span className="sr-only"> downloads last week</span>
           </span>
         ) : null}
       </a>
@@ -115,14 +116,15 @@ export function RepoLinks() {
         target="_blank"
         rel="noreferrer"
         className={linkClass}
-        aria-label={stars === undefined ? 'GitHub repository' : `GitHub repository, ${full.format(stars)} stars`}
         title={stars === undefined ? 'GitHub repository' : `${full.format(stars)} stars on GitHub`}
       >
         <GithubIcon />
+        <span className="sr-only">GitHub repository{stars !== undefined ? ', ' : ''}</span>
         {stars !== undefined ? (
           <span className={`flex items-center gap-0.5 ${countClass}`}>
             <StarIcon />
             {compact.format(stars)}
+            <span className="sr-only"> stars</span>
           </span>
         ) : null}
       </a>

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router';
 import { Example } from './Example';
+import { InstallTabs } from './InstallTabs';
 import { PropsTable } from './PropsTable';
 
 /** Element overrides for MDX pages: internal links use the router. */
@@ -8,6 +9,7 @@ export const mdxComponents = {
   a: ({ href = '', ...props }: ComponentProps<'a'>) =>
     href.startsWith('/') ? <Link to={href} {...props} /> : <a href={href} target="_blank" rel="noreferrer" {...props} />,
   Example,
+  InstallTabs,
   PropsTable,
   Callout,
   AdvancedBadge,
@@ -37,5 +39,5 @@ export function AdvancedBadge() {
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border border-zinc-300 bg-zinc-50 px-1.5 py-0.5 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900">{children}</kbd>;
+  return <kbd className="rounded-md border border-b-2 border-line bg-surface px-1.5 py-0.5 font-mono text-xs text-heading">{children}</kbd>;
 }

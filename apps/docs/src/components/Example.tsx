@@ -14,7 +14,7 @@ export function Example({ name, title }: { name: string; title?: string }) {
     const Lazy = lazy(load);
     return function ExamplePreview() {
       return (
-        <Suspense fallback={<div className="h-40 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />}>
+        <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-surface" role="status" aria-label="Loading example" />}>
           <Lazy />
         </Suspense>
       );

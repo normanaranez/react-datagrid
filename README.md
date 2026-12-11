@@ -103,6 +103,10 @@ nothing is built into the library.
 npm install @normanaranez/react-gridwise
 # or
 pnpm add @normanaranez/react-gridwise
+# or
+yarn add @normanaranez/react-gridwise
+# or
+bun add @normanaranez/react-gridwise
 ```
 
 Peer dependencies: `react` and `react-dom` 18 or newer (tested with React 19). `@tanstack/react-query` 5 is

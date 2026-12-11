@@ -25,7 +25,7 @@ export function CodeBlock({ code, lang = 'tsx' }: { code: string; lang?: 'tsx' |
   }, [code, lang, colorMode]);
 
   return (
-    <div className="group relative my-4 overflow-hidden rounded-lg border border-zinc-200 text-sm dark:border-zinc-800">
+    <div className="group relative my-4 overflow-hidden rounded-2xl border border-line text-sm">
       <button
         type="button"
         onClick={() => {
@@ -33,14 +33,14 @@ export function CodeBlock({ code, lang = 'tsx' }: { code: string; lang?: 'tsx' |
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}
-        className="absolute end-2 top-2 z-10 rounded-md border border-zinc-300 bg-white/90 px-2 py-1 text-xs text-zinc-700 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200"
+        className="gw-glass absolute end-2 top-2 z-10 rounded-md border border-line px-2 py-1 text-xs font-medium text-heading opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
       >
         {copied ? 'Copied' : 'Copy'}
       </button>
       {html ? (
         <div className="overflow-auto [&>pre]:p-4" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
-        <pre className="overflow-auto bg-zinc-50 p-4 dark:bg-zinc-900"><code>{code}</code></pre>
+        <pre className="overflow-auto bg-surface p-4"><code>{code}</code></pre>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DataGrid, type GridColumnDef, type GridRow, type ThemeOverrides } from '@normanaranez/react-gridwise';
+import { gridwiseTheme } from '../../brand/gridTheme';
 import { useDocsSettings } from '../DocsSettings';
 import { CELLS_PER_CHANGE, createQuotes, tick, type Quote } from './market';
 
@@ -14,7 +15,7 @@ const pct = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDi
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('en-US');
 
-/** A number that flashes green or red for a moment when its row ticks. */
+/** A number that flashes mint (up) or blue (down) for a moment when its row ticks. */
 function Flash({ row, children }: { row: GridRow<Quote>; children: React.ReactNode }) {
   const q = row.original;
   const ref = useRef<HTMLSpanElement>(null);
@@ -130,44 +131,12 @@ const columns: GridColumnDef<Quote>[] = [
   },
 ];
 
-/** Demo-only look for this grid: theme tokens from the docs, not a library preset. */
+/** The brand grid theme with a softer radius for the hero frame. */
 const marketTheme: ThemeOverrides = {
+  ...gridwiseTheme,
   name: 'overview-market',
-  light: {
-    bg: '#ffffff',
-    headerBg: '#eef2fa',
-    headerText: '#121a33',
-    border: '#dde3ee',
-    rowHover: '#f0f4fd',
-    rowStripe: '#f8faff',
-    rowSelected: '#e1e8ff',
-    text: '#121a33',
-    textMuted: '#55607a',
-    accent: '#3355ff',
-    accentText: '#ffffff',
-    radius: '14px',
-    fontSize: '13px',
-    headerFontWeight: '600',
-  },
-  dark: {
-    bg: '#0e1426',
-    headerBg: '#141c33',
-    headerText: '#e6eaf5',
-    border: '#25304d',
-    rowHover: '#18223d',
-    rowStripe: '#111930',
-    rowSelected: '#1f2b55',
-    text: '#e6eaf5',
-    textMuted: '#9aa5c0',
-    accent: '#8197ff',
-    accentText: '#0e1426',
-    menuBg: '#141c33',
-    inputBg: '#0e1426',
-    inputBorder: '#2d3a5c',
-    radius: '14px',
-    fontSize: '13px',
-    headerFontWeight: '600',
-  },
+  light: { ...gridwiseTheme.light, radius: '14px' },
+  dark: { ...gridwiseTheme.dark, radius: '14px' },
 };
 
 interface Stats {
