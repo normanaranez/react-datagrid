@@ -286,7 +286,7 @@ export function StyledShowcase() {
           theme={ledgerTheme}
           colorMode={colorMode}
           showToolbar={false}
-          enableCellSelection
+          cellSelection
           height={420}
           aria-label="Expense ledger"
         />

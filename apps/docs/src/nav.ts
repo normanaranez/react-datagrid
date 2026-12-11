@@ -80,6 +80,7 @@ export const nav: NavSection[] = [
       { slug: 'performance', title: 'Performance', keywords: 'benchmark fps' },
       { slug: 'contributing', title: 'Contributing & Support', keywords: 'bugs issues reproduction' },
       { slug: 'changelog', title: 'Changelog', keywords: 'releases versions' },
+      { slug: 'versioning', title: 'Versioning & Upgrading', keywords: 'semver deprecated breaking migration 1.0 rename' },
     ],
   },
 ];

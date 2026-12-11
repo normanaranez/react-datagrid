@@ -18,7 +18,7 @@ export default function KitchenSink() {
       height={560}
       selectionMode="multiple"
       checkboxSelection
-      enableCellSelection
+      cellSelection
       floatingFilters
       storage={storage}
       storageKey="kitchen-sink"

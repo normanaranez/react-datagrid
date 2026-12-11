@@ -11,7 +11,7 @@ interface Options {
   infinite: boolean;
   selection: 'none' | 'single' | 'multiple';
   checkboxSelection: boolean;
-  enableCellSelection: boolean;
+  cellSelection: boolean;
   floatingFilters: boolean;
   showToolbar: boolean;
   sidebar: boolean;
@@ -26,7 +26,7 @@ const initial: Options = {
   infinite: false,
   selection: 'multiple',
   checkboxSelection: true,
-  enableCellSelection: true,
+  cellSelection: true,
   floatingFilters: false,
   showToolbar: true,
   sidebar: true,
@@ -41,7 +41,7 @@ function toCode(o: Options): string {
     'getRowId={(row) => row.id}',
     o.selection !== 'none' && `selectionMode="${o.selection}"`,
     o.checkboxSelection && 'checkboxSelection',
-    o.enableCellSelection && 'enableCellSelection',
+    o.cellSelection && 'cellSelection',
     o.floatingFilters && 'floatingFilters',
     !o.showToolbar && 'showToolbar={false}',
     !o.sidebar && 'sidebar={{ enabled: false }}',
@@ -60,7 +60,7 @@ export default function Playground() {
     ['grouped', 'Grouped columns'],
     ['infinite', 'Infinite (server)'],
     ['checkboxSelection', 'Checkboxes'],
-    ['enableCellSelection', 'Cell ranges'],
+    ['cellSelection', 'Cell ranges'],
     ['floatingFilters', 'Floating filters'],
     ['showToolbar', 'Toolbar'],
     ['sidebar', 'Sidebar'],
@@ -104,7 +104,7 @@ export default function Playground() {
         height={440}
         selectionMode={o.selection}
         checkboxSelection={o.checkboxSelection}
-        enableCellSelection={o.enableCellSelection}
+        cellSelection={o.cellSelection}
         floatingFilters={o.floatingFilters}
         showToolbar={o.showToolbar}
         sidebar={{ enabled: o.sidebar }}

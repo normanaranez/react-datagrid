@@ -5,8 +5,8 @@ Each column gets a filter based on `meta.filterType` or, failing that, `meta.dat
 | Type | Operators |
 | --- | --- |
 | text | contains, does not contain, equals, starts with, ends with, blank, not blank |
-| number | `=`, `≠`, `<`, `≤`, `>`, `≥`, between, blank |
-| date | on, before, after, between, today, last 7 days, this month |
+| number | `=`, `≠`, `<`, `≤`, `>`, `≥`, between, blank, not blank |
+| date | on, before, after, between, today, last 7 days, this month, blank, not blank |
 | set | pick values from a list (searchable, with select all) |
 
 Active filters show as chips above the grid. The search box in the toolbar searches every column.
@@ -15,9 +15,11 @@ Active filters show as chips above the grid. The search box in the toolbar searc
 
 ## On the server
 
-With `fetchPage`, filters are sent to the server. Set filter options can come from `meta.filterOptions` or from `getFilterOptions(columnId)`, which may be async.
+With `fetchPage`, filters are sent to the server. Set filter options can come from `meta.filterOptions` or from `getFilterOptions(columnId, { signal, columnFilters, globalFilter })`, which may be async. `columnFilters` holds the other columns' filters, so the list can narrow to what they allow, and `signal` aborts when the filter closes.
 
 <Example name="ServerFilters" />
+
+The server receives each filter's `op` by name. Number ops are `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`, `greaterThanOrEqual`, `between`, `blank` and `notBlank`. Before 0.6 they were `eq`, `ne`, `lt`, `lte`, `gt` and `gte`; saved configs are upgraded automatically, and the short names still filter in the grid until 1.0.
 
 Filter values are plain JSON, so they persist and travel in the URL:
 

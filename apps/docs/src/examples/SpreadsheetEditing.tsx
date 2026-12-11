@@ -46,5 +46,5 @@ export default function SpreadsheetEditing() {
     );
   };
 
-  return <DataGrid columns={columns} data={rows} getRowId={(r) => r.id} height={420} enableCellSelection onCellsEdit={onCellsEdit} />;
+  return <DataGrid columns={columns} data={rows} getRowId={(r) => r.id} height={420} cellSelection onCellsEdit={onCellsEdit} />;
 }

@@ -12,7 +12,7 @@ export default function Hotkeys() {
       data={data}
       getRowId={(r) => r.id}
       height={420}
-      enableCellSelection
+      cellSelection
       hotkeys={{ bindings: { toggleSidebar: 'Mod+Shift+S', export: null } }}
     />
   );
