@@ -1,18 +1,18 @@
 {
   "CellEditorProps": {
-    "description": "Props passed to a custom cell editor (Phase 2).",
+    "description": "Props passed to a custom cell editor (`meta.editor` set to a component).",
     "members": [
       {
         "name": "value",
         "type": "unknown",
         "optional": false,
-        "description": ""
+        "description": "The current draft value."
       },
       {
         "name": "row",
         "type": "unknown",
         "optional": false,
-        "description": ""
+        "description": "The app's source row object, without edits applied."
       },
       {
         "name": "columnId",
@@ -24,31 +24,43 @@
         "name": "onChange",
         "type": "(value: unknown) => void",
         "optional": false,
-        "description": ""
+        "description": "Updates the draft value."
       },
       {
         "name": "onCommit",
-        "type": "() => void",
+        "type": "(move?: EditMove) => void",
         "optional": false,
-        "description": ""
+        "description": "Commits the current draft. `move` says where focus goes next, as Enter or Tab would."
       },
       {
         "name": "onCancel",
         "type": "() => void",
         "optional": false,
-        "description": ""
+        "description": "Discards the draft and closes the editor."
       },
       {
         "name": "error",
         "type": "string",
         "optional": true,
-        "description": ""
+        "description": "Validation or save error to show."
       },
       {
         "name": "options",
         "type": "ReadonlyArray<{ label: string; value: unknown }>",
         "optional": true,
-        "description": ""
+        "description": "`meta.editorOptions`, for select-like editors."
+      },
+      {
+        "name": "ariaLabel",
+        "type": "string",
+        "optional": false,
+        "description": "Accessible name for the input, e.g. \"Edit Price\". Put it on the focusable element."
+      },
+      {
+        "name": "initialText",
+        "type": "string",
+        "optional": true,
+        "description": "Text that started the edit when the user typed a character; the editor should start with it."
       }
     ]
   },
@@ -155,25 +167,31 @@
         "name": "editable",
         "type": "boolean | BivariantFn<[row: unknown], boolean>",
         "optional": true,
-        "description": ""
+        "description": "Lets users edit this column's cells. A function decides per row (it gets the app's source row). Group rows,\nauto-created tree parents and server group rows are never editable."
       },
       {
         "name": "editor",
         "type": "'text' | 'number' | 'select' | 'date' | 'checkbox' | ComponentType<CellEditorProps>",
         "optional": true,
-        "description": ""
+        "description": "Built-in editor, or your own component. Default: from `dataType` (number → 'number', date → 'date',\nboolean → 'checkbox', otherwise 'text')."
       },
       {
         "name": "editorOptions",
         "type": "ReadonlyArray<{ label: string; value: unknown }>",
         "optional": true,
-        "description": ""
+        "description": "Choices for the 'select' editor (also passed to custom editors as `options`)."
       },
       {
         "name": "validate",
         "type": "BivariantFn<[value: unknown, row: unknown], string | null | undefined>",
         "optional": true,
-        "description": ""
+        "description": "Returns an error message to block an edit, or null/undefined to accept it. Runs on commit and for each pasted value."
+      },
+      {
+        "name": "valueParser",
+        "type": "BivariantFn<[text: string, row: unknown], unknown>",
+        "optional": true,
+        "description": "Turns pasted or typed text into the column's value. Default: by editor type (numbers accept `1234.5` and the locale's format)."
       },
       {
         "name": "aggregation",
@@ -784,13 +802,13 @@
     ]
   },
   "CellEditParams": {
-    "description": "",
+    "description": "One changed cell, as `onCellEdit` and `onCellsEdit` receive it.",
     "members": [
       {
         "name": "row",
         "type": "TData",
         "optional": false,
-        "description": ""
+        "description": "The app's source row object, without edits applied."
       },
       {
         "name": "rowId",
@@ -815,6 +833,12 @@
         "type": "unknown",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "source",
+        "type": "'editor' | 'paste' | 'clear' | 'undo' | 'redo' | 'row'",
+        "optional": false,
+        "description": "What caused the edit."
       }
     ]
   },
@@ -1220,7 +1244,20 @@
         "name": "onCellEdit",
         "type": "(params: CellEditParams<TData>) => Promise<void> | void",
         "optional": true,
-        "description": ""
+        "description": "Called once per changed cell. Return a Promise to show a saving state; reject to undo the change in the grid and\nshow an error (the Error's message, or the locale's `editSaveFailed`)."
+      },
+      {
+        "name": "onCellsEdit",
+        "type": "(edits: CellEditParams<TData>[]) => Promise<void> | void",
+        "optional": true,
+        "description": "Called once for a batch: a paste, a range clear, an undo/redo, or a saved row. When omitted, batches call\n`onCellEdit` once per cell. Rejecting fails the whole batch."
+      },
+      {
+        "name": "editMode",
+        "type": "'cell' | 'row'",
+        "optional": true,
+        "description": "'cell' edits one cell at a time; 'row' edits every editable cell of a row together and saves them as one batch.",
+        "defaultValue": "'cell'"
       },
       {
         "name": "renderDetail",
@@ -1429,6 +1466,101 @@
         "type": "() => void",
         "optional": false,
         "description": "Tree data: collapse every parent row."
+      },
+      {
+        "name": "startEditing",
+        "type": "(rowId: string, columnId: string) => void",
+        "optional": false,
+        "description": "Opens the editor on a cell (cell mode) or on the cell's row (row mode). No-op when the cell isn't editable."
+      },
+      {
+        "name": "stopEditing",
+        "type": "(options?: { cancel?: boolean }) => void",
+        "optional": false,
+        "description": "Closes the open editor: commits by default, or discards with `{ cancel: true }`."
+      }
+    ]
+  },
+  "GridEditingApi": {
+    "description": "Editing state and actions, returned by `useDataGrid` as `grid.editing` for headless editors.",
+    "members": [
+      {
+        "name": "mode",
+        "type": "'cell' | 'row'",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "active",
+        "type": "{ rowId: string; columnId: string } | null",
+        "optional": false,
+        "description": "The cell whose editor has focus, or null."
+      },
+      {
+        "name": "activeRowId",
+        "type": "string | null",
+        "optional": false,
+        "description": "Row mode: the row being edited, or null."
+      },
+      {
+        "name": "isEditable",
+        "type": "(row: GridRow<TData>, columnId: string) => boolean",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "start",
+        "type": "(rowId: string, columnId: string, initialText?: string) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "stop",
+        "type": "(options?: { cancel?: boolean }) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "commit",
+        "type": "(move?: EditMove) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getDraft",
+        "type": "(rowId: string, columnId: string) => unknown",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "setDraft",
+        "type": "(rowId: string, columnId: string, value: unknown) => void",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "getError",
+        "type": "(rowId: string, columnId: string) => string | undefined",
+        "optional": false,
+        "description": "Validation or save error for a cell, if any."
+      },
+      {
+        "name": "getStatus",
+        "type": "(rowId: string, columnId: string) => 'saving' | 'saved' | undefined",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "paste",
+        "type": "(text: string) => void",
+        "optional": false,
+        "description": "Pastes TSV text at the range or focused cell, as the paste event does."
+      },
+      {
+        "name": "clear",
+        "type": "() => void",
+        "optional": false,
+        "description": "Clears the range or focused cell, as Delete does."
       }
     ]
   },
@@ -1974,6 +2106,12 @@
         "type": "UseDataGridOptions<TData>",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "editing",
+        "type": "GridEditingApi<TData>",
+        "optional": false,
+        "description": "Cell editing state and actions."
       }
     ]
   },
@@ -2667,6 +2805,42 @@
       {
         "name": "invalidValue",
         "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "editCell",
+        "type": "(column: string) => string",
+        "optional": false,
+        "description": "Accessible name of a cell editor."
+      },
+      {
+        "name": "editSaving",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "editSaveFailed",
+        "type": "string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "editInvalid",
+        "type": "(message: string) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "pasteSkipped",
+        "type": "(count: number) => string",
+        "optional": false,
+        "description": ""
+      },
+      {
+        "name": "cellsCleared",
+        "type": "(count: number) => string",
         "optional": false,
         "description": ""
       },

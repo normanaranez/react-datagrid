@@ -221,11 +221,14 @@ export function createFetchGroups(options: MockOptions = {}): FetchGroups<number
 
 export const mockFetchGroups = createFetchGroups();
 
-/** Simulated save used by the editing examples: rejects invalid emails. */
+/** Simulated save used by the editing examples: rejects invalid emails and salaries over the band. */
 export async function savePerson(id: string, columnId: string, value: unknown): Promise<void> {
   await sleep(400);
   if (columnId === 'email' && typeof value === 'string' && !value.includes('@')) {
     throw new Error('The server rejected this email address.');
+  }
+  if (columnId === 'salary' && typeof value === 'number' && value > 250_000) {
+    throw new Error('Over the salary band (max $250,000).');
   }
   const person = allPeople().find((p) => p.id === id);
   if (person) (person as unknown as Record<string, unknown>)[columnId] = value;
