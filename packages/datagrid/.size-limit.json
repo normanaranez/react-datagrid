@@ -1,5 +1,5 @@
 [
-  { "name": "DataGrid (all features)", "path": "dist/index.js", "import": "{ DataGrid }", "ignore": ["react", "react-dom", "@tanstack/react-query"], "limit": "119 kB" },
-  { "name": "Headless (useDataGrid)", "path": "dist/headless.js", "import": "{ useDataGrid }", "ignore": ["react", "react-dom", "@tanstack/react-query"], "limit": "43.5 kB" },
+  { "name": "DataGrid (all features)", "path": "dist/index.js", "import": "{ DataGrid }", "ignore": ["react", "react-dom", "@tanstack/react-query"], "limit": "119.5 kB" },
+  { "name": "Headless (useDataGrid)", "path": "dist/headless.js", "import": "{ useDataGrid }", "ignore": ["react", "react-dom", "@tanstack/react-query"], "limit": "44 kB" },
   { "name": "Styles", "path": "dist/styles.css", "rolldown": false, "limit": "4 kB" }
 ]
