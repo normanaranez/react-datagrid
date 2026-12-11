@@ -52,6 +52,23 @@ export function createEditHistory(limit: number, nextSeq: () => number) {
       if (from === 'undo') past = [...past, entry].sort((x, y) => x.seq - y.seq).slice(-limit);
       else future = [entry, ...future].sort((x, y) => y.seq - x.seq);
     },
+    /**
+     * A replay saved some cells and failed others: the step stays where it moved with the cells that saved, and the
+     * failed cells go back as their own step, so the next press retries only them.
+     */
+    restoreFailed(entry: EditHistoryEntry, cells: Iterable<{ rowId: string; columnId: string }>, from: 'undo' | 'redo') {
+      const failed = new Set([...cells].map(cellKey));
+      const back = { ...entry, id: ++ids, edits: entry.edits.filter((e) => failed.has(cellKey(e))) };
+      const update = (list: EditHistoryEntry[]) =>
+        list.flatMap((e) => {
+          if (e.id !== entry.id) return [e];
+          const edits = e.edits.filter((x) => !failed.has(cellKey(x)));
+          return edits.length ? [{ ...e, edits }] : [];
+        });
+      past = update(past);
+      future = update(future);
+      if (back.edits.length) this.restore(back, from);
+    },
     removeById(id: number) {
       past = past.filter((e) => e.id !== id);
       future = future.filter((e) => e.id !== id);

@@ -43,6 +43,11 @@ interface Request {
   append: boolean;
 }
 
+function listOf(value: unknown, fn: string, field: string): unknown[] {
+  if (Array.isArray(value)) return value;
+  throw new TypeError(`${fn}: no ${field} array`);
+}
+
 const requestKey = (r: Pick<Request, 'target' | 'path'>) => `${r.target}:${groupPathKey(r.path)}`;
 
 /**
@@ -116,10 +121,12 @@ export function useServerGroups<TData>(options: {
       groupKeys: req.path,
       signal: controller.signal,
     };
+    // A result without its list is an error (with Retry), not a crash deep inside the row model.
     const promise: Promise<{ items: unknown[]; nextCursor: unknown }> =
       req.target === 'groups'
-        ? fetchGroups!(base).then((r) => ({ items: r.groups, nextCursor: r.nextCursor }))
-        : fetchPage!(base).then((r) => ({ items: r.rows, nextCursor: r.nextCursor }));
+        ? fetchGroups!(base).then((r) => ({ items: listOf(r?.groups, 'fetchGroups', 'groups'), nextCursor: r.nextCursor }))
+        : fetchPage!(base).then((r) => ({ items: listOf(r?.rows, 'fetchPage', 'rows'), nextCursor: r.nextCursor }));
+    let followUp = false;
 
     promise
       .then(
@@ -133,6 +140,8 @@ export function useServerGroups<TData>(options: {
             status: 'success',
             error: undefined,
           });
+          // The top level only shows once it has groups, so its "more" row never renders to ask for the next page.
+          followUp = req.target === 'groups' && !req.path.length && !stateOf(req)!.items.length && stateOf(req)!.hasMore;
         },
         (error: unknown) => {
           if (gen !== generation.current || controller.signal.aborted) return;
@@ -144,6 +153,7 @@ export function useServerGroups<TData>(options: {
         if (gen !== generation.current) return;
         controllers.current.delete(key);
         bump();
+        if (followUp) run({ ...req, append: true });
         const next = queue.current.shift();
         if (next) run(next);
       });
@@ -161,7 +171,11 @@ export function useServerGroups<TData>(options: {
 
   // A query or grouping change: start over (open groups stay open and reload).
   useEffect(() => {
-    if (!enabled) return;
+    // Turning grouping off stops its requests too, or queued ones would keep loading groups nobody sees.
+    if (!enabled) {
+      if (controllers.current.size || queue.current.length) reset();
+      return;
+    }
     reset();
     run({ target: 'groups', path: [], append: false });
   }, [enabled, queryKey, reset, run]);
@@ -238,11 +252,19 @@ export function useServerGroups<TData>(options: {
 
   const loadedRows = useCallback(
     (path?: string[]) => {
+      // Walk the groups in their display order: the cache's own order is load order.
+      const { cache } = cacheRef.current;
+      const depth = latest.current.grouping.length;
       const out: TData[] = [];
-      for (const [k, state] of cacheRef.current.cache.leaves) {
-        const leafPath = JSON.parse(k) as string[];
-        if (!path?.length || path.every((key, i) => leafPath[i] === key)) out.push(...state.items);
-      }
+      const walk = (p: string[]) => {
+        if (p.length >= depth) {
+          const leaf = cache.leaves.get(groupPathKey(p));
+          if (leaf) out.push(...leaf.items);
+          return;
+        }
+        for (const g of cache.levels.get(groupPathKey(p))?.items ?? []) walk([...p, g.key]);
+      };
+      walk(path ?? []);
       return out;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,7 +1,7 @@
 'use client';
 import { useGridUi } from '../../components/GridContext';
 import { IconClose } from '../../components/Icons';
-import { isColumnFilterValue, type ColumnFilterValue } from './filterFns';
+import { LEGACY_NUMBER_OPS, isColumnFilterValue, type ColumnFilterValue, type LegacyNumberFilterOp } from './filterFns';
 import type { GridLocale } from '../i18n/locales/en';
 
 export function describeFilter(v: ColumnFilterValue, t: GridLocale): string {
@@ -11,13 +11,15 @@ export function describeFilter(v: ColumnFilterValue, t: GridLocale): string {
       return v.op === 'blank' || v.op === 'notBlank' ? ops[v.op] : `${ops[v.op].toLowerCase()} “${v.value ?? ''}”`;
     }
     case 'number': {
-      const sym = { eq: '=', ne: '≠', lt: '<', lte: '≤', gt: '>', gte: '≥', between: '', blank: '' };
-      if (v.op === 'blank') return t.filterBlank;
-      if (v.op === 'between') return `${v.value ?? ''} – ${v.valueTo ?? ''}`;
-      return `${sym[v.op]} ${v.value ?? ''}`;
+      const sym = { equals: '=', notEquals: '≠', lessThan: '<', lessThanOrEqual: '≤', greaterThan: '>', greaterThanOrEqual: '≥' };
+      const op = LEGACY_NUMBER_OPS[v.op as LegacyNumberFilterOp] ?? v.op;
+      if (op === 'blank') return t.filterBlank;
+      if (op === 'notBlank') return t.filterNotBlank;
+      if (op === 'between') return `${v.value ?? ''} – ${v.valueTo ?? ''}`;
+      return `${sym[op as keyof typeof sym]} ${v.value ?? ''}`;
     }
     case 'date': {
-      const ops = { on: t.filterOn, before: t.filterBefore, after: t.filterAfter, between: t.filterBetween, today: t.filterToday, last7Days: t.filterLast7Days, thisMonth: t.filterThisMonth };
+      const ops = { on: t.filterOn, before: t.filterBefore, after: t.filterAfter, between: t.filterBetween, today: t.filterToday, last7Days: t.filterLast7Days, thisMonth: t.filterThisMonth, blank: t.filterBlank, notBlank: t.filterNotBlank };
       if (v.op === 'between') return `${v.value ?? ''} – ${v.valueTo ?? ''}`;
       return v.value ? `${ops[v.op].toLowerCase()} ${v.value}` : ops[v.op];
     }

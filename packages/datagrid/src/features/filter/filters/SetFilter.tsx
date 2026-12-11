@@ -6,7 +6,7 @@ import { inputClass, type FilterEditorProps } from './shared';
 
 export interface SetFilterProps extends FilterEditorProps<SetFilterValue> {
   /** Distinct values: an array (client data) or a loader (server data). */
-  options: string[] | (() => Promise<string[]> | string[]);
+  options: string[] | ((signal: AbortSignal) => Promise<string[]> | string[]);
 }
 
 export function SetFilter({ value, onChange, label, options }: SetFilterProps) {
@@ -21,8 +21,9 @@ export function SetFilter({ value, onChange, label, options }: SetFilterProps) {
       return;
     }
     let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
-    Promise.resolve(options()).then(
+    Promise.resolve(options(controller.signal)).then(
       (v) => {
         if (!cancelled) {
           setAll(v);
@@ -33,6 +34,7 @@ export function SetFilter({ value, onChange, label, options }: SetFilterProps) {
     );
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [options]);
 

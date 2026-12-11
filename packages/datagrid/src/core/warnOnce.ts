@@ -17,6 +17,13 @@ export function useWarnOnce(condition: boolean, message: string): void {
   }, [condition, message]);
 }
 
+/** Outside React: logs `message` once per page load, in development only. */
+export function warnOnce(message: string): void {
+  if (warned.has(message) || !isDev()) return;
+  warned.add(message);
+  console.warn(message);
+}
+
 /** Test helper: forget which warnings were logged. */
 export function resetWarnings(): void {
   warned.clear();

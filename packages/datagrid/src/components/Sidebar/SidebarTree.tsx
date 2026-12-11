@@ -30,7 +30,7 @@ function TriStateCheckbox({ checked, indeterminate, onChange, label, disabled }:
 const alignIcons: Record<Align, typeof IconAlignLeft> = { left: IconAlignLeft, center: IconAlignCenter, right: IconAlignRight };
 
 function TreeItem({ node, dragDisabled }: { node: ColumnNode; dragDisabled: boolean }) {
-  const { grid } = useGridUi();
+  const { props: uiProps, grid } = useGridUi();
   const t = grid.locale;
   const info = grid.getColumnInfo(node.id);
   const meta = info?.meta ?? {};
@@ -89,7 +89,7 @@ function TreeItem({ node, dragDisabled }: { node: ColumnNode; dragDisabled: bool
             <option value="right">{t.pinRight}</option>
           </select>
         ) : null}
-        {!isGroup && grid.groupingEnabled && grid.options.showGroupPanel ? (
+        {!isGroup && grid.groupingEnabled && uiProps.showGroupPanel ? (
           <button
             type="button"
             aria-label={groupedIndex >= 0 ? `${t.ungroup} ${label}` : t.groupByColumn(label)}

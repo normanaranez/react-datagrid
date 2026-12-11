@@ -31,7 +31,7 @@ function FloatingFilter<TData extends RowData>({ column }: { column: GridColumn<
     (s: string) => {
       if (type === 'number') {
         const n = s.trim() === '' ? undefined : Number(s);
-        const op = value?.kind === 'number' ? value.op : 'eq';
+        const op = value?.kind === 'number' ? value.op : 'equals';
         grid.actions.setColumnFilter(column.id, n === undefined ? undefined : { kind: 'number', op, value: n });
       } else if (type === 'date') {
         grid.actions.setColumnFilter(column.id, s ? { kind: 'date', op: value?.kind === 'date' ? value.op : 'on', value: s } : undefined);
@@ -49,7 +49,7 @@ function FloatingFilter<TData extends RowData>({ column }: { column: GridColumn<
   return (
     <div
       role="gridcell"
-      className={`flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header px-1 ${ui.classNames.filterRow ?? ''}`}
+      className={`flex h-full shrink-0 items-center gap-1 border-e border-b border-dg-border bg-dg-header px-1 ${ui.classNames.filterCell ?? ui.classNames.filterRow ?? ''}`}
       style={{ width: column.getSize() }}
     >
       {type === 'set' ? (

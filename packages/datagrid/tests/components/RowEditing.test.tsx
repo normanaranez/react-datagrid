@@ -174,3 +174,54 @@ describe('row editing', () => {
     expect(cellEl('a', 'price')).toHaveTextContent('10');
   });
 });
+
+describe('row editing: validation (0.6)', () => {
+  const strict: GridColumnDef<Item>[] = [
+    { accessorKey: 'name', header: 'Name', meta: { editable: true, validate: (v) => (v ? null : 'Name is required') } },
+    { accessorKey: 'price', header: 'Price', meta: { dataType: 'number', editable: true, validate: (v) => (Number(v) > 0 ? null : 'Price must be positive') } },
+    { accessorKey: 'sku', header: 'SKU', meta: { editable: true, validate: (v) => (String(v).length === 3 ? null : 'SKU has 3 characters') } },
+  ];
+
+  test('every invalid cell is marked, and the first one gets focus', async () => {
+    const { onCellsEdit } = renderGrid({ columns: strict });
+    await startRow('a', 'sku');
+    fireEvent.change(within(rowEl('a')).getByRole('textbox', { name: 'Edit Name' }), { target: { value: '' } });
+    fireEvent.change(within(rowEl('a')).getByRole('textbox', { name: 'Edit Price' }), { target: { value: '-1' } });
+    const sku = within(rowEl('a')).getByRole('textbox', { name: 'Edit SKU' });
+    fireEvent.change(sku, { target: { value: 'ABC' } });
+    fireEvent.keyDown(sku, { key: 'Enter' });
+    await flush();
+    expect(onCellsEdit).not.toHaveBeenCalled();
+    expect(within(rowEl('a')).getByRole('textbox', { name: 'Edit Name' })).toHaveAttribute('aria-invalid', 'true');
+    expect(within(rowEl('a')).getByRole('textbox', { name: 'Edit Price' })).toHaveAttribute('aria-invalid', 'true');
+    expect(within(rowEl('a')).getByRole('textbox', { name: 'Edit SKU' })).not.toHaveAttribute('aria-invalid');
+    await waitFor(() => expect(within(rowEl('a')).getByRole('textbox', { name: 'Edit Name' })).toHaveFocus());
+  });
+
+  test('a cell the user did not change is not validated, so old data cannot block the save', async () => {
+    // 'A1' fails the SKU rule, but the user only edits the name.
+    const { onCellsEdit } = renderGrid({ columns: strict });
+    await startRow('a');
+    const name = within(rowEl('a')).getByRole('textbox', { name: 'Edit Name' });
+    fireEvent.change(name, { target: { value: 'Ada L' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    await flush();
+    expect(editsOf(onCellsEdit)).toEqual(['a.name=Ada L:row']);
+  });
+});
+
+describe('row editing: saving state (0.6)', () => {
+  test('the row is aria-busy while its edits save', async () => {
+    let finish: () => void = () => undefined;
+    const onCellsEdit = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    renderGrid({ onCellsEdit });
+    await startRow('a');
+    const name = within(rowEl('a')).getByRole('textbox', { name: 'Edit Name' });
+    fireEvent.change(name, { target: { value: 'Ada L' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    await waitFor(() => expect(rowEl('a')).toHaveAttribute('aria-busy', 'true'));
+    expect(rowEl('b')).not.toHaveAttribute('aria-busy');
+    await act(async () => finish());
+    await waitFor(() => expect(rowEl('a')).not.toHaveAttribute('aria-busy'));
+  });
+});

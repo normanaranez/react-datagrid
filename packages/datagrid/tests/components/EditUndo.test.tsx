@@ -157,3 +157,60 @@ describe('undo and redo of edits', () => {
   });
 });
 
+
+describe('undo and redo: gone rows and partial failures (0.6)', () => {
+  test('undo skips a step whose rows are gone and undoes the one before, in one press', async () => {
+    const onCellEdit = vi.fn();
+    const ref = createRef<DataGridRef<Item>>();
+    const { rerender } = render(<DataGrid<Item> ref={ref} columns={columns} data={items} getRowId={(r) => r.id} height={400} onCellEdit={onCellEdit} />);
+    await editCell('a', 'name', 'Ada L.');
+    await editCell('b', 'name', 'Bob L.');
+    rerender(<DataGrid<Item> ref={ref} columns={columns} data={[items[0]!]} getRowId={(r) => r.id} height={400} onCellEdit={onCellEdit} />);
+    act(() => ref.current?.undo());
+    await flush();
+    expect(cellEl('a', 'name')).toHaveTextContent('Ada');
+    expect(onCellEdit).toHaveBeenLastCalledWith(expect.objectContaining({ rowId: 'a', newValue: 'Ada', source: 'undo' }));
+  });
+
+  test('a partly failed undo puts back only the cells that failed', async () => {
+    let failName = true;
+    const onCellEdit = vi.fn((p: CellEditParams<Item>) => (p.source === 'undo' && p.columnId === 'name' && failName ? Promise.reject(new Error('no')) : undefined));
+    const ref = renderGrid({ onCellEdit, editMode: 'row' });
+    const name = cellEl('a', 'name');
+    fireEvent.mouseDown(name);
+    fireEvent.mouseUp(name);
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'F2' });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Edit Name' }), { target: { value: 'Changed' } });
+    const price = screen.getByRole('textbox', { name: 'Edit Price' });
+    fireEvent.change(price, { target: { value: '11' } });
+    fireEvent.keyDown(price, { key: 'Enter' });
+    await flush();
+    act(() => ref.current?.undo());
+    await flush();
+    expect(cellEl('a', 'price')).toHaveTextContent('10');
+    expect(cellEl('a', 'name')).toHaveTextContent('Changed');
+    failName = false;
+    onCellEdit.mockClear();
+    act(() => ref.current?.undo());
+    await flush();
+    expect(onCellEdit.mock.calls.map(([p]) => p.columnId)).toEqual(['name']);
+    expect(cellEl('a', 'name')).toHaveTextContent('Ada');
+  });
+});
+
+describe('ref.canUndo (0.6)', () => {
+  test('is current right after undo and redo, before the grid re-renders', async () => {
+    const ref = renderGrid();
+    await editCell('a', 'name', 'Ada L.');
+    let afterUndo: boolean | undefined;
+    let afterRedo: boolean | undefined;
+    act(() => {
+      ref.current!.undo();
+      afterUndo = ref.current!.canUndo();
+      ref.current!.redo();
+      afterRedo = ref.current!.canRedo();
+    });
+    expect(afterUndo).toBe(false);
+    expect(afterRedo).toBe(false);
+  });
+});

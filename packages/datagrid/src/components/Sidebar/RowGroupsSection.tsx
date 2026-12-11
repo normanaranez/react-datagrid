@@ -19,7 +19,7 @@ export function RowGroupsSection() {
     <section role="region" aria-label={t.rowGroups} className="rounded-dg border border-dg-border p-2 text-xs">
       <h3 className="mb-1.5 font-semibold">{t.rowGroups}</h3>
       {grouping.length === 0 ? (
-        <p className="text-dg-muted">{t.groupPanelPlaceholder}</p>
+        <p className="text-dg-muted">{t.rowGroupsEmpty}</p>
       ) : (
         <ol className="flex flex-col gap-1">
           {grouping.map((id, i) => {

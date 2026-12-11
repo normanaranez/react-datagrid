@@ -201,6 +201,16 @@ describe('useGridConfig undo / redo', () => {
       expect(result.current.config.density).toBe('compact');
     });
 
+    it('an edit in between (which clears layout redo) breaks the coalescing run', () => {
+      const { result } = setup();
+      act(() => result.current.update(setWidth(160), resize, { coalesceKey: 'resize' }));
+      vi.advanceTimersByTime(300);
+      act(() => result.current.clearRedo());
+      act(() => result.current.update(setWidth(170), resize, { coalesceKey: 'resize' }));
+      act(() => result.current.undo());
+      expect(result.current.config.columnSizing.age).toBe(160);
+    });
+
     it('undo breaks the coalescing run', () => {
       const { result } = setup();
       act(() => result.current.update(setWidth(160), resize, { coalesceKey: 'resize' }));
@@ -344,11 +354,14 @@ describe('useGridConfig (controlled)', () => {
 });
 
 describe('library schema migrations', () => {
-  // Pretend the grid's format moved to schema 2, where 'standard' density was renamed (a stand-in migration).
+  // The schema before the stand-in bump.
+  const from = () => SCHEMA.version - 1;
+  // Pretend the grid's format moved on one schema, with a stand-in migration that sets the density.
   const withSchema2 = (fn: () => void | Promise<void>) => async () => {
     const saved = { ...SCHEMA, migrations: { ...SCHEMA.migrations } };
-    SCHEMA.version = 2;
-    SCHEMA.migrations[1] = (c) => ({ ...c, density: 'comfortable' });
+    const from = SCHEMA.version;
+    SCHEMA.version = from + 1;
+    SCHEMA.migrations = { ...saved.migrations, [from]: (c) => ({ ...c, density: 'comfortable' }) };
     try {
       await fn();
     } finally {
@@ -361,9 +374,9 @@ describe('library schema migrations', () => {
     'an imported or applied config without a schema version is upgraded, an API partial is not',
     withSchema2(() => {
       const { result } = setup();
-      act(() => result.current.setConfig({ density: 'standard' }, 'import'));
+      act(() => result.current.setConfig({ density: 'standard', schemaVersion: from() }, 'import'));
       expect(result.current.config.density).toBe('comfortable');
-      act(() => result.current.setConfig({ density: 'standard' }, 'view'));
+      act(() => result.current.setConfig({ density: 'standard', schemaVersion: from() }, 'view'));
       expect(result.current.config.density).toBe('comfortable');
       act(() => result.current.setConfig({ density: 'standard' }, 'api'));
       expect(result.current.config.density).toBe('standard');
@@ -374,11 +387,11 @@ describe('library schema migrations', () => {
     "the app's migrate receives a config already in the current library format",
     withSchema2(async () => {
       const storage = memoryStorageAdapter();
-      await storage.set('config', JSON.stringify({ version: 1, density: 'standard' }));
+      await storage.set('config', JSON.stringify({ version: 1, schemaVersion: from(), density: 'standard' }));
       const migrate = vi.fn((c: Record<string, unknown>) => ({ density: c.density as Density }));
       const { result } = setup({ storage, migrate, defaults: { ...defaults, version: 2 } });
       await waitFor(() => expect(result.current.hydrated).toBe(true));
-      expect(migrate.mock.calls[0]?.[0]).toMatchObject({ density: 'comfortable', schemaVersion: 2 });
+      expect(migrate.mock.calls[0]?.[0]).toMatchObject({ density: 'comfortable', schemaVersion: from() + 1 });
     }),
   );
 });

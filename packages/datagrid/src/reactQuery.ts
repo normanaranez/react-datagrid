@@ -8,13 +8,19 @@ import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import type { ExternalDataSource, FetchPage, FilterItem, SortItem } from './types';
 import type { DataQuery } from './features/infinite/useInfiniteRows';
 
+/** Options for `useGridInfiniteQuery`. */
 export interface UseGridInfiniteQueryOptions<TData> {
+  /** Base query key. The grid's sort and filters are appended, so each combination is cached separately. */
   queryKey: QueryKey;
+  /** Loads one page of rows; the same function the grid's `fetchPage` prop takes. */
   fetchPage: FetchPage<TData>;
+  /** Rows per page. @default 100 */
   pageSize?: number;
+  /** React Query `staleTime` for the pages. Default: React Query's own default. */
   staleTime?: number;
 }
 
+/** What `useGridInfiniteQuery` returns. */
 export interface GridInfiniteQuery<TData> {
   /** Pass to `<DataGrid dataSource={...} />`. */
   dataSource: ExternalDataSource<TData>;
@@ -23,9 +29,14 @@ export interface GridInfiniteQuery<TData> {
     onSortChange: (sorting: SortItem[]) => void;
     onFilterChange: (filters: FilterItem[], globalFilter: string) => void;
   };
+  /** The sort and filters the current query was made with. */
   query: DataQuery;
 }
 
+/**
+ * Loads server rows for the grid with React Query's `useInfiniteQuery`. Pass `dataSource` and spread `gridProps`
+ * onto `<DataGrid>`.
+ */
 export function useGridInfiniteQuery<TData>(options: UseGridInfiniteQueryOptions<TData>): GridInfiniteQuery<TData> {
   const { queryKey, fetchPage, pageSize = 100, staleTime } = options;
   const [query, setQuery] = useState<DataQuery>({ sorting: [], columnFilters: [], globalFilter: '', grouping: [] });

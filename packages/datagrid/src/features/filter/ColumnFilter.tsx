@@ -8,8 +8,9 @@ import { DateFilter } from './filters/DateFilter';
 import { NumberFilter } from './filters/NumberFilter';
 import { SetFilter } from './filters/SetFilter';
 import { TextFilter } from './filters/TextFilter';
-import type { DateFilterValue, NumberFilterValue, SetFilterValue, TextFilterValue } from './filterFns';
+import type { ColumnFilterValue, DateFilterValue, NumberFilterValue, SetFilterValue, TextFilterValue } from './filterFns';
 import { isColumnFilterValue } from './filterFns';
+import { stableStringify } from '../persistence/config';
 
 export function getFilterType(meta: GridColumnMeta | undefined): FilterType {
   if (meta?.filterType) return meta.filterType;
@@ -28,19 +29,26 @@ export function ColumnFilter<TData extends RowData>({ column }: { column: GridCo
   const raw = grid.config.columnFilters.find((f) => f.id === column.id)?.value;
   const value = isColumnFilterValue(raw) ? raw : undefined;
   const onChange = useCallback(
-    (v: unknown) => grid.actions.setColumnFilter(column.id, v),
+    (v: ColumnFilterValue | undefined) => grid.actions.setColumnFilter(column.id, v),
     [grid.actions, column.id],
   );
 
+  // The other columns' filters and the search, as a key: an editor that stays open (the sidebar's Filters tab) asks
+  // for options again when they change, even if the row count doesn't.
+  const { columnFilters, globalFilter } = grid.config;
+  const others = useMemo(() => columnFilters.filter((f) => f.id !== column.id), [columnFilters, column.id]);
+  const contextKey = stableStringify([others, globalFilter]);
   const options = useMemo(() => {
     if (type !== 'set') return [];
     if (meta?.filterOptions) return [...meta.filterOptions];
-    if (getFilterOptions && grid.data.isServer) return () => getFilterOptions(column.id);
+    if (getFilterOptions && grid.data.isServer) {
+      return (signal: AbortSignal) => getFilterOptions(column.id, { signal, columnFilters: others, globalFilter });
+    }
     const values = new Set<string>();
     for (const key of column.getFacetedUniqueValues().keys()) values.add(key === null || key === undefined ? '' : String(key));
     return [...values].sort((a, b) => a.localeCompare(b, t.code));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, meta?.filterOptions, getFilterOptions, grid.data.isServer, column.id, grid.rows.length]);
+  }, [type, meta?.filterOptions, getFilterOptions, grid.data.isServer, column.id, grid.rows.length, contextKey]);
 
   return (
     <div className="flex w-64 flex-col gap-2 p-2">

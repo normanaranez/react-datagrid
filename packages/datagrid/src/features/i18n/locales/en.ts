@@ -154,6 +154,8 @@ export interface GridLocale {
   /** Shown when a server group's rows or subgroups fail to load. */
   groupLoadError: string;
   rowGroups: string;
+  /** The sidebar's Row groups section with no grouping (it isn't a drop zone, unlike the group panel). */
+  rowGroupsEmpty: string;
   moveGroupUp: string;
   moveGroupDown: string;
   groupByColumn: (label: string) => string;
@@ -333,6 +335,7 @@ export const en: GridLocale = {
   groupBlank: '(Blank)',
   groupLoadError: "Couldn't load this group.",
   rowGroups: 'Row groups',
+  rowGroupsEmpty: "Use a column's menu to group by it",
   moveGroupUp: 'Move group up',
   moveGroupDown: 'Move group down',
   groupByColumn: (label) => `Group by ${label}`,

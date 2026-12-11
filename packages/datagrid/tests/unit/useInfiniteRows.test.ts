@@ -69,7 +69,7 @@ describe('useInfiniteRows', () => {
     const f = controllableFetch();
     const q: DataQuery = {
       sorting: [{ id: 'age', desc: true }],
-      columnFilters: [{ id: 'city', value: 'x' }],
+      columnFilters: [{ id: 'city', value: { kind: 'text', op: 'contains', value: 'x' } }],
       globalFilter: 'ada',
       grouping: ['city'],
     };

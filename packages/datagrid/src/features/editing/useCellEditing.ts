@@ -38,6 +38,8 @@ export interface EditingInternal<TData extends RowData> extends GridEditingApi<T
   hasEditableColumns: boolean;
   clearError: (rowId: string, columnId: string) => void;
   announce: (text: string) => void;
+  /** Whether any edit of the row is still saving (the row is `aria-busy`). */
+  isRowSaving: (rowId: string) => boolean;
   /** Whether the cell has an open draft (row mode: every editable cell of the row being edited). */
   hasDraft: (rowId: string, columnId: string) => boolean;
   /** Checkbox columns: flips the value (a draft in row mode, otherwise a saved edit). */
@@ -48,6 +50,9 @@ export interface EditingInternal<TData extends RowData> extends GridEditingApi<T
   /** Whether undo/redo has a step, edit or layout. */
   canUndo: boolean;
   canRedo: boolean;
+  /** Read now, not at the last render: for `ref.canUndo()` called right after `ref.undo()`. */
+  canUndoNow: () => boolean;
+  canRedoNow: () => boolean;
   /** Drops the edit redo steps (a newer layout change happened). */
   clearRedo: () => void;
 }
@@ -92,6 +97,11 @@ export interface UseCellEditingArgs<TData extends RowData> {
   columnIds: string[];
   /** Any row by id, including rows inside collapsed groups; undefined when it no longer exists. */
   getRow: (id: string) => GridRow<TData> | undefined;
+  /**
+   * A row's data from the source, for rows the row model doesn't hold right now (a closed server group, a tree node
+   * hidden by a filter). `gone` is true only when the source can say the row no longer exists (client data).
+   */
+  getSourceRow?: (id: string) => { row: TData | undefined; gone: boolean };
   isGroupRow: (row: GridRow<TData>) => boolean;
   isFiller: (original: TData) => boolean;
   isServerNode: (original: unknown) => boolean;
@@ -201,14 +211,16 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
             else store.delete(e.rowId, e.columnId, token);
           }
         }
-        // Once nothing is in flight, only the latest edit that didn't fail is worth keeping.
+        const isLatest = latestToken.current.get(key) === token;
+        // Once nothing is in flight, only the latest edit that didn't fail is worth keeping, and no token needs tracking.
         if (!records.some((r) => r.state === 'pending')) {
           const keep = records.filter((r) => r.state !== 'failed').at(-1);
           if (keep) saveRecords.current.set(key, [keep]);
           else saveRecords.current.delete(key);
+          latestToken.current.delete(key);
         }
         if (error === null) return;
-        if (latestToken.current.get(key) !== token) return;
+        if (!isLatest) return;
         const message = error instanceof Error && error.message ? error.message : locale.editSaveFailed;
         setErrors((errors) => errors.set(key, message));
       };
@@ -293,53 +305,98 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
       const a = argsRef.current;
       const ordered = direction === 'undo' ? [...step.edits].reverse() : step.edits;
       const params = ordered.flatMap((e): CellEditParams<TData>[] => {
-        const row = a.getRow(e.rowId);
-        if (!row) return [];
+        const original = a.getRow(e.rowId)?.original ?? a.getSourceRow?.(e.rowId).row;
+        if (original === undefined) return [];
         const [oldValue, newValue] = direction === 'undo' ? [e.newValue, e.oldValue] : [e.oldValue, e.newValue];
-        return [{ row: row.original, rowId: e.rowId, columnId: e.columnId, oldValue, newValue, source: direction }];
+        return [{ row: original, rowId: e.rowId, columnId: e.columnId, oldValue, newValue, source: direction }];
       });
-      if (!params.length) return;
       void applyBatch(params, false).then((r) => {
-        if (r.failed.length) history.restore(step, direction);
+        if (r.failed.length) history.restoreFailed(step, r.failed, direction);
       });
     },
     [applyBatch, history],
   );
 
+  /**
+   * Takes the next edit step whose rows still exist. Steps whose rows are all gone are dropped, so one press always
+   * undoes something; cells of gone rows are dropped from a step. "Gone" means the data source says so: a row hidden
+   * by a closed group or a filter still exists, and while server data reloads nothing counts as gone.
+   */
+  const takeLive = useCallback(
+    (take: () => EditHistoryEntry | undefined): EditHistoryEntry | undefined => {
+      const isGone = (id: string) => {
+        const a = argsRef.current;
+        return !a.getRow(id) && !!a.getSourceRow?.(id).gone;
+      };
+      for (let step = take(); step; step = take()) {
+        const live = step.edits.filter((e) => !isGone(e.rowId));
+        if (!live.length) {
+          history.removeById(step.id);
+          continue;
+        }
+        if (live.length < step.edits.length) history.keepOnly(step.id, live);
+        return { ...step, edits: live };
+      }
+      return undefined;
+    },
+    [history],
+  );
+
   // Edits and layout changes share one timeline: each step has a number, and the larger one goes first.
   const undo = useCallback(() => {
     const config = argsRef.current.configHistory;
-    const editSeq = history.peekUndoSeq();
-    const configSeq = config?.peekUndoSeq();
-    if (editSeq === undefined || (configSeq !== undefined && configSeq > editSeq)) {
-      config?.undo();
-      return;
+    for (;;) {
+      const editSeq = history.peekUndoSeq();
+      const configSeq = config?.peekUndoSeq();
+      if (editSeq === undefined || (configSeq !== undefined && configSeq > editSeq)) {
+        config?.undo();
+        return;
+      }
+      // One step at a time, so a layout step older than a dropped edit step still gets its turn.
+      const step = takeLive(() => (history.peekUndoSeq() === editSeq ? history.undo() : undefined));
+      if (step) {
+        replay(step, 'undo');
+        return;
+      }
     }
-    const step = history.undo();
-    if (step) replay(step, 'undo');
-  }, [history, replay]);
+  }, [history, replay, takeLive]);
 
   const redo = useCallback(() => {
     const config = argsRef.current.configHistory;
-    const editSeq = history.peekRedoSeq();
-    const configSeq = config?.peekRedoSeq();
-    if (editSeq === undefined || (configSeq !== undefined && configSeq > editSeq)) {
-      config?.redo();
-      return;
+    for (;;) {
+      const editSeq = history.peekRedoSeq();
+      const configSeq = config?.peekRedoSeq();
+      if (editSeq === undefined || (configSeq !== undefined && configSeq > editSeq)) {
+        config?.redo();
+        return;
+      }
+      const step = takeLive(() => (history.peekRedoSeq() === editSeq ? history.redo() : undefined));
+      if (step) {
+        replay(step, 'redo');
+        return;
+      }
     }
-    const step = history.redo();
-    if (step) replay(step, 'redo');
-  }, [history, replay]);
+  }, [history, replay, takeLive]);
 
-  /** Parses and validates one cell's draft. Returns the edit, null for "no change", or false when invalid. */
+  /**
+   * Parses and validates one cell's draft. Returns the edit, null for "no change", or the error to show. A draft the
+   * user left as it was is "no change" without validating it: an old value that breaks a newer rule mustn't block a save.
+   */
   const resolveDraft = useCallback(
-    (rowId: string, columnId: string, source: CellEditParams<TData>['source']): CellEditParams<TData> | null | false => {
+    (
+      rowId: string,
+      columnId: string,
+      source: CellEditParams<TData>['source'],
+    ): CellEditParams<TData> | null | { error: string; spoken: string } => {
       const a = argsRef.current;
       const row = a.getRow(rowId);
       if (!row) return null;
       const meta = a.getColumnInfo(columnId)?.meta ?? {};
       const editor = resolveEditor(meta);
       const draft = stateRef.current.drafts.get(keyOf(rowId, columnId));
+      const oldValue = row.getValue(columnId);
+      const untouched = TEXTUAL.has(editor) ? String(draft ?? '') === editorText(oldValue, editor, locale.code) : valuesEqual(oldValue, draft);
+      if (untouched) return null;
       const read = store.readers.get(columnId);
       const parsed = TEXTUAL.has(editor)
         ? parseEditValue(String(draft ?? ''), {
@@ -350,23 +407,13 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
             localeCode: locale.code,
           })
         : ({ ok: true, value: draft } as const);
-      const key = keyOf(rowId, columnId);
-      if (!parsed.ok) {
-        setErrors((errors) => errors.set(key, locale.invalidValue));
-        announce(locale.invalidValue);
-        return false;
-      }
+      if (!parsed.ok) return { error: locale.invalidValue, spoken: locale.invalidValue };
       const message = meta.validate?.(parsed.value, row.original);
-      if (message) {
-        setErrors((errors) => errors.set(key, message));
-        announce(locale.editInvalid(message));
-        return false;
-      }
-      const oldValue = row.getValue(columnId);
+      if (message) return { error: message, spoken: locale.editInvalid(message) };
       if (valuesEqual(oldValue, parsed.value)) return null;
       return { row: row.original, rowId, columnId, oldValue, newValue: parsed.value, source };
     },
-    [store, locale, setErrors, announce],
+    [store, locale],
   );
 
   // Closing drops the drafts' validation errors too: a cancelled value leaves nothing behind.
@@ -386,34 +433,48 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
     if (id !== undefined && !argsRef.current.getRow(id)) close();
   });
 
-  const commit = useCallback(
-    (move: EditMove = 'none') => {
+  /** `moveFocus` false: a new edit is starting elsewhere, so focus goes there, not back to this cell. */
+  const commitWith = useCallback(
+    (move: EditMove, moveFocus: boolean) => {
       const s = stateRef.current;
       const from = s.active;
       if (!from) return;
       if (mode === 'row' && s.activeRowId) {
         const cells = [...s.drafts.keys()].map((k) => k.split('\u0000') as [string, string]);
         const edits: CellEditParams<TData>[] = [];
+        // Validate every cell, so the user sees all that's wrong at once, then focus the first.
+        const invalid: { rowId: string; columnId: string; error: string; spoken: string }[] = [];
         for (const [rowId, columnId] of cells) {
           const r = resolveDraft(rowId, columnId, 'row');
-          if (r === false) {
-            setState((st) => ({ ...st, active: { rowId, columnId } }));
-            return;
-          }
-          if (r) edits.push(r);
+          if (r && 'error' in r) invalid.push({ rowId, columnId, ...r });
+          else if (r) edits.push(r);
+        }
+        const first = invalid[0];
+        if (first) {
+          setErrors((errors) => {
+            for (const c of invalid) errors.set(keyOf(c.rowId, c.columnId), c.error);
+          });
+          announce(first.spoken);
+          setState((st) => ({ ...st, active: { rowId: first.rowId, columnId: first.columnId } }));
+          return;
         }
         close();
         if (edits.length) void applyBatch(edits, true);
       } else {
         const r = resolveDraft(from.rowId, from.columnId, 'editor');
-        if (r === false) return;
+        if (r && 'error' in r) {
+          setErrors((errors) => errors.set(keyOf(from.rowId, from.columnId), r.error));
+          announce(r.spoken);
+          return;
+        }
         close();
         if (r) void applyBatch([r], true);
       }
-      moveHandler.current?.(move, from);
+      if (moveFocus) moveHandler.current?.(move, from);
     },
-    [mode, resolveDraft, close, applyBatch, setState],
+    [mode, resolveDraft, close, applyBatch, setState, setErrors, announce],
   );
+  const commit = useCallback((move: EditMove = 'none') => commitWith(move, true), [commitWith]);
 
   const stop = useCallback(
     (options?: { cancel?: boolean }) => {
@@ -438,6 +499,8 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
       const a = argsRef.current;
       const row = a.getRow(rowId);
       if (!row || !isEditable(row, columnId)) return;
+      // A checkbox has no editor to open in cell mode (it toggles instead); an active edit there would be invisible.
+      if (mode === 'cell' && editorOf(columnId) === 'checkbox') return;
       const s = stateRef.current;
       if (s.active) {
         if (mode === 'row' && s.activeRowId === rowId) {
@@ -445,7 +508,7 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
           return;
         }
         if (s.active.rowId === rowId && s.active.columnId === columnId) return;
-        commit('none');
+        commitWith('none', false);
         if (stateRef.current.active) return;
       }
       const drafts = new Map<string, unknown>();
@@ -460,7 +523,7 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
         return { active: { rowId, columnId }, activeRowId: mode === 'row' ? rowId : null, initialText, drafts, errors };
       });
     },
-    [mode, isEditable, commit, draftFor, setState],
+    [mode, isEditable, editorOf, commitWith, draftFor, setState],
   );
 
   const setDraft = useCallback(
@@ -590,6 +653,7 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
       setDraft,
       getError: (rowId, columnId) => state.errors.get(keyOf(rowId, columnId)),
       getStatus: (rowId, columnId) => store.get(rowId, columnId)?.status,
+      isRowSaving: (rowId) => store.isRowSaving(rowId),
       paste,
       clear,
       applyBatch,
@@ -612,6 +676,8 @@ export function useCellEditing<TData extends RowData>(args: UseCellEditingArgs<T
       redo,
       canUndo: history.peekUndoSeq() !== undefined || !!args.configHistory?.canUndo,
       canRedo: history.peekRedoSeq() !== undefined || !!args.configHistory?.canRedo,
+      canUndoNow: () => history.peekUndoSeq() !== undefined || argsRef.current.configHistory?.peekUndoSeq() !== undefined,
+      canRedoNow: () => history.peekRedoSeq() !== undefined || argsRef.current.configHistory?.peekRedoSeq() !== undefined,
       clearRedo: history.clearRedo,
     }),
     // store.version: statuses come from the store, so the API object changes with it.

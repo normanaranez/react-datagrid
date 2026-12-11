@@ -11,7 +11,7 @@ import { inputClass } from '../../features/filter/filters/shared';
 
 /** Tool panel with Columns, Filters and Views tabs. */
 export function ColumnsSidebar({ options }: { options: SidebarOptions }) {
-  const { grid, classNames } = useGridUi();
+  const { props: uiProps, grid, classNames } = useGridUi();
   const t = grid.locale;
   const tabs: SidebarTab[] = options.tabs ?? ['columns', 'filters', 'views'];
   const [tab, setTab] = useState<SidebarTab>(options.defaultTab ?? tabs[0] ?? 'columns');
@@ -53,7 +53,7 @@ export function ColumnsSidebar({ options }: { options: SidebarOptions }) {
       <div role="tabpanel" id={`dg-panel-${tab}`} aria-labelledby={`dg-tab-${tab}`} className="min-h-0 flex-1 overflow-auto">
         {tab === 'columns' ? (
           <div className="flex flex-col gap-2 p-2">
-            {grid.groupingEnabled && grid.options.showGroupPanel ? <RowGroupsSection /> : null}
+            {grid.groupingEnabled && uiProps.showGroupPanel ? <RowGroupsSection /> : null}
             <div className="flex gap-1">
               <input
                 type="search"

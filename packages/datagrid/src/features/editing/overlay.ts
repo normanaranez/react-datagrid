@@ -24,10 +24,14 @@ export interface OverlayStore {
   delete: (rowId: string, columnId: string, token?: number) => void;
   /** Visits every entry. */
   forEach: (fn: (rowId: string, columnId: string, entry: OverlayEntry) => void) => void;
+  /** Whether any of the row's edits is still saving. One lookup for rows without edits. */
+  isRowSaving: (rowId: string) => boolean;
   /** No entries: editable columns skip the row-id lookup entirely. */
   isEmpty: () => boolean;
-  /** Bumped on every change; part of the table's data memo so the row model rebuilds. */
+  /** Bumped on every change, statuses included: the UI re-renders. */
   readonly version: number;
+  /** Bumped only when a value the grid reads changes; part of the table's data memo so the row model rebuilds. */
+  readonly valueVersion: number;
   subscribe: (fn: () => void) => () => void;
   /** Raw (source) readers of editable columns, by column id. */
   readers: Map<string, Reader>;
@@ -39,8 +43,10 @@ export function createOverlayStore(): OverlayStore {
   const rows = new Map<string, Map<string, OverlayEntry>>();
   const listeners = new Set<() => void>();
   let version = 0;
-  const changed = () => {
+  let valueVersion = 0;
+  const changed = (values = true) => {
     version++;
+    if (values) valueVersion++;
     for (const fn of listeners) fn();
   };
   const store: OverlayStore = {
@@ -48,8 +54,10 @@ export function createOverlayStore(): OverlayStore {
     set: (rowId, columnId, entry) => {
       let cols = rows.get(rowId);
       if (!cols) rows.set(rowId, (cols = new Map()));
+      const prev = cols.get(columnId);
       cols.set(columnId, entry);
-      changed();
+      // A status change ("saving" → "saved") shows on the cell but reads the same value: no row model rebuild.
+      changed(!prev || !Object.is(prev.value, entry.value) || !Object.is(prev.base, entry.base));
     },
     delete: (rowId, columnId, token) => {
       const cols = rows.get(rowId);
@@ -62,9 +70,18 @@ export function createOverlayStore(): OverlayStore {
     forEach: (fn) => {
       for (const [rowId, cols] of rows) for (const [columnId, entry] of cols) fn(rowId, columnId, entry);
     },
+    isRowSaving: (rowId) => {
+      const cols = rows.get(rowId);
+      if (!cols) return false;
+      for (const entry of cols.values()) if (entry.status === 'saving') return true;
+      return false;
+    },
     isEmpty: () => rows.size === 0,
     get version() {
       return version;
+    },
+    get valueVersion() {
+      return valueVersion;
     },
     subscribe: (fn) => {
       listeners.add(fn);

@@ -1,25 +1,27 @@
 'use client';
 import { useLocale } from '../../i18n/LocaleProvider';
-import type { NumberFilterOp, NumberFilterValue } from '../filterFns';
+import { LEGACY_NUMBER_OPS, type LegacyNumberFilterOp, type NumberFilterOp, type NumberFilterValue } from '../filterFns';
 import { Field, inputClass, type FilterEditorProps } from './shared';
 
 const toNum = (s: string): number | undefined => (s.trim() === '' ? undefined : Number(s));
 
 export function NumberFilter({ value, onChange, label }: FilterEditorProps<NumberFilterValue>) {
   const t = useLocale();
-  const op = value?.op ?? 'eq';
+  // A filter set from code may still use an old short name ('gte'): show it by its long name.
+  const op: NumberFilterOp = LEGACY_NUMBER_OPS[value?.op as LegacyNumberFilterOp] ?? value?.op ?? 'equals';
   const ops: [NumberFilterOp, string][] = [
-    ['eq', t.filterEquals],
-    ['ne', t.filterNotEquals],
-    ['lt', t.filterLessThan],
-    ['lte', t.filterLessThanOrEqual],
-    ['gt', t.filterGreaterThan],
-    ['gte', t.filterGreaterThanOrEqual],
+    ['equals', t.filterEquals],
+    ['notEquals', t.filterNotEquals],
+    ['lessThan', t.filterLessThan],
+    ['lessThanOrEqual', t.filterLessThanOrEqual],
+    ['greaterThan', t.filterGreaterThan],
+    ['greaterThanOrEqual', t.filterGreaterThanOrEqual],
     ['between', t.filterBetween],
     ['blank', t.filterBlank],
+    ['notBlank', t.filterNotBlank],
   ];
   const set = (patch: Partial<NumberFilterValue>) => {
-    const next: NumberFilterValue = { kind: 'number', op, ...value, ...patch };
+    const next: NumberFilterValue = { kind: 'number', ...value, op, ...patch };
     onChange(next);
   };
   return (
@@ -38,7 +40,7 @@ export function NumberFilter({ value, onChange, label }: FilterEditorProps<Numbe
           ))}
         </select>
       </Field>
-      {op !== 'blank' ? (
+      {op !== 'blank' && op !== 'notBlank' ? (
         <Field label={t.filterValue}>
           <input
             type="number"

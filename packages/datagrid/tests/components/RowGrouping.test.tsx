@@ -219,6 +219,13 @@ describe('row grouping: columns sidebar', () => {
     return onConfigChange;
   };
 
+  it('with no grouping, the sidebar says how to group (it is not a drop zone)', () => {
+    renderWithSidebar([]);
+    const section = screen.getByRole('region', { name: 'Row groups' });
+    expect(section).toHaveTextContent("Use a column's menu to group by it");
+    expect(section).not.toHaveTextContent('Drag');
+  });
+
   it('sidebar "Group by" adds a grouping', () => {
     const onConfigChange = renderWithSidebar(['dept']);
     fireEvent.click(screen.getByRole('button', { name: 'Group by Team' }));

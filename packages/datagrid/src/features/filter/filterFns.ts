@@ -19,7 +19,30 @@ export interface TextFilterValue {
   value?: string;
 }
 
-export type NumberFilterOp = 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte' | 'between' | 'blank';
+export type NumberFilterOp =
+  | 'equals'
+  | 'notEquals'
+  | 'lessThan'
+  | 'lessThanOrEqual'
+  | 'greaterThan'
+  | 'greaterThanOrEqual'
+  | 'between'
+  | 'blank'
+  | 'notBlank'
+  | LegacyNumberFilterOp;
+
+/** @deprecated Short number operators from before 0.6, still matched; removed in 1.0. Use the long names. */
+export type LegacyNumberFilterOp = 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte';
+
+/** The long name of a number operator, for filters saved before 0.6. */
+export const LEGACY_NUMBER_OPS: Record<LegacyNumberFilterOp, NumberFilterOp> = {
+  eq: 'equals',
+  ne: 'notEquals',
+  lt: 'lessThan',
+  lte: 'lessThanOrEqual',
+  gt: 'greaterThan',
+  gte: 'greaterThanOrEqual',
+};
 
 export interface NumberFilterValue {
   kind: 'number';
@@ -28,7 +51,7 @@ export interface NumberFilterValue {
   valueTo?: number;
 }
 
-export type DateFilterOp = 'on' | 'before' | 'after' | 'between' | 'today' | 'last7Days' | 'thisMonth';
+export type DateFilterOp = 'on' | 'before' | 'after' | 'between' | 'today' | 'last7Days' | 'thisMonth' | 'blank' | 'notBlank';
 
 export interface DateFilterValue {
   kind: 'date';
@@ -84,28 +107,32 @@ const toNumber = (v: unknown): number | null => {
 
 export function matchNumber(cellValue: unknown, filter: NumberFilterValue): boolean {
   const n = toNumber(cellValue);
-  if (filter.op === 'blank') return n === null;
+  const op = LEGACY_NUMBER_OPS[filter.op as LegacyNumberFilterOp] ?? filter.op;
+  if (op === 'blank') return n === null;
+  if (op === 'notBlank') return n !== null;
   const a = filter.value;
   if (a === undefined || Number.isNaN(a)) return true;
   if (n === null) return false;
-  switch (filter.op) {
-    case 'eq':
+  switch (op) {
+    case 'equals':
       return n === a;
-    case 'ne':
+    case 'notEquals':
       return n !== a;
-    case 'lt':
+    case 'lessThan':
       return n < a;
-    case 'lte':
+    case 'lessThanOrEqual':
       return n <= a;
-    case 'gt':
+    case 'greaterThan':
       return n > a;
-    case 'gte':
+    case 'greaterThanOrEqual':
       return n >= a;
     case 'between': {
       const b = filter.valueTo;
       if (b === undefined || Number.isNaN(b)) return n >= a;
       return n >= Math.min(a, b) && n <= Math.max(a, b);
     }
+    default:
+      return true;
   }
 }
 
@@ -127,6 +154,10 @@ export function matchDate(cellValue: unknown, filter: DateFilterValue, now: Date
   const day = toDayKey(cellValue);
   const today = toDayKey(now) as string;
   switch (filter.op) {
+    case 'blank':
+      return day === null;
+    case 'notBlank':
+      return day !== null;
     case 'today':
       return day === today;
     case 'last7Days': {
@@ -154,6 +185,8 @@ export function matchDate(cellValue: unknown, filter: DateFilterValue, now: Date
       if (!b) return day >= a;
       return day >= (a < b ? a : b) && day <= (a < b ? b : a);
     }
+    default:
+      return true;
   }
 }
 
@@ -181,9 +214,9 @@ export function isFilterEmpty(filter: unknown): boolean {
     case 'text':
       return filter.op !== 'blank' && filter.op !== 'notBlank' && !filter.value;
     case 'number':
-      return filter.op !== 'blank' && (filter.value === undefined || Number.isNaN(filter.value));
+      return filter.op !== 'blank' && filter.op !== 'notBlank' && (filter.value === undefined || Number.isNaN(filter.value));
     case 'date':
-      return !['today', 'last7Days', 'thisMonth'].includes(filter.op) && !filter.value;
+      return !['today', 'last7Days', 'thisMonth', 'blank', 'notBlank'].includes(filter.op) && !filter.value;
     case 'set':
       return false;
   }

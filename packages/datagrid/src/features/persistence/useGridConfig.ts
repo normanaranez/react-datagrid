@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedCallback } from '@tanstack/react-pacer';
-import type { ConfigChangeMeta, GridConfig, StorageAdapter } from '../../types';
+import type { ConfigChangeMeta, GridConfig, GridConfigInput, StorageAdapter } from '../../types';
 import {
   createDefaultConfig,
   migrateConfig,
@@ -17,7 +17,7 @@ export interface UseGridConfigOptions {
   defaults: ConfigDefaults;
   initialConfig?: Partial<GridConfig>;
   /** Controlled config. When set, the grid never stores config itself. */
-  config?: GridConfig;
+  config?: GridConfigInput;
   onConfigChange?: (config: GridConfig, change: ConfigChangeMeta) => void;
   storage?: StorageAdapter;
   storageKey?: string;
@@ -242,9 +242,12 @@ export function useGridConfig(options: UseGridConfigOptions): GridConfigInternal
     hydrated,
     peekUndoSeq: () => pastSeq.current.at(-1),
     peekRedoSeq: () => futureSeq.current[0],
+    // Called when an edit lands on the shared timeline. It also ends a coalescing run: a resize after the edit merged
+    // into one before it would keep the older position, and undo would skip past the edit.
     clearRedo: () => {
       future.current = [];
       futureSeq.current = [];
+      lastCoalesce.current = null;
     },
   };
 }

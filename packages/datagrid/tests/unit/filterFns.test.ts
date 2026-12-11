@@ -309,3 +309,33 @@ describe('matchGlobal', () => {
     expect(matchGlobal(undefined, 'undefined')).toBe(false);
   });
 });
+
+describe('number and date operators for 1.0', () => {
+  it('number filters use the same long operator names as text filters', () => {
+    expect(matchNumber(5, num('equals', 5))).toBe(true);
+    expect(matchNumber(5, num('notEquals', 5))).toBe(false);
+    expect(matchNumber(4, num('lessThan', 5))).toBe(true);
+    expect(matchNumber(5, num('lessThanOrEqual', 5))).toBe(true);
+    expect(matchNumber(6, num('greaterThan', 5))).toBe(true);
+    expect(matchNumber(5, num('greaterThanOrEqual', 5))).toBe(true);
+  });
+
+  it('the old short number operators still match until 1.0', () => {
+    expect(matchNumber(5, num('eq', 5))).toBe(true);
+    expect(matchNumber(6, num('gte', 5))).toBe(true);
+  });
+
+  it('notBlank keeps number cells that have a value, and counts as a filter without one', () => {
+    expect(matchNumber(0, num('notBlank'))).toBe(true);
+    expect(matchNumber(null, num('notBlank'))).toBe(false);
+    expect(isFilterEmpty(num('notBlank'))).toBe(false);
+  });
+
+  it('date filters have blank and notBlank', () => {
+    expect(matchDate(null, date('blank'))).toBe(true);
+    expect(matchDate('2024-03-10', date('blank'))).toBe(false);
+    expect(matchDate('2024-03-10', date('notBlank'))).toBe(true);
+    expect(matchDate('', date('notBlank'))).toBe(false);
+    expect(isFilterEmpty(date('blank'))).toBe(false);
+  });
+});

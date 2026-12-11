@@ -29,7 +29,7 @@ import { Empty, ErrorState, Loading } from './components/Overlay/Overlays';
 import { ShortcutsDialog } from './components/Overlay/ShortcutsDialog';
 import { FilterChips } from './features/filter/FilterChips';
 import { createSelectionColumn } from './features/selection/SelectionColumn';
-import { createExpandColumn, setAllDetails, setDetail, type DetailTable } from './features/detail/useMasterDetail';
+import { createExpandColumn, detailModeOf, detailToggleOf, setAllDetails, setDetail, type DetailTable } from './features/detail/useMasterDetail';
 import { TREE_COLUMN_ID, countVisible } from './features/tree/treeData';
 import { useGridVirtualizer } from './features/virtual/useGridVirtualizer';
 import { useGridHotkeys, resolveHotkeys, type NavigationKey } from './features/hotkeys/useGridHotkeys';
@@ -45,6 +45,7 @@ import { defaultTheme } from './theme/presets/default';
 import { parseConfig } from './features/persistence/config';
 import { GroupPanel, GROUP_PANEL_ID } from './features/grouping/GroupPanel';
 import { isServerNode } from './features/grouping/serverGroups';
+import { toggleGroupRow } from './features/grouping/toggleGroup';
 import { useWarnOnce } from './core/warnOnce';
 import { ColumnDndContext } from './features/dnd/HeaderDndContext';
 import { FooterTotals } from './features/grouping/FooterTotals';
@@ -84,7 +85,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
     checkboxSelection = selectionMode === 'multiple',
     overscan = 8,
     columnOverscan = 2,
-    threshold = 10,
+    loadMoreThreshold = props.threshold ?? 10,
     floatingFilters = false,
     showToolbar = true,
     copyHeaders = false,
@@ -358,7 +359,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         if (!focusedNow) return;
         const { row, column } = focusedNow;
         if (key === 'activate' && grid.isGroupRow(row)) {
-          row.toggleExpanded();
+          toggleGroupRow(row);
           return;
         }
         if (key === 'escape') {
@@ -386,7 +387,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         const parent = row.getParentRow();
         if (grid.isGroupRow(row)) {
           if (forward !== row.getIsExpanded()) {
-            row.toggleExpanded(forward);
+            toggleGroupRow(row, forward);
             return;
           }
           if (!forward && parent) {
@@ -684,8 +685,9 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       toggleExpand: () => {
         const f = table.getFocusedCell();
         if (!f) return;
-        if (grid.isGroupRow(f.row) || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
-        else if (props.renderDetail) setDetail(detailTable, f.row, !f.row.getIsExpanded(), props.expandMode ?? 'multiple', props.onDetailToggle);
+        if (grid.isGroupRow(f.row)) toggleGroupRow(f.row);
+        else if (props.treeData && f.row.getCanExpand()) f.row.toggleExpanded();
+        else if (props.renderDetail) setDetail(detailTable, f.row, !f.row.getIsExpanded(), detailModeOf(props), detailToggleOf(props));
       },
     },
   });
@@ -720,13 +722,13 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       },
       undo: () => grid.history.undo(),
       redo: () => grid.history.redo(),
-      canUndo: () => grid.history.canUndo,
-      canRedo: () => grid.history.canRedo,
+      canUndo: () => editing.canUndoNow(),
+      canRedo: () => editing.canRedoNow(),
       getSelectedRows: grid.selection.selectedRows,
       getSelectionState: () => grid.selection.state,
       clearSelection: grid.selection.clear,
-      selectAll: (acrossPages) =>
-        acrossPages
+      selectAll: (options) =>
+        (typeof options === 'boolean' ? options : options?.acrossPages)
           ? grid.selection.selectAllAcrossPages()
           : grid.selection.setRows(grid.allRowIds, true),
       exportData,
@@ -737,15 +739,17 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       focus: () => scrollRef.current?.focus(),
       expandAll: () => {
         if (grid.tree) grid.tree.expandAll();
-        else if (props.renderDetail) setAllDetails(detailTable, true, props.expandMode ?? 'multiple', props.onDetailToggle);
+        else if (grid.grouped) table.toggleAllRowsExpanded(true);
+        else if (props.renderDetail) setAllDetails(detailTable, true, detailModeOf(props), detailToggleOf(props));
       },
       collapseAll: () => {
         if (grid.tree) grid.tree.collapseAll();
-        else if (props.renderDetail) setAllDetails(detailTable, false, props.expandMode ?? 'multiple', props.onDetailToggle);
+        else if (grid.grouped) table.toggleAllRowsExpanded(false);
+        else if (props.renderDetail) setAllDetails(detailTable, false, detailModeOf(props), detailToggleOf(props));
       },
       setDetailExpanded: (rowId, expanded) => {
         const row = grid.table.getCoreRowModel().rowsById[rowId];
-        if (row && props.renderDetail && !grid.tree) setDetail(detailTable, row, expanded, props.expandMode ?? 'multiple', props.onDetailToggle);
+        if (row && props.renderDetail && !grid.tree) setDetail(detailTable, row, expanded, detailModeOf(props), detailToggleOf(props));
       },
       startEditing: (rowId, columnId) => {
         const row = grid.table.getPrePaginatedRowModel().rowsById[rowId];
@@ -775,6 +779,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
   const ctx: GridUiContextValue<TData> = {
     grid,
     rootRef,
+    props,
     scrollRef,
     searchRef,
     portal,
@@ -831,7 +836,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         >
           {props.toolbar ? props.toolbar(defaultToolbar) : defaultToolbar}
           <ColumnDndContext axis={props.showGroupPanel && grid.groupingEnabled ? 'free' : 'horizontal'} onMove={onHeaderDrop} getLabel={grid.getLabel} container={portal}>
-          {grid.options.showGroupPanel && grid.groupingEnabled ? <GroupPanel /> : null}
+          {props.showGroupPanel && grid.groupingEnabled ? <GroupPanel /> : null}
           <FilterChips />
           {sel.mode === 'some' && checkboxSelection && selectionMode === 'multiple' && loadedSelected && moreThanLoaded ? (
             <div role="status" className="flex items-center justify-center gap-2 border-b border-dg-border bg-dg-selected px-2 py-1 text-xs">
@@ -856,7 +861,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
               role={grid.tree || grid.grouped ? 'treegrid' : 'grid'}
               tabIndex={focusedKey ? -1 : 0}
               aria-label={props['aria-label'] ?? locale.grid}
-              aria-rowcount={headerRowCount + (grid.tree ? rows.length : (data.totalCount ?? rows.length))}
+              aria-rowcount={headerRowCount + (grid.tree || grid.serverGroups ? rows.length : (data.totalCount ?? rows.length))}
               aria-colcount={layout.displayColumns.length}
               aria-multiselectable={selectionMode === 'multiple' || undefined}
               aria-busy={data.isFetching || undefined}
@@ -887,7 +892,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
               ) : isEmpty ? (
                 <Empty>{props.emptyState}</Empty>
               ) : (
-                <VirtualBody threshold={threshold} />
+                <VirtualBody threshold={loadMoreThreshold} />
               )}
               {data.status === 'error' && rows.length > 0 ? (
                 <ErrorState error={data.error} retry={data.retry} {...(props.errorState ? { render: props.errorState } : {})} />

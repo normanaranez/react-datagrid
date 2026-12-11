@@ -16,6 +16,8 @@ export function DateFilter({ value, onChange, label }: FilterEditorProps<DateFil
     ['today', t.filterToday],
     ['last7Days', t.filterLast7Days],
     ['thisMonth', t.filterThisMonth],
+    ['blank', t.filterBlank],
+    ['notBlank', t.filterNotBlank],
   ];
   const set = (patch: Partial<DateFilterValue>) => onChange({ kind: 'date', op, ...value, ...patch });
   return (
@@ -47,7 +49,7 @@ export function DateFilter({ value, onChange, label }: FilterEditorProps<DateFil
           ))}
         </select>
       </Field>
-      {!PRESETS.includes(op) ? (
+      {!PRESETS.includes(op) && op !== 'blank' && op !== 'notBlank' ? (
         <Field label={t.filterValue}>
           <input
             type="date"

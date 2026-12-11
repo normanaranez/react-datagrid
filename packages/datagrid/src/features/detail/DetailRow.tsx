@@ -12,7 +12,7 @@ import { isSystemColumn } from '../../core/columns';
 export function DetailRow<TData extends RowData>({ row, index }: { row: GridRow<TData>; index: number }) {
   const ui = useGridUi<TData>();
   const { grid, scrollRef } = ui;
-  const { renderDetail, detailHeight = 'auto' } = grid.options;
+  const { renderDetail, detailHeight = 'auto' } = ui.props;
   if (!renderDetail) return null;
   const width = scrollRef.current?.clientWidth;
   // The number a screen reader announces for the row itself (Row's aria-rowindex counts the header rows).
