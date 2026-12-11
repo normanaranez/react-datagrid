@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.2.5
+
+### Patch Changes
+
+- [#16](https://github.com/normanaranez/react-gridwise/pull/16) [`3e991d7`](https://github.com/normanaranez/react-gridwise/commit/3e991d7ec73662bdef76529e57e582fbc4ceff3f) Thanks [@normanaranez](https://github.com/normanaranez)! - The README (shown on the npm page) has new screenshots in the GridWise colours and a feature comparison with the free tiers of AG Grid, MUI X and TanStack Table. No code changes.
+
 ## 0.2.4
 
 ### Patch Changes
