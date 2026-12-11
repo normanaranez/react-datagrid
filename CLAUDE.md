@@ -33,6 +33,7 @@ Default branch: `master` (not `main`). Releases come from Changesets via `.githu
 5. **Never paste, store or use secrets** (npm tokens and the like). If one shows up in chat, tell the user to revoke it.
 6. **Write tests first.** Write the test, watch it fail for the right reason, then implement. Every bug fix ships with a test that fails without the fix.
 7. **Record what you learn.** When something surprising costs you time, add a dated line to [Lessons learned](#lessons-learned) in the same change (see [Self-learning](#self-learning)).
+8. **Run the full test suites for any feature a change touches.** Not just the new or nearby tests: `pnpm test` and the whole `pnpm test:e2e:docker` run, and read the output, before calling a step done.
 
 ## Commands
 
@@ -47,7 +48,7 @@ Run from the repo root unless noted.
 | `pnpm lint` | oxlint. Two `only-export-components` warnings in `apps/docs/src/components` already exist; add no new ones |
 | `pnpm test` | All workspace tests |
 | `pnpm build` | Library, then docs (docs `build` regenerates `apps/docs/src/generated/api.json` from `types.ts`, so commit it) |
-| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 115 kB, headless 38 kB, styles 4 kB) |
+| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 118 kB, headless 43 kB, styles 4 kB) |
 | `pnpm test:e2e:docker` [spec…] | Playwright in the same Docker image CI uses. **Use this, not `pnpm test:e2e`**, or visual snapshots differ by font rendering |
 | `pnpm changeset` | Add a changeset for any user-visible change |
 
@@ -121,6 +122,11 @@ This file is the project's memory. Keep it true:
 - 2026-12-10: The headless bundle was at 34.56 / 35 kB before server grouping. Check `size` early when adding to `useDataGrid`.
 - 2026-12-10: Renamed `@normanaranez/react-datagrid` to `@normanaranez/react-gridwise` (repo `normanaranez/react-gridwise`). The old npm package stops at 0.2.0. `package.json` `repository` must match the GitHub repo, or the provenance check fails when publishing. The docs base path comes from the repo name (`DOCS_BASE` in `docs.yml`).
 - 2026-12-11: `pnpm test:e2e:docker` relinks `node_modules` to the container's store (`/work/...`), so a later host `pnpm add` fails with `ERR_PNPM_UNEXPECTED_STORE`. Run `pnpm install --frozen-lockfile` on the host first.
+- 2026-12-11: Undo and redo test keys must press Ctrl *or* Meta, not both: TanStack hotkeys match modifiers exactly, so `{ ctrlKey: true, metaKey: true }` fires nothing.
+- 2026-12-11: Tree data aggregates read leaf rows through their own reader, so wrapping a column's accessor (the edit overlay) didn't reach parent totals. A wrapper that changes values must hand the tree accessor a leaf reader (`SET_LEAF_READER`).
+- 2026-12-11: `ref.expandAll()` only opens tree data, not row groups. In tests, open groups with Enter on the group row.
+- 2026-12-11: In jsdom, keys and paste fired on the grid have the grid as target; in a real browser the target can be an element inside the cell. Filter grid key/paste listeners by "not an editor or control", never by exact target, and keep an e2e for real paste.
+- 2026-12-11: Column filter values are objects (`{ kind: 'text', op: 'equals', value }`); a bare string filters nothing.
 - 2026-12-11: `vite preview` answers unknown paths with `index.html` and a 200, so an e2e check that a static file exists must also assert the content type isn't `text/html`.
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
