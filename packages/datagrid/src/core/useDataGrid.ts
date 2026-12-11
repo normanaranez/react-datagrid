@@ -242,6 +242,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     [config.sorting, config.columnFilters, config.globalFilter, activeGrouping],
   );
   const [expanded, setExpanded] = useState<ExpandedState>({});
+  const hasDetailRef = useRef(options.hasDetail);
+  hasDetailRef.current = options.hasDetail;
   // Server grouping: lazy group levels from fetchGroups; without it, grouped server data groups the loaded rows.
   const serverGrouping = activeGrouping.length > 0 && !!options.fetchGroups && !!fetchPage;
   const serverGroups = useServerGroups<TData>({
@@ -518,7 +520,9 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     manualSorting,
     // With tree data the grid filters the tree itself (keeping ancestors of matches).
     manualFiltering: manualFiltering || !!treeState,
-    ...(options.renderDetail && !treeState ? { getRowCanExpand: () => true } : {}),
+    ...(options.renderDetail && !treeState
+      ? { getRowCanExpand: (row: GridRow<TData>) => !hasDetailRef.current || !!hasDetailRef.current(row.original) }
+      : {}),
     manualGrouping: serverGrouping,
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
@@ -762,6 +766,15 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     },
   });
   clearEditRedo.current = editing.clearRedo;
+
+  // Master-detail: forget panels of rows that are gone or no longer have a detail (`hasDetail` turned false), so a
+  // row that comes back starts closed. Not while server data is reloading (a refresh replaces the rows but keeps their ids).
+  useEffect(() => {
+    if (!options.renderDetail || treeState || data.isFetching || expanded === true) return;
+    const byId = table.getCoreRowModel().rowsById;
+    const gone = new Set(Object.keys(expanded).filter((id) => !byId[id]?.getCanExpand()));
+    if (gone.size) setExpanded((prev) => (prev === true ? prev : Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id)))));
+  }, [baseData, data.isFetching, options.renderDetail, treeState, expanded, table]);
 
   // Drop overlay entries once the data has the edited value (or something newer), or the row is gone.
   // Runs after the data changes, never during render.

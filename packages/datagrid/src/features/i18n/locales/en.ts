@@ -132,6 +132,10 @@ export interface GridLocale {
   pasteSkipped: (count: number) => string;
   cellsCleared: (count: number) => string;
   expandRow: string;
+  /** Accessible name of the master-detail expand column (visually hidden). */
+  detailColumn: string;
+  /** Accessible name of a master-detail panel. */
+  detailPanel: (rowNumber: number) => string;
   collapseRow: string;
   /** Default header of the tree data column. */
   treeColumn: string;
@@ -313,6 +317,8 @@ export const en: GridLocale = {
       : `${count} cells weren't pasted because they aren't editable or valid`,
   cellsCleared: (count) => (count === 1 ? 'Cleared 1 cell' : `Cleared ${count} cells`),
   expandRow: 'Expand row',
+  detailColumn: 'Details',
+  detailPanel: (rowNumber) => `Details for row ${rowNumber}`,
   collapseRow: 'Collapse row',
   treeColumn: 'Group',
   expandAll: 'Expand all',

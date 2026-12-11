@@ -101,13 +101,21 @@ export function useGridHotkeys<TData extends RowData>(
   const enabled = options?.enabled !== false;
   const bindings = resolveHotkeys(options);
   const definitions: UseHotkeyDefinition[] = [];
+  // Keys from inside one of this grid's detail panels belong to the panel (a form, a nested grid). Hotkeys share one
+  // listener, so the grid checks this itself, and leaves such keys' default action alone.
+  const run = (fn: () => void) => (event: KeyboardEvent) => {
+    const panel = (event.target as Element | null)?.closest?.('[data-dg-detail]');
+    if (panel && bodyTarget.current?.contains(panel)) return;
+    event.preventDefault();
+    fn();
+  };
 
   for (const [hotkey, key, extend] of NAVIGATION) {
     if (!handlers.editable && EDITING_KEYS.has(key)) continue;
     definitions.push({
       hotkey: hotkey as UseHotkeyDefinition['hotkey'],
-      callback: () => handlers.navigate(key, extend),
-      options: { target: bodyTarget, enabled, ignoreInputs: true, meta: { name: `navigate:${key}` } },
+      callback: run(() => handlers.navigate(key, extend)),
+      options: { target: bodyTarget, enabled, ignoreInputs: true, preventDefault: false, meta: { name: `navigate:${key}` } },
     } as UseHotkeyDefinition);
   }
   for (const action of Object.keys(bindings) as GridHotkeyAction[]) {
@@ -117,11 +125,12 @@ export function useGridHotkeys<TData extends RowData>(
     const bodyOnly = action === 'toggleRowSelection' || action === 'copy' || action === 'selectAll' || action === 'paste' || action === 'clearCells';
     definitions.push({
       hotkey: hotkey as UseHotkeyDefinition['hotkey'],
-      callback: () => handler(),
+      callback: run(handler),
       options: {
         target: bodyOnly ? bodyTarget : target,
         enabled,
         ignoreInputs: true,
+        preventDefault: false,
         conflictBehavior: 'allow',
         meta: { name: action },
       },

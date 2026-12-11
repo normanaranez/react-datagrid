@@ -60,7 +60,7 @@ export function VirtualBody<TData extends RowData>({ threshold }: { threshold: n
           return <GroupRow key={item.key} row={row} index={item.index} start={item.start} />;
         }
         const detail =
-          grid.options.renderDetail && row.getIsExpanded() ? <DetailRow row={row} /> : undefined;
+          grid.options.renderDetail && row.getCanExpand() && row.getIsExpanded() ? <DetailRow row={row} index={item.index} /> : undefined;
         return (
           <Row
             key={item.key}

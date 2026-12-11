@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const pages = ['/', '/features/grouped-columns', '/features/sidebar', '/features/filtering', '/features/row-selection', '/theming', '/advanced/row-grouping', '/advanced/cell-editing'];
+const pages = ['/', '/features/grouped-columns', '/features/sidebar', '/features/filtering', '/features/row-selection', '/theming', '/advanced/row-grouping', '/advanced/cell-editing', '/advanced/master-detail'];
 
 for (const path of pages) {
   test(`no axe violations on ${path}`, async ({ page }) => {

@@ -1263,19 +1263,33 @@
         "name": "renderDetail",
         "type": "(row: GridRow<TData>) => ReactNode",
         "optional": true,
-        "description": ""
+        "description": "Renders a detail panel under a row when it's expanded (master-detail). Adds an expand column. Ignored with\n`treeData`, and turns row grouping off."
+      },
+      {
+        "name": "hasDetail",
+        "type": "BivariantFn<[row: TData], boolean>",
+        "optional": true,
+        "description": "Which rows have a detail panel. Other rows get no expand arrow and can't be expanded. Default: every row."
       },
       {
         "name": "detailHeight",
         "type": "'auto' | number",
         "optional": true,
-        "description": ""
+        "description": "Detail panel height: `'auto'` fits the content; a number fixes the height and the panel scrolls.",
+        "defaultValue": "'auto'"
       },
       {
         "name": "expandMode",
         "type": "'single' | 'multiple'",
         "optional": true,
-        "description": ""
+        "description": "`'single'` keeps at most one detail panel open.",
+        "defaultValue": "'multiple'"
+      },
+      {
+        "name": "onDetailToggle",
+        "type": "BivariantFn<[row: TData, expanded: boolean], void>",
+        "optional": true,
+        "description": "Called when a detail panel opens or closes, by the user or from code."
       },
       {
         "name": "showGroupPanel",
@@ -1459,13 +1473,19 @@
         "name": "expandAll",
         "type": "() => void",
         "optional": false,
-        "description": "Tree data: expand every parent row."
+        "description": "Tree data: expands every parent row. Master-detail: opens every detail panel (`expandMode: 'multiple'` only)."
       },
       {
         "name": "collapseAll",
         "type": "() => void",
         "optional": false,
-        "description": "Tree data: collapse every parent row."
+        "description": "Tree data: collapses every parent row. Master-detail: closes every detail panel."
+      },
+      {
+        "name": "setDetailExpanded",
+        "type": "(rowId: string, expanded: boolean) => void",
+        "optional": false,
+        "description": "Master-detail: opens or closes a row's detail panel. Respects `hasDetail` and `expandMode`."
       },
       {
         "name": "startEditing",
@@ -2849,6 +2869,18 @@
         "type": "string",
         "optional": false,
         "description": ""
+      },
+      {
+        "name": "detailColumn",
+        "type": "string",
+        "optional": false,
+        "description": "Accessible name of the master-detail expand column (visually hidden)."
+      },
+      {
+        "name": "detailPanel",
+        "type": "(rowNumber: number) => string",
+        "optional": false,
+        "description": "Accessible name of a master-detail panel."
       },
       {
         "name": "collapseRow",

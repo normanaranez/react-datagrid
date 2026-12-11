@@ -29,7 +29,7 @@ import { Empty, ErrorState, Loading } from './components/Overlay/Overlays';
 import { ShortcutsDialog } from './components/Overlay/ShortcutsDialog';
 import { FilterChips } from './features/filter/FilterChips';
 import { createSelectionColumn } from './features/selection/SelectionColumn';
-import { createExpandColumn, toggleDetail } from './features/detail/useMasterDetail';
+import { createExpandColumn, setAllDetails, setDetail, type DetailTable } from './features/detail/useMasterDetail';
 import { TREE_COLUMN_ID, countVisible } from './features/tree/treeData';
 import { useGridVirtualizer } from './features/virtual/useGridVirtualizer';
 import { useGridHotkeys, resolveHotkeys, type NavigationKey } from './features/hotkeys/useGridHotkeys';
@@ -53,7 +53,7 @@ import type { EditingInternal } from './features/editing/useCellEditing';
 
 /** Keys and pastes aimed at the grid or a cell, not at an editor or a control inside a cell, header or detail panel. */
 const INTERACTIVE =
-  '.dg-editor-wrap, input, select, textarea, button, a[href], [contenteditable="true"], [tabindex]:not([role="gridcell"]):not([role="grid"]):not([role="treegrid"])';
+  '[data-dg-detail], .dg-editor-wrap, input, select, textarea, button, a[href], [contenteditable="true"], [tabindex]:not([role="gridcell"]):not([role="grid"]):not([role="treegrid"])';
 function isGridTarget(target: EventTarget | null, grid: HTMLElement): boolean {
   if (!(target instanceof HTMLElement) || !grid.contains(target)) return false;
   const hit = target.closest(INTERACTIVE);
@@ -186,6 +186,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
   editingRef.current = grid.editing;
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
+  const detailTable = table as unknown as DetailTable<TData>;
   const focused = table.getFocusedCell();
   const focusedKey = focused ? `${focused.row.id}::${focused.column.id}` : null;
 
@@ -684,7 +685,7 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
         const f = table.getFocusedCell();
         if (!f) return;
         if (grid.isGroupRow(f.row) || (props.treeData && f.row.getCanExpand())) f.row.toggleExpanded();
-        else if (props.renderDetail) toggleDetail(table, f.row, props.expandMode ?? 'multiple');
+        else if (props.renderDetail) setDetail(detailTable, f.row, !f.row.getIsExpanded(), props.expandMode ?? 'multiple', props.onDetailToggle);
       },
     },
   });
@@ -732,8 +733,18 @@ function DataGridInner<TData extends RowData>(props: DataGridProps<TData>, ref: 
       scrollToRow: (index) => rowVirtualizer.scrollToIndex(index, { align: 'start' }),
       refresh: data.refresh,
       focus: () => scrollRef.current?.focus(),
-      expandAll: () => grid.tree?.expandAll(),
-      collapseAll: () => grid.tree?.collapseAll(),
+      expandAll: () => {
+        if (grid.tree) grid.tree.expandAll();
+        else if (props.renderDetail) setAllDetails(detailTable, true, props.expandMode ?? 'multiple', props.onDetailToggle);
+      },
+      collapseAll: () => {
+        if (grid.tree) grid.tree.collapseAll();
+        else if (props.renderDetail) setAllDetails(detailTable, false, props.expandMode ?? 'multiple', props.onDetailToggle);
+      },
+      setDetailExpanded: (rowId, expanded) => {
+        const row = grid.table.getCoreRowModel().rowsById[rowId];
+        if (row && props.renderDetail && !grid.tree) setDetail(detailTable, row, expanded, props.expandMode ?? 'multiple', props.onDetailToggle);
+      },
       startEditing: (rowId, columnId) => {
         const row = grid.table.getPrePaginatedRowModel().rowsById[rowId];
         if (!row || !editing.isEditable(row, columnId)) return;
