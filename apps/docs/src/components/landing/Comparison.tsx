@@ -30,7 +30,7 @@ const ROWS: { feature: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   { feature: 'Cell range selection + copy', cells: [yes, paid('Enterprise'), partial('Copy free; ranges Premium'), partial('Range logic; you write the clipboard code')] },
   { feature: 'Right-to-left layouts', cells: [yes, yes, yes, partial('RTL-aware pinning and resizing')] },
   { feature: 'Cell editing', cells: [yes, yes, yes, { v: 'no' }] },
-  { feature: 'Master-detail rows', cells: [{ v: 'no', note: 'Not yet' }, paid('Enterprise'), paid('Pro'), logic] },
+  { feature: 'Master-detail rows', cells: [yes, paid('Enterprise'), paid('Pro'), logic] },
   { feature: 'Free-tier license', cells: [{ v: 'partial', note: 'MIT' }, { v: 'partial', note: 'MIT' }, { v: 'partial', note: 'MIT' }, { v: 'partial', note: 'MIT' }] },
 ];
 

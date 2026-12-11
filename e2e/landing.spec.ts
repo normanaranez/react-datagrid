@@ -52,6 +52,13 @@ test('the comparison table and the sponsor links are present', async ({ page }) 
   await expect(page.locator('main a[href="https://buymeacoffee.com/normanaranez"]').first()).toBeVisible();
 });
 
+test('the comparison table shows master-detail as included', async ({ page }) => {
+  await page.goto('/');
+  const table = page.getByRole('table', { name: /Feature comparison/ });
+  const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Master-detail rows' }) });
+  await expect(row.getByRole('cell').first()).toHaveText('Yes');
+});
+
 test('the comparison table shows cell editing as included', async ({ page }) => {
   await page.goto('/');
   const table = page.getByRole('table', { name: /Feature comparison/ });

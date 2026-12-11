@@ -1,3 +1,67 @@
 # Master-Detail <AdvancedBadge />
 
-<Callout type="note">This feature is part of Phase 2 and is being built. This page will document it when it's ready.</Callout>
+Open a panel under any row to show more about it: a few extra fields, a form, or a whole grid of related records, such as a customer's orders. Pass `renderDetail` and the grid adds an expand column. Clicking the arrow, or pressing <Kbd>Alt</Kbd>+<Kbd>Enter</Kbd> on any cell of the row, opens the panel.
+
+<Example name="MasterDetail" />
+
+```tsx
+<DataGrid
+  columns={customerColumns}
+  data={customers}
+  getRowId={(c) => c.id}
+  renderDetail={(row) => <CustomerDetail customer={row.original} />}
+/>
+```
+
+`renderDetail` gets the grid row; `row.original` is your object. The panel stays the width of the visible grid while the rows scroll sideways, and its height fits its content.
+
+## Loading the panel's data
+
+Fetch inside the panel's own component, when it mounts. The grid only renders panels whose row is on screen, so opening many panels, or scrolling past them, never loads more than the user can see. The example above loads each customer's orders this way.
+
+To start loading before the panel draws, or to track what people open, use `onDetailToggle(row, expanded)`. It's called for every open and close, by the user or from code.
+
+## Only some rows
+
+`hasDetail(row)` decides which rows have a panel. Other rows get no arrow, and the keyboard shortcut and the ref ignore them.
+
+<Example name="MasterDetailSingle" />
+
+## Options
+
+| Prop | What it does |
+| --- | --- |
+| `renderDetail(row)` | The panel's content. Adds the expand column |
+| `hasDetail(row)` | Which rows can open. Default: all |
+| `detailHeight` | `'auto'` (default) fits the content; a number fixes the height and the panel scrolls inside |
+| `expandMode` | `'multiple'` (default), or `'single'` to keep one panel open at a time |
+| `onDetailToggle(row, expanded)` | Called when a panel opens or closes |
+
+## Keyboard and screen readers
+
+| To | Press |
+| --- | --- |
+| Open or close the focused row's panel | <Kbd>Alt</Kbd>+<Kbd>Enter</Kbd> (the `toggleExpand` hotkey) |
+| Move into the open panel | <Kbd>Tab</Kbd> from a cell of that row |
+| Go back to the row | <Kbd>Escape</Kbd> inside the panel |
+
+- Grid shortcuts never fire while focus is inside a panel, so typing in a form or moving around a nested grid works as it would anywhere else. If something in the panel uses <Kbd>Escape</Kbd> itself (and calls `preventDefault`), the panel leaves it alone.
+- The expand button has `aria-expanded`, and the panel is a region named "Details for row 4" (the `detailPanel` locale string), using the same row number a screen reader announces for the row.
+
+<Example name="MasterDetailForm" />
+
+## From code
+
+```tsx
+ref.current.setDetailExpanded('c42', true); // open one panel (respects hasDetail and expandMode)
+ref.current.expandAll();                    // open every panel ('multiple' mode)
+ref.current.collapseAll();                  // close them all
+```
+
+## Good to know
+
+- Open panels are kept by row id. Sorting, filtering and reloading server data keep them open on the same rows; a row that's removed from the data loses its panel.
+- Panels work with `data`, `fetchPage` and `dataSource`, and with selection, pinning, cell editing and right-to-left layouts. Clicks inside a panel never select the row.
+- Row grouping is turned off while `renderDetail` is set, and `treeData` takes precedence over it.
+- Exports and copies contain the rows only, never panel content.
+
