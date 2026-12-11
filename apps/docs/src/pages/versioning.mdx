@@ -6,6 +6,8 @@ GridWise follows [semantic versioning](https://semver.org). Since 1.0, only a ma
 
 Anything the package exports: `DataGridProps`, the ref methods (`DataGridRef`), column `meta`, `GridConfig`, locale keys, CSS variables, `classNames` slots, the default shortcuts, and the headless `useDataGrid` instance. Internal module paths and markup structure (beyond roles and ARIA) are not.
 
+A minor release can add a locale key, which is a type error for a full translation typed as `GridLocale`. Build translations from the English one (`{ ...en, ...yours }`) or pass only the keys you change to `locale` (it accepts a partial), and new keys fall back to English.
+
 ## Saved configs
 
 `GridConfig` carries a `schemaVersion`. When the grid reads an older config, from storage, a saved view, or an import, it upgrades it first, so stored layouts keep working across releases. Your own `configVersion` and `migrate` run after that, for changes to your columns.
@@ -16,7 +18,7 @@ From 1.0, a renamed prop or value keeps working, marked `@deprecated` so your ed
 
 ## Upgrading to 1.0
 
-1.0 removes the names 0.6 deprecated. With TypeScript, every removed name is now a type error, so the compiler lists what to change. Without TypeScript, search your code for the names below, in particular short filter ops like `op: 'gte'` (a filter with an unknown op matches every row) and `selectAll(true)`. Rename:
+1.0 removes the names 0.6 deprecated. With TypeScript, every removed name is now a type error, so the compiler lists what to change. Without TypeScript, search your code for the names below, in particular short filter ops like `op: 'gte'` (a number filter with an unknown op keeps every row that has a value and drops only blank ones, so it looks like it isn't filtering) and `selectAll(true)`. Rename:
 
 | Removed in 1.0 | Use |
 | --- | --- |
