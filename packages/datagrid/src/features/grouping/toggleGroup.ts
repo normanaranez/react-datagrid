@@ -1,4 +1,4 @@
-import type { ExpandedState, RowData } from '@tanstack/react-table';
+import type { ExpandedState, RowData, TableFeature } from '@tanstack/react-table';
 import type { GridRow } from '../../types';
 import { EXPAND_ALL_KEY, isServerNode } from './serverGroups';
 
@@ -23,3 +23,26 @@ export function toggleGroupRow<TData extends RowData>(row: GridRow<TData>, open 
     return next;
   });
 }
+
+type ExpandPrototype = {
+  toggleExpanded: (this: GridRow<RowData>, expanded?: boolean) => void;
+  getToggleExpandedHandler: (this: GridRow<RowData>) => () => void;
+};
+
+/**
+ * Sends TanStack's own `row.toggleExpanded()` (and its click handler) for server group rows through `toggleGroupRow`,
+ * so headless code that calls them works under "Expand all" too. Listed after `rowExpandingFeature`, whose methods it wraps.
+ */
+export const serverGroupExpandingFeature: TableFeature = {
+  assignRowPrototype: (prototype) => {
+    const p = prototype as ExpandPrototype;
+    const base = p.toggleExpanded;
+    p.toggleExpanded = function (expanded) {
+      if (isServerNode(this.original)) toggleGroupRow(this, expanded);
+      else base.call(this, expanded);
+    };
+    p.getToggleExpandedHandler = function () {
+      return () => this.getCanExpand() && this.toggleExpanded();
+    };
+  },
+};

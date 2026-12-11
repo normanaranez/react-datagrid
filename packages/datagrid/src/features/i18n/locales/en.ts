@@ -153,6 +153,8 @@ export interface GridLocale {
   groupBlank: string;
   /** Shown when a server group's rows or subgroups fail to load. */
   groupLoadError: string;
+  /** Shown when the server keeps returning an empty page with the same `nextCursor`, so paging stops. */
+  serverCursorStuck: string;
   rowGroups: string;
   /** The sidebar's Row groups section with no grouping (it isn't a drop zone, unlike the group panel). */
   rowGroupsEmpty: string;
@@ -334,6 +336,7 @@ export const en: GridLocale = {
   groupRowCount: (count) => `(${count.toLocaleString('en-US')})`,
   groupBlank: '(Blank)',
   groupLoadError: "Couldn't load this group.",
+  serverCursorStuck: 'The server returned the same page again.',
   rowGroups: 'Row groups',
   rowGroupsEmpty: "Use a column's menu to group by it",
   moveGroupUp: 'Move group up',

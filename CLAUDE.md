@@ -113,7 +113,7 @@ This file is the project's memory. Keep it true:
 - 2026-12-10: TanStack's `autoResetExpanded` collapses every row when `data` changes, which closed server groups as soon as their rows loaded. It's now `false` grid-wide.
 - 2026-12-10: Server group nodes aren't `getIsGrouped()`. Keyboard handling silently ignored them until it switched to `grid.isGroupRow`.
 - 2026-12-10: Export used only visible rows, so collapsed groups exported nothing. When grouped, export a collapsed group's leaf rows.
-- 2026-12-10: Typing a prop as `FetchGroups` (`unknown` cursor) rejects a `FetchGroups<number>`. Function props users write with typed cursors need `BivariantFn`. `fetchPage` still has this problem.
+- 2026-12-10: Typing a prop as `FetchGroups` (`unknown` cursor) rejects a `FetchGroups<number>`. Function props users write with typed cursors need `BivariantFn` (`fetchGroups` and `fetchPage` both use it now).
 - 2026-12-10: In Python edit scripts, `open(p,'w').write(open(p).read())` truncates the file before reading it, and wiped `useDataGrid.ts` once. Read first, then write.
 - 2026-12-10: Server group path keys are `JSON.stringify(path)`, because joining with a separator made a blank key `''` collide with the top level. Row ids therefore contain quotes: build CSS selectors with `CSS.escape` in code and `JSON.stringify(id)` in Playwright.
 - 2026-12-10: Server loading is render-driven: a group's placeholder row (`GroupStatusRow`) fetches when it mounts. Never fetch every opened node in an effect, or "Expand all" downloads the whole server.
@@ -137,6 +137,7 @@ This file is the project's memory. Keep it true:
 - 2026-12-11: Undo must decide "row is gone" from the data source, not the row model: rows in closed groups or hidden by a tree filter aren't in the model but still exist (`getSourceRow`).
 - 2026-12-11: Every way a config comes in (storage, views, import, `initialConfig`, `setConfig`) runs `upgradeSchema` first, so library migrations must be no-ops on configs already current (pinned in `config.test.ts`).
 - 2026-12-11: A `null` cell never matches a number filter that has a value, whatever the op. Test filter behaviour with a row the filter should remove, not a blank one.
+- 2026-12-11: TanStack's `row.toggleExpanded` ignores `getIsRowExpanded`. To change a row method, add a feature after `rowExpandingFeature` that wraps the prototype (`serverGroupExpandingFeature`); spread it in after `tableFeatures()`, which rejects unknown keys.
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
 - Earlier: `pkill` patterns can match and kill the shell running them. Stop processes by PID.

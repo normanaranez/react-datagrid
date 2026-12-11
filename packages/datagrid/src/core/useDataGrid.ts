@@ -344,6 +344,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     defaultExpanded: options.groupDefaultExpanded ?? 0,
     expanded,
     setExpanded,
+    stuckCursorMessage: locale.serverCursorStuck,
   });
   useWarnOnce(
     activeGrouping.length > 0 && !!fetchPage && !options.fetchGroups,

@@ -27,6 +27,7 @@ import {
   tableFeatures,
 } from '@tanstack/react-table';
 import type { GridColumnMeta } from '../types';
+import { serverGroupExpandingFeature } from '../features/grouping/toggleGroup';
 import { isColumnFilterValue, matchFilter, matchGlobal } from '../features/filter/filterFns';
 
 /**
@@ -45,8 +46,7 @@ const gridGlobalFilter = constructFilterFn({
   autoRemove: (value: unknown) => typeof value !== 'string' || value === '',
 });
 
-/** Every TanStack Table feature the grid uses. Stable, module-scoped. */
-export const gridFeatures = tableFeatures({
+const stockFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
   columnFacetingFeature,
@@ -75,5 +75,12 @@ export const gridFeatures = tableFeatures({
   },
   columnMeta: metaHelper<GridColumnMeta>(),
 });
+
+/**
+ * Every TanStack Table feature the grid uses. Stable, module-scoped. The server-group feature comes last, after the
+ * `rowExpandingFeature` whose row methods it wraps; it adds no API, so the type stays TanStack's (no `Plugins` merge,
+ * which would reach users' own TanStack types).
+ */
+export const gridFeatures: typeof stockFeatures = { ...stockFeatures, serverGroupExpandingFeature } as typeof stockFeatures;
 
 export type GridFeatures = typeof gridFeatures;

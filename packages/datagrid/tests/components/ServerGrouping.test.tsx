@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRef } from 'react';
-import { DataGrid } from '../../src';
+import { DataGrid, useDataGrid, type DataGridInstance } from '../../src';
 import type { DataGridRef, FetchGroupsParams, FetchPageParams, GridColumnDef, GroupResult } from '../../src';
 
 interface Person {
@@ -457,6 +457,15 @@ describe('server grouping: 0.6 fixes', () => {
     await waitFor(() => expect(screen.getByText('Could not load data')).toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 50));
     expect(api.fetchGroups).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('The server returned the same page again.')).toBeInTheDocument();
+  });
+
+  it('the stuck-cursor message comes from the locale', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async () => ({ groups: [], nextCursor: 'same' }));
+    renderServer(api, { locale: { serverCursorStuck: 'Même page renvoyée.' } });
+    await waitFor(() => expect(screen.getByText('Même page renvoyée.')).toBeInTheDocument());
+    expect(screen.queryByText(/cursor did not change/)).toBeNull();
   });
 
   it('under "Expand all", opening a last-level group keeps later-loading groups opening by themselves', async () => {
@@ -491,5 +500,56 @@ describe('server grouping: 0.6 fixes', () => {
     await waitFor(() => expect(screen.getByText("Couldn't load this group.")).toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 50));
     expect(api.fetchGroups.mock.calls.filter(([p]) => p.groupKeys.length).length).toBe(2);
+  });
+});
+
+describe('server grouping: headless', () => {
+  function renderHeadless(api: ReturnType<typeof fakeApi>) {
+    const current: { grid: DataGridInstance<Person> | null } = { grid: null };
+    function Probe() {
+      const grid = useDataGrid<Person>({
+        columns,
+        fetchPage: api.fetchPage,
+        fetchGroups: api.fetchGroups,
+        getRowId: (r) => r.id,
+        initialConfig: { grouping: ['dept', 'team'] },
+      });
+      current.grid = grid;
+      // Rendering group status rows is what loads them; headless code does it by reading the rows.
+      return <div>{grid.rows.map((r) => <span key={r.id}>{r.id}</span>)}</div>;
+    }
+    render(<Probe />);
+    return () => current.grid!;
+  }
+  // Headless code loads a group by asking for its placeholder row, as the styled grid does when one renders.
+  const loadPlaceholders = (grid: DataGridInstance<Person>) =>
+    act(() => {
+      for (const r of grid.rows) {
+        const n = r.original as unknown as { __dgServer?: string };
+        if (n.__dgServer === 'more') grid.serverGroups!.loadMore(n as never);
+      }
+    });
+  const rowOf = (grid: DataGridInstance<Person>, path: string[]) =>
+    grid.rows.find((r) => JSON.stringify((r.original as { path?: string[] }).path) === JSON.stringify(path) && grid.isGroupRow(r))!;
+
+  it('after "Expand all", row.toggleExpanded() opens a last-level group and closes an open one', async () => {
+    const api = fakeApi();
+    const grid = renderHeadless(api);
+    await waitFor(() => expect(rowOf(grid(), ['Sales'])).toBeDefined());
+    act(() => grid().table.toggleAllRowsExpanded(true));
+    loadPlaceholders(grid());
+    await waitFor(() => expect(rowOf(grid(), ['Sales', 'A'])).toBeDefined());
+    expect(rowOf(grid(), ['Sales', 'A']).getIsExpanded()).toBe(false);
+
+    act(() => rowOf(grid(), ['Sales', 'A']).toggleExpanded());
+    expect(rowOf(grid(), ['Sales', 'A']).getIsExpanded()).toBe(true);
+    expect(rowOf(grid(), ['Tech']).getIsExpanded()).toBe(true);
+
+    act(() => rowOf(grid(), ['Tech']).toggleExpanded());
+    expect(rowOf(grid(), ['Tech']).getIsExpanded()).toBe(false);
+    expect(rowOf(grid(), ['Sales']).getIsExpanded()).toBe(true);
+
+    act(() => rowOf(grid(), ['Tech']).getToggleExpandedHandler()());
+    expect(rowOf(grid(), ['Tech']).getIsExpanded()).toBe(true);
   });
 });

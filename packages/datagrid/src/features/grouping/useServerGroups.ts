@@ -66,6 +66,8 @@ export function useServerGroups<TData>(options: {
   defaultExpanded: number;
   expanded: ExpandedState;
   setExpanded: Dispatch<SetStateAction<ExpandedState>>;
+  /** The error text when an empty page's `nextCursor` doesn't move (`locale.serverCursorStuck`). */
+  stuckCursorMessage: string;
 }): ServerGroupsApi<TData> | null {
   const { enabled, grouping, query, defaultExpanded, expanded, setExpanded } = options;
   const queryKey = stableStringify(query);
@@ -136,7 +138,7 @@ export function useServerGroups<TData>(options: {
           const before = stateOf(req);
           // An empty page that points back at itself would be requested forever: show it as a failed load.
           if (req.append && !res.items.length && res.nextCursor != null && Object.is(res.nextCursor, pageParam)) {
-            const error = new Error('The next page cursor did not change.');
+            const error = new Error(latest.current.stuckCursorMessage);
             setStateOf(req, { ...(before ?? { items: [], nextCursor: undefined, hasMore: false }), status: 'error', error });
             return;
           }
