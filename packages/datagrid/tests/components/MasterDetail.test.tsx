@@ -321,3 +321,70 @@ describe('review fixes', () => {
     warn.mockRestore();
   });
 });
+
+describe('panels with server data, double-clicks and row editing', () => {
+  test('a fetchPage panel stays open after a failed refresh', async () => {
+    let fail = false;
+    const fetchPage = vi.fn(async (_p: FetchPageParams) => {
+      if (fail) throw new Error('offline');
+      return { rows: customers.map((c) => ({ ...c })), totalCount: 3 };
+    });
+    const { ref } = renderGrid({ data: undefined, fetchPage });
+    await waitFor(() => expect(arrow('c')).toBeTruthy());
+    fireEvent.click(arrow('c')!);
+    fail = true;
+    act(() => ref.current?.refresh());
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    fail = false;
+    act(() => ref.current?.refresh());
+    await waitFor(() => expect(panelText()).toEqual(['Orders of Cy']));
+  });
+
+  test('double-clicking inside a panel does not reach onRowDoubleClick', () => {
+    const onRowDoubleClick = vi.fn();
+    renderGrid({ onRowDoubleClick, renderDetail: () => <input aria-label="Note" /> });
+    fireEvent.click(arrow('a')!);
+    fireEvent.doubleClick(screen.getByRole('textbox', { name: 'Note' }));
+    expect(onRowDoubleClick).not.toHaveBeenCalled();
+    fireEvent.doubleClick(cellEl('a', 'name'));
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+  });
+
+  test("moving focus from a row edit into that row's panel saves the row edit", async () => {
+    const editable: GridColumnDef<Customer>[] = [{ accessorKey: 'name', header: 'Name', meta: { editable: true } }, columns[1]!];
+    renderGrid({ columns: editable, editMode: 'row', renderDetail: () => <input aria-label="Note" /> });
+    fireEvent.click(arrow('a')!);
+    focusCell(cellEl('a', 'name'));
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'F2' });
+    const editor = await screen.findByRole('textbox', { name: 'Edit Name' });
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    fireEvent.blur(editor, { relatedTarget: note });
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Edit Name' })).toBeNull());
+  });
+});
+
+test('row editing in a grid nested in a panel keeps the row open when moving between its editors', async () => {
+  const editable: GridColumnDef<Customer>[] = [
+    { accessorKey: 'name', header: 'Name', meta: { editable: true } },
+    { accessorKey: 'orders', header: 'Orders', meta: { dataType: 'number', editable: true } },
+  ];
+  renderGrid({
+    renderDetail: () => (
+      <DataGrid<Customer> aria-label="Nested" columns={editable} data={customers} getRowId={(r) => `n-${r.id}`} height={200} editMode="row" />
+    ),
+  });
+  fireEvent.click(arrow('a')!);
+  const nested = screen.getByRole('grid', { name: 'Nested' });
+  focusCell(nested.querySelector<HTMLElement>('[data-row-id="n-a"] [data-col-id="name"]')!);
+  fireEvent.keyDown(nested, { key: 'F2' });
+  const name = await within(nested).findByRole('textbox', { name: 'Edit Name' });
+  const orders = within(nested).getByRole('textbox', { name: 'Edit Orders' });
+  fireEvent.blur(name, { relatedTarget: orders });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  expect(within(nested).queryByRole('textbox', { name: 'Edit Name' })).not.toBeNull();
+});

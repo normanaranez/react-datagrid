@@ -77,7 +77,10 @@ export function CellEditor<TData extends RowData>({ row, columnId, meta, editor,
     if (next && wrapperRef.current?.contains(next)) return;
     if (editing.mode === 'row') {
       const rowEl = wrapperRef.current?.closest('[role="row"]');
-      if (next && rowEl?.contains(next)) return;
+      // The row's detail panel lives inside the row element but isn't part of the row edit. Only this row's panel counts:
+      // a grid nested in an outer grid's panel has that panel around all of it.
+      const panel = (next as Element | null)?.closest?.('[data-dg-detail]');
+      if (next && rowEl?.contains(next) && !(panel && rowEl.contains(panel))) return;
     }
     if (!editing.active) return;
     if (editing.mode === 'row' || (editing.active.rowId === rowId && editing.active.columnId === columnId)) editing.commit('none');

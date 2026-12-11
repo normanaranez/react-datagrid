@@ -26,7 +26,7 @@ Default branch: `master` (not `main`). Releases come from Changesets via `.githu
 
 ## Rules (always)
 
-1. **Ask before changing the public API.** That is anything exported from the package: `types.ts`, `DataGridRef` methods, column `meta`, `GridConfig` (needs a `CONFIG_VERSION` bump and a migration), locale keys, CSS variables, `classNames` slots and default hotkeys. Show the TypeScript signature and a usage example, and wait for a yes. Widening a type so valid code compiles (for example `BivariantFn`) is still worth a mention.
+1. **Ask before changing the public API.** That is anything exported from the package: `types.ts`, `DataGridRef` methods, column `meta`, `GridConfig` (a stored-shape change bumps `SCHEMA.version` in `features/persistence/config.ts` and adds a `SCHEMA.migrations` entry; `CONFIG_VERSION`/`configVersion` belong to the app), locale keys, CSS variables, `classNames` slots and default hotkeys. Show the TypeScript signature and a usage example, and wait for a yes. Widening a type so valid code compiles (for example `BivariantFn`) is still worth a mention.
 2. **After each step, run the app and the tests before moving on.** "Tests pass" means the commands below were run in this session and their output was read.
 3. **Never add Claude attribution** (`Co-Authored-By: Claude`, "Generated with Claude Code") to commits or PRs.
 4. **Never commit, push, merge, tag or publish without being asked.** Work on a feature branch (`feat/<name>`), never directly on `master`.
@@ -131,6 +131,8 @@ This file is the project's memory. Keep it true:
 - 2026-12-11: `@tanstack/react-hotkeys` registers with `afterDelegatedHandlers: true`, so grid shortcuts listen on the **document**. A React `stopPropagation` anywhere above a grid (a detail panel) silences that grid's shortcuts. Ignore keys by checking the target (`run` in `useGridHotkeys`, `isGridTarget`), never by stopping them.
 - 2026-12-11: ARIA allows `aria-expanded` on a row only in a `treegrid`, and a row may only contain cells. Detail panels put `aria-expanded` on the expand button and sit in a spanning `gridcell`; axe catches both.
 - 2026-12-11: Tests silence `console.log`. For a throwaway probe, write to `process.stderr`.
+- 2026-12-11: `sanitizeConfig` stamps `schemaVersion`, so anything comparing configs (`configsEqual`, views' "modified") must ignore it, and a stored config (view, import, storage) must go through `upgradeSchema` *before* it is merged with the current one, or it inherits the current version and skips its migrations.
+- 2026-12-11: `closest('[data-dg-detail]')` also finds an *outer* grid's panel around a nested grid. Bound such checks to this grid or row (`rowEl.contains(panel)`).
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
 - Earlier: `pkill` patterns can match and kill the shell running them. Stop processes by PID.

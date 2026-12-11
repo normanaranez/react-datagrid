@@ -259,7 +259,13 @@
         "name": "version",
         "type": "number",
         "optional": false,
-        "description": ""
+        "description": "Your app's config version (`configVersion`); a stored config with an older one goes through `migrate`."
+      },
+      {
+        "name": "schemaVersion",
+        "type": "number",
+        "optional": true,
+        "description": "The grid's own format version, set by the grid. Stored configs without it are read as version 1 and upgraded\nautomatically, so a grid update never needs your `migrate`. Leave it out when you build a config by hand."
       },
       {
         "name": "columnOrder",
@@ -1364,6 +1370,35 @@
       }
     ]
   },
+  "GridHistory": {
+    "description": "The grid's undo timeline: cell edits and layout changes in the order they happened (`grid.history`).",
+    "members": [
+      {
+        "name": "undo",
+        "type": "() => void",
+        "optional": false,
+        "description": "Undoes the latest step, an edit or a layout change."
+      },
+      {
+        "name": "redo",
+        "type": "() => void",
+        "optional": false,
+        "description": "Redoes the latest undone step."
+      },
+      {
+        "name": "canUndo",
+        "type": "boolean",
+        "optional": false,
+        "description": "Whether there is a step to undo."
+      },
+      {
+        "name": "canRedo",
+        "type": "boolean",
+        "optional": false,
+        "description": "Whether there is a step to redo."
+      }
+    ]
+  },
   "DataGridRef": {
     "description": "Imperative API available through `ref`.",
     "members": [
@@ -1401,13 +1436,25 @@
         "name": "undo",
         "type": "() => void",
         "optional": false,
-        "description": ""
+        "description": "Undoes the latest edit or layout change."
       },
       {
         "name": "redo",
         "type": "() => void",
         "optional": false,
-        "description": ""
+        "description": "Redoes the latest undone step."
+      },
+      {
+        "name": "canUndo",
+        "type": "() => boolean",
+        "optional": false,
+        "description": "Whether `undo` has a step to undo, as of the last render (call it after React has re-rendered)."
+      },
+      {
+        "name": "canRedo",
+        "type": "() => boolean",
+        "optional": false,
+        "description": "Whether `redo` has a step to redo, as of the last render."
       },
       {
         "name": "getSelectedRows",
@@ -2029,7 +2076,13 @@
         "name": "configApi",
         "type": "GridConfigApi",
         "optional": false,
-        "description": ""
+        "description": "Layout state and actions. Undo and redo are in `history`."
+      },
+      {
+        "name": "history",
+        "type": "GridHistory",
+        "optional": false,
+        "description": "Undo and redo for edits and layout changes, on one timeline."
       },
       {
         "name": "columnTree",
@@ -2087,7 +2140,7 @@
       },
       {
         "name": "serverGroups",
-        "type": "ServerGroupsApi<TData> | null",
+        "type": "Omit<ServerGroupsApi<TData>, 'tree'> | null",
         "optional": false,
         "description": "Server grouping state (`fetchGroups` + `fetchPage` while grouped), else null."
       },
@@ -2339,12 +2392,6 @@
       {
         "name": "clearSort",
         "type": "string",
-        "optional": false,
-        "description": ""
-      },
-      {
-        "name": "sortOrder",
-        "type": "(index: number) => string",
         "optional": false,
         "description": ""
       },
@@ -2812,9 +2859,9 @@
       },
       {
         "name": "shortcutLabels",
-        "type": "Record<string, string>",
+        "type": "Partial<Record<ShortcutLabel, string>>",
         "optional": false,
-        "description": ""
+        "description": "Names of the shortcuts in the shortcuts dialog: one per hotkey action, plus the built-in keys."
       },
       {
         "name": "edit",

@@ -6,7 +6,7 @@
 
 ## Versions and migration
 
-Each saved config has a `version`. When you change your columns in a way old configs can't follow, raise `configVersion` and pass `migrate`:
+Each saved config has two version numbers. `schemaVersion` is the grid's own: when a GridWise update changes the stored format, old configs are upgraded automatically and you do nothing. `version` is yours: when you change your columns in a way old configs can't follow, raise `configVersion` and pass `migrate`:
 
 ```tsx
 <DataGrid
