@@ -1,5 +1,12 @@
 # @normanaranez/react-datagrid
 
+## 1.1.0
+
+### Minor Changes
+
+- [#28](https://github.com/normanaranez/react-gridwise/pull/28) [`983a030`](https://github.com/normanaranez/react-gridwise/commit/983a03054672578458a36572c9d02ecee1043f5a) Thanks [@normanaranez](https://github.com/normanaranez)! - - New locale key `serverCursorStuck`: the message shown when the server keeps returning an empty page with the same `nextCursor`. It replaces the English text that showed under the translated error heading, so you can translate it like every other string.
+  - In headless code, TanStack's own `row.toggleExpanded()` and `row.getToggleExpandedHandler()` now open and close server groups after "Expand all": a last-level group opens and loads its rows, and a group that "Expand all" opened can be closed.
+
 ## 1.0.0
 
 ### Major Changes
