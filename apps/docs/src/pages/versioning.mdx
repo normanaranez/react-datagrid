@@ -1,6 +1,6 @@
 # Versioning & Upgrading
 
-GridWise follows [semantic versioning](https://semver.org). Before 1.0, a minor release (0.5 → 0.6) may change the API and a patch release only fixes bugs. From 1.0 on, only a major release breaks anything.
+GridWise follows [semantic versioning](https://semver.org). Since 1.0, only a major release (1.x → 2.0) breaks anything: a minor release adds features and a patch release fixes bugs. Before 1.0, minor releases could change the API.
 
 ## What counts as the public API
 
@@ -12,30 +12,38 @@ Anything the package exports: `DataGridProps`, the ref methods (`DataGridRef`), 
 
 ## Deprecations
 
-A renamed prop or value keeps working, marked `@deprecated` so your editor strikes it through, until the next major release (for 0.x, until 1.0). Each changelog entry lists what was renamed.
+From 1.0, a renamed prop or value keeps working, marked `@deprecated` so your editor strikes it through, until the next major release. Each changelog entry lists what was renamed.
 
-## Upgrading to 0.6
+## Upgrading to 1.0
 
-0.6 settles the names that 1.0 will freeze. The old names still work until 1.0.
+1.0 removes the names 0.6 deprecated. With TypeScript, every removed name is now a type error, so the compiler lists what to change. Without TypeScript, search your code for the names below, in particular short filter ops like `op: 'gte'` (a filter with an unknown op matches every row) and `selectAll(true)`. Rename:
 
-| Old | New |
+| Removed in 1.0 | Use |
 | --- | --- |
 | number filter ops `eq` `ne` `lt` `lte` `gt` `gte` | `equals` `notEquals` `lessThan` `lessThanOrEqual` `greaterThan` `greaterThanOrEqual` |
 | `onColumnMove(id, order)` | `onColumnOrderChange(order, { columnId })` |
 | `onColumnResize` | `onColumnSizingChange` |
-| `onColumnPin` | `onColumnPinningChange(pinning, { columnIds, side })` |
+| `onColumnPin(ids, side)` | `onColumnPinningChange(pinning, { columnIds, side })` |
 | `enableCellSelection` | `cellSelection` |
 | `expandMode` | `detailExpandMode` |
 | `onDetailToggle` | `onDetailExpandedChange` |
 | `threshold` | `loadMoreThreshold` |
 | `classNames.filterRow` | `classNames.filterCell` |
 | `ref.selectAll(true)` | `ref.selectAll({ acrossPages: true })` |
+| `gridFeatures`, `resolveTheme`, `themeToCssVars`, `tokenVar`, `LocaleProvider`, `useLocale`, `sanitizeConfig` (main entry) and the column, config, view, tree and virtualizer helpers in `headless` | Nothing: they were internal. Use the `useDataGrid` instance |
 
-Other changes in 0.6:
+Things that keep working:
 
-- A server that reads filter ops sees the long names once a user edits a filter or a stored config is upgraded. Accept both until 1.0.
+- **Saved layouts.** Configs saved by any earlier version still load: from storage, saved views, `importConfig`, and configs your app saved from `onConfigChange` and passes back as `initialConfig`, `config` or `ref.setConfig`. Short filter ops are upgraded on the way in.
+- **Your server.** Saved configs are upgraded before they reach `fetchPage`, so it receives the long op names. Filters you build in code must use them too. If your server also takes requests from older clients, keep accepting both.
+
+## Upgrading to 0.6
+
+0.6 added the new names above next to the old ones, and:
+
 - `getFilterOptions(columnId, { signal, columnFilters, globalFilter })` gets a second argument. One-argument functions still work.
 - `ref.expandAll()` and `ref.collapseAll()` open and close row groups, not only tree data.
 - `GridConfig` from the grid always has `globalFilter`, `grouping`, `sidebarOpen` and `density`. Configs you pass in (`config`, saved views) use `GridConfigInput`, where they're optional.
+- `FilterItem.value` is a filter value object (`{ kind, op, value }`), not `unknown`.
 - `UseDataGridOptions` no longer lists props only the styled `<DataGrid>` reads (`theme`, `toolbar`, `onRowClick`, …).
 - `defaultHotkeys` and `aggregations` are typed read-only.
