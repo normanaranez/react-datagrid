@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.2.1
+
+### Patch Changes
+
+- [#7](https://github.com/normanaranez/react-gridwise/pull/7) [`569d564`](https://github.com/normanaranez/react-gridwise/commit/569d5642988a414eb2fef1d657907bf8380d6733) Thanks [@normanaranez](https://github.com/normanaranez)! - The README (shown on the npm page) now has the GridWise logo. No code changes.
+
 ## 0.2.0
 
 ### Minor Changes
