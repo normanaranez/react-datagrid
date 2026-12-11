@@ -303,6 +303,8 @@ Thank you!
 - ❤️ [Sponsor on GitHub](https://github.com/sponsors/normanaranez)
 - ☕ [Buy me a coffee](https://buymeacoffee.com/normanaranez)
 
+<a href="https://buymeacoffee.com/normanaranez"><img alt="Scan to buy me a coffee" src="https://raw.githubusercontent.com/normanaranez/react-gridwise/master/apps/docs/public/bmc_qr.png" width="160"></a>
+
 ## License
 
 [MIT](https://github.com/normanaranez/react-gridwise/blob/master/LICENSE) © 2026 Norman Aranez
