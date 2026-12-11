@@ -48,7 +48,7 @@ Run from the repo root unless noted.
 | `pnpm lint` | oxlint. Two `only-export-components` warnings in `apps/docs/src/components` already exist; add no new ones |
 | `pnpm test` | All workspace tests |
 | `pnpm build` | Library, then docs (docs `build` regenerates `apps/docs/src/generated/api.json` from `types.ts`, so commit it) |
-| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 118 kB, headless 43 kB, styles 4 kB) |
+| `pnpm --filter @normanaranez/react-gridwise size` | Bundle budgets in `packages/datagrid/.size-limit.json` (all features 119 kB, headless 43.5 kB, styles 4 kB; raised in 0.6 for the deprecated aliases, which 1.0 removes) |
 | `pnpm test:e2e:docker` [spec…] | Playwright in the same Docker image CI uses. **Use this, not `pnpm test:e2e`**, or visual snapshots differ by font rendering |
 | `pnpm changeset` | Add a changeset for any user-visible change |
 
@@ -124,7 +124,7 @@ This file is the project's memory. Keep it true:
 - 2026-12-11: `pnpm test:e2e:docker` relinks `node_modules` to the container's store (`/work/...`), so a later host `pnpm add` fails with `ERR_PNPM_UNEXPECTED_STORE`. Run `pnpm install --frozen-lockfile` on the host first.
 - 2026-12-11: Undo and redo test keys must press Ctrl *or* Meta, not both: TanStack hotkeys match modifiers exactly, so `{ ctrlKey: true, metaKey: true }` fires nothing.
 - 2026-12-11: Tree data aggregates read leaf rows through their own reader, so wrapping a column's accessor (the edit overlay) didn't reach parent totals. A wrapper that changes values must hand the tree accessor a leaf reader (`SET_LEAF_READER`).
-- 2026-12-11: `ref.expandAll()` only opens tree data, not row groups. In tests, open groups with Enter on the group row.
+- 2026-12-11: `ref.expandAll()` opened only tree data until 0.6; it now opens row groups too.
 - 2026-12-11: In jsdom, keys and paste fired on the grid have the grid as target; in a real browser the target can be an element inside the cell. Filter grid key/paste listeners by "not an editor or control", never by exact target, and keep an e2e for real paste.
 - 2026-12-11: Column filter values are objects (`{ kind: 'text', op: 'equals', value }`); a bare string filters nothing.
 - 2026-12-11: `vite preview` answers unknown paths with `index.html` and a 200, so an e2e check that a static file exists must also assert the content type isn't `text/html`.
@@ -133,6 +133,8 @@ This file is the project's memory. Keep it true:
 - 2026-12-11: Tests silence `console.log`. For a throwaway probe, write to `process.stderr`.
 - 2026-12-11: `sanitizeConfig` stamps `schemaVersion`, so anything comparing configs (`configsEqual`, views' "modified") must ignore it, and a stored config (view, import, storage) must go through `upgradeSchema` *before* it is merged with the current one, or it inherits the current version and skips its migrations.
 - 2026-12-11: `closest('[data-dg-detail]')` also finds an *outer* grid's panel around a nested grid. Bound such checks to this grid or row (`rowEl.contains(panel)`).
+- 2026-12-11: With `expanded === true` ("Expand all") TanStack's `row.toggleExpanded()` treats every row as open, so it can't open a last-level server group. Toggle group rows with `toggleGroupRow` (`features/grouping/toggleGroup.ts`); server grouping overrides `getIsRowExpanded`.
+- 2026-12-11: Undo must decide "row is gone" from the data source, not the row model: rows in closed groups or hidden by a tree filter aren't in the model but still exist (`getSourceRow`).
 - Earlier: CI e2e runs in `mcr.microsoft.com/playwright:v1.65.2-noble`; the image has no corepack, so the script installs pnpm with `npm i -g --prefix /tmp/pnpm`. Re-record visual baselines only inside that image.
 - Earlier: changesets/action v2 renamed its inputs; npm publish from CI needs a token that can bypass 2FA; GitHub Pages must use "GitHub Actions" as its source (the Jekyll build fails).
 - Earlier: `pkill` patterns can match and kill the shell running them. Stop processes by PID.

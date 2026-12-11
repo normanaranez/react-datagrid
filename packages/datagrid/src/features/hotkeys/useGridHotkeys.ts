@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/react-table';
 import type { GridHotkeyAction, HotkeysOptions } from '../../types';
 
 /** Default shortcut for each configurable action. */
-export const defaultHotkeys: Record<GridHotkeyAction, string> = {
+export const defaultHotkeys: Readonly<Record<GridHotkeyAction, string>> = {
   copy: 'Mod+C',
   paste: 'Mod+V',
   selectAll: 'Mod+A',

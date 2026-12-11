@@ -58,7 +58,7 @@ function RegionCells<TData extends RowData>({ row, columns }: { row: GridRow<TDa
 export function Row<TData extends RowData>({ row, index, start, selected, detail, children }: RowProps<TData>) {
   const ui = useGridUi<TData>();
   const { grid, layout, rowVirtualizer, dynamicRowHeight, rowHeight, headerRowCount } = ui;
-  const { options } = grid;
+  const options = ui.props;
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     if (options.selectionMode && options.selectionMode !== 'none' && !options.checkboxSelection) {
@@ -75,6 +75,7 @@ export function Row<TData extends RowData>({ row, index, start, selected, detail
       aria-selected={options.selectionMode && options.selectionMode !== 'none' ? selected : undefined}
       // Rows may only be aria-expanded in a treegrid; master-detail puts it on the expand button.
       aria-expanded={(grid.tree || grid.grouped) && row.getCanExpand() ? row.getIsExpanded() : undefined}
+      aria-busy={(grid.editing as EditingInternal<TData>).isRowSaving(row.id) || undefined}
       data-index={index}
       data-row-id={row.id}
       ref={dynamicRowHeight || detail ? rowVirtualizer.measureElement : undefined}

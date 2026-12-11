@@ -170,8 +170,8 @@ export async function fetchAllPeople(params: FetchAllParams): Promise<Person[]> 
 }
 
 /** Distinct values for the set filter, computed on the "server". */
-export async function getFilterOptions(columnId: string): Promise<string[]> {
-  await sleep(150);
+export async function getFilterOptions(columnId: string, { signal }: { signal: AbortSignal }): Promise<string[]> {
+  await sleep(150, signal);
   const values = new Set<string>();
   for (const p of allPeople()) values.add(String(p[columnId as keyof Person]));
   return [...values].sort();

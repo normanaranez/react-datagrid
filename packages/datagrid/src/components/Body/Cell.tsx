@@ -109,15 +109,20 @@ function CellInner<TData extends RowData>({
       aria-busy={editStatus === 'saving' || undefined}
       aria-invalid={editError && !editing ? true : undefined}
       onMouseDown={editing ? undefined : onMouseDown}
-      onDoubleClick={editable && !checkbox && !editing ? () => edit.start(cell.row.id, column.id) : undefined}
+      onDoubleClick={
+        editable && !checkbox && !editing
+          ? // A checkbox column with its own cell renderer has no checkbox to click: double-click toggles it.
+            () => (editor === 'checkbox' && edit.mode === 'cell' ? edit.toggle(cell.row.id, column.id) : edit.start(cell.row.id, column.id))
+          : undefined
+      }
       onMouseEnter={(e) => {
         if (grid.table._isSelectingCells) cell.getSelectionExtendHandler()(e);
       }}
-      onClick={(e) => grid.options.onCellClick?.({ row: cell.row, columnId: column.id, value, event: e })}
+      onClick={(e) => ui.props.onCellClick?.({ row: cell.row, columnId: column.id, value, event: e })}
       onContextMenu={(e) => {
-        if (grid.options.onCellContextMenu) {
+        if (ui.props.onCellContextMenu) {
           e.preventDefault();
-          grid.options.onCellContextMenu({ row: cell.row, columnId: column.id, value, event: e });
+          ui.props.onCellContextMenu({ row: cell.row, columnId: column.id, value, event: e });
         }
       }}
       className={`dg-cell flex shrink-0 items-center overflow-hidden border-e border-b border-dg-border ${justify[align]} ${ui.classNames.cell ?? ''}`}

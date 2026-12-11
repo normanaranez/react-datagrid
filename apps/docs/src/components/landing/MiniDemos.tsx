@@ -180,7 +180,7 @@ export function RangeDemo() {
         data={team}
         getRowId={(r) => r.id}
         height={240}
-        enableCellSelection
+        cellSelection
         initialConfig={compact}
         aria-label="Select cells and copy them"
       />

@@ -10,7 +10,7 @@ export default function InfiniteScroll() {
       columns={personColumns}
       fetchPage={fetchPeople}
       pageSize={100}
-      threshold={20}
+      loadMoreThreshold={20}
       getRowId={(r) => r.id}
       height={460}
     />

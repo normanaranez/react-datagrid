@@ -28,7 +28,7 @@ export function VirtualBody<TData extends RowData>({ threshold }: { threshold: n
       if (data.hasNextPage && !data.isFetching && data.status !== 'error') data.fetchNextPage();
       if (!data.hasNextPage && rows.length > 0 && last >= rows.length - 1 && !endFired.current) {
         endFired.current = true;
-        grid.options.onScrollEnd?.();
+        ui.props.onScrollEnd?.();
       }
     },
     { wait: 100, leading: true, trailing: true },
@@ -41,6 +41,20 @@ export function VirtualBody<TData extends RowData>({ threshold }: { threshold: n
   useEffect(() => {
     if (data.hasNextPage) endFired.current = false;
   }, [data.hasNextPage]);
+
+  // Server groups page through "more" rows, which load when they mount. Start the ones within `threshold` rows below
+  // the window too, like the top-level infinite scroll does.
+  const serverGroups = grid.serverGroups;
+  useEffect(() => {
+    if (!serverGroups || lastIndex < 0) return;
+    const end = Math.min(rows.length - 1, lastIndex + threshold);
+    for (let i = lastIndex + 1; i <= end; i++) {
+      const node = rows[i]?.original;
+      if (isServerNode(node) && node.__dgServer === 'more' && (node.status === 'idle' || node.status === 'success')) {
+        serverGroups.loadMore(node);
+      }
+    }
+  }, [serverGroups, rows, lastIndex, threshold]);
 
   const showEnd = data.isServer && !data.hasNextPage && rows.length > 0 && data.status === 'success';
 

@@ -1,6 +1,7 @@
 'use client';
 import type { RowData } from '@tanstack/react-table';
 import type { GridColumn, GridRow } from '../../types';
+import { toggleGroupRow } from './toggleGroup';
 import { useGridUi } from '../../components/GridContext';
 import { Row } from '../../components/Body/Row';
 import { IconChevronDown, IconChevronRight } from '../../components/Icons';
@@ -38,7 +39,7 @@ function GroupCells<TData extends RowData>({ row, columns, first }: { row: GridR
                 aria-expanded={expanded}
                 onClick={(e) => {
                   e.stopPropagation();
-                  row.toggleExpanded();
+                  toggleGroupRow(row);
                 }}
                 className="rounded p-0.5 hover:bg-dg-hover"
               >

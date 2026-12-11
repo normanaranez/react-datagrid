@@ -247,7 +247,7 @@ describe('editing state and saving', () => {
   });
 
   test('group rows, auto tree parents and system columns are never editable', () => {
-    const grouped = setup({ initialConfig: { grouping: ['team'] }, showGroupPanel: true });
+    const grouped = setup({ initialConfig: { grouping: ['team'] } });
     const groupRow = grouped.result.current.rows.find((r) => r.getIsGrouped());
     expect(groupRow).toBeDefined();
     expect(grouped.result.current.editing.isEditable(groupRow!, 'price')).toBe(false);

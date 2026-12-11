@@ -1,0 +1,41 @@
+# Versioning & Upgrading
+
+GridWise follows [semantic versioning](https://semver.org). Before 1.0, a minor release (0.5 → 0.6) may change the API and a patch release only fixes bugs. From 1.0 on, only a major release breaks anything.
+
+## What counts as the public API
+
+Anything the package exports: `DataGridProps`, the ref methods (`DataGridRef`), column `meta`, `GridConfig`, locale keys, CSS variables, `classNames` slots, the default shortcuts, and the headless `useDataGrid` instance. Internal module paths and markup structure (beyond roles and ARIA) are not.
+
+## Saved configs
+
+`GridConfig` carries a `schemaVersion`. When the grid reads an older config, from storage, a saved view, or an import, it upgrades it first, so stored layouts keep working across releases. Your own `configVersion` and `migrate` run after that, for changes to your columns.
+
+## Deprecations
+
+A renamed prop or value keeps working, marked `@deprecated` so your editor strikes it through, until the next major release (for 0.x, until 1.0). Each changelog entry lists what was renamed.
+
+## Upgrading to 0.6
+
+0.6 settles the names that 1.0 will freeze. The old names still work until 1.0.
+
+| Old | New |
+| --- | --- |
+| number filter ops `eq` `ne` `lt` `lte` `gt` `gte` | `equals` `notEquals` `lessThan` `lessThanOrEqual` `greaterThan` `greaterThanOrEqual` |
+| `onColumnMove(id, order)` | `onColumnOrderChange(order, { columnId })` |
+| `onColumnResize` | `onColumnSizingChange` |
+| `onColumnPin` | `onColumnPinningChange(pinning, { columnIds, side })` |
+| `enableCellSelection` | `cellSelection` |
+| `expandMode` | `detailExpandMode` |
+| `onDetailToggle` | `onDetailExpandedChange` |
+| `threshold` | `loadMoreThreshold` |
+| `classNames.filterRow` | `classNames.filterCell` |
+| `ref.selectAll(true)` | `ref.selectAll({ acrossPages: true })` |
+
+Other changes in 0.6:
+
+- A server that reads filter ops sees the long names once a user edits a filter or a stored config is upgraded. Accept both until 1.0.
+- `getFilterOptions(columnId, { signal, columnFilters, globalFilter })` gets a second argument. One-argument functions still work.
+- `ref.expandAll()` and `ref.collapseAll()` open and close row groups, not only tree data.
+- `GridConfig` from the grid always has `globalFilter`, `grouping`, `sidebarOpen` and `density`. Configs you pass in (`config`, saved views) use `GridConfigInput`, where they're optional.
+- `UseDataGridOptions` no longer lists props only the styled `<DataGrid>` reads (`theme`, `toolbar`, `onRowClick`, …).
+- `defaultHotkeys` and `aggregations` are typed read-only.

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { DataGrid, type CellEditorProps, type DataGridProps, type DataGridRef, type GridColumnDef } from '../../src';
+import { DataGrid, useDataGrid, type DataGridInstance, type CellEditorProps, type DataGridProps, type DataGridRef, type GridColumnDef } from '../../src';
 
 interface Item {
   id: string;
@@ -332,5 +332,79 @@ describe('shortcuts dialog', () => {
     for (const label of ['Edit cell', 'Cancel editing', 'Clear cells', 'Paste']) {
       expect(dialog).not.toHaveTextContent(label);
     }
+  });
+});
+
+describe('checkbox columns with a custom cell (0.6)', () => {
+  interface Flag {
+    id: string;
+    on: boolean;
+  }
+  const flagColumns: GridColumnDef<Flag>[] = [
+    { accessorKey: 'on', header: 'On', cell: ({ getValue }) => (getValue() ? 'Yes' : 'No'), meta: { dataType: 'boolean', editable: true, editor: 'checkbox' } },
+  ];
+
+  test('double-click toggles the value instead of opening an editor you cannot see', async () => {
+    const onCellEdit = vi.fn();
+    render(<DataGrid<Flag> columns={flagColumns} data={[{ id: 'x', on: false }]} getRowId={(r) => r.id} height={300} onCellEdit={onCellEdit} />);
+    const cell = document.querySelector<HTMLElement>('[data-row-id="x"] [role="gridcell"][data-col-id="on"]')!;
+    fireEvent.doubleClick(cell);
+    await waitFor(() => expect(onCellEdit).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'x', oldValue: false, newValue: true })));
+    expect(document.querySelector('[data-editing]')).toBeNull();
+    expect(cell).toHaveTextContent('Yes');
+  });
+
+  test('starting an edit on a checkbox column opens nothing in cell mode', () => {
+    const current: { grid: DataGridInstance<Flag> | null } = { grid: null };
+    function Probe() {
+      current.grid = useDataGrid<Flag>({ columns: flagColumns, data: [{ id: 'x', on: false }], getRowId: (r) => r.id });
+      return null;
+    }
+    render(<Probe />);
+    act(() => current.grid!.editing.start('x', 'on'));
+    expect(current.grid!.editing.active).toBeNull();
+  });
+});
+
+describe('starting an edit from code while another editor has focus (0.6)', () => {
+  test('ref.startEditing saves the open editor and focus lands in the new one', async () => {
+    const onCellEdit = vi.fn();
+    const { ref } = renderGrid({ onCellEdit });
+    focus('a', 'name');
+    key('Enter');
+    const first = await screen.findByRole('textbox', { name: 'Edit Name' });
+    await waitFor(() => expect(first).toHaveFocus());
+    fireEvent.change(first, { target: { value: 'Ada L.' } });
+    act(() => ref.current?.startEditing('b', 'name'));
+    await waitFor(() => expect(onCellEdit).toHaveBeenCalledWith(expect.objectContaining({ rowId: 'a', newValue: 'Ada L.' })));
+    const second = document.querySelector<HTMLElement>('[data-row-id="b"] [role="gridcell"][data-col-id="name"] input')!;
+    await waitFor(() => expect(second).toHaveFocus());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(second).toHaveFocus();
+    expect(cellEl('b', 'name')).toHaveAttribute('data-focused');
+    expect(cellEl('a', 'name')).not.toHaveAttribute('data-focused');
+  });
+});
+
+describe('row model rebuilds (0.6)', () => {
+  test('a save going from "saving" to "saved" does not rebuild the rows again', async () => {
+    let reads = 0;
+    const counted: GridColumnDef<Item>[] = [
+      { id: 'skuCount', header: 'SKU', accessorFn: (r) => (reads++, r.sku) },
+      { accessorKey: 'name', header: 'Name', meta: { editable: true } },
+    ];
+    let finish: () => void = () => undefined;
+    const onCellEdit = vi.fn(() => new Promise<void>((r) => (finish = r)));
+    renderGrid({ columns: counted, onCellEdit });
+    focus('a', 'name');
+    key('Enter');
+    const input = await screen.findByRole('textbox', { name: 'Edit Name' });
+    fireEvent.change(input, { target: { value: 'Ada L.' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(cellEl('a', 'name')).toHaveAttribute('data-edit-status', 'saving'));
+    const before = reads;
+    await act(async () => finish());
+    await waitFor(() => expect(cellEl('a', 'name')).not.toHaveAttribute('data-edit-status'));
+    expect(reads - before).toBe(0);
   });
 });

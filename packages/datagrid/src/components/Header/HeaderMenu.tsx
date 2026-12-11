@@ -68,7 +68,7 @@ export function useHeaderMenuItems<TData extends RowData>(column: GridColumn<TDa
       { id: 'autosizeAll', label: t.autosizeAll, onSelect: () => ui.autosize() },
     );
   }
-  if (!isGroup && grid.options.showGroupPanel && grid.groupingEnabled) {
+  if (!isGroup && ui.props.showGroupPanel && grid.groupingEnabled) {
     const grouped = (grid.config.grouping ?? []).includes(id);
     items.push({
       id: 'group',

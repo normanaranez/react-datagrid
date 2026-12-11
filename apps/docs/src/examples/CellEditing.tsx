@@ -27,7 +27,7 @@ const columns: GridColumnDef<Person>[] = [
   {
     accessorKey: 'salary',
     header: 'Salary',
-    meta: { dataType: 'number', editable: true, valueFormatter: (v) => usd.format(Number(v)) },
+    meta: { dataType: 'number', editable: true, valueFormatter: (v) => (v === null || v === undefined || v === '' ? '' : usd.format(Number(v))) },
   },
   { accessorKey: 'joined', header: 'Joined', meta: { dataType: 'date', editable: true } },
   { accessorKey: 'city', header: 'City (read-only)' },

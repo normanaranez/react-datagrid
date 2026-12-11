@@ -22,10 +22,10 @@ export default function MasterDetailSingle() {
         data={rows}
         getRowId={(r) => r.id}
         height={400}
-        expandMode="single"
+        detailExpandMode="single"
         detailHeight={140}
         hasDetail={(r) => r.orderCount > 0}
-        onDetailToggle={(r, open) => setLast(`${open ? 'Opened' : 'Closed'} ${r.firstName} ${r.lastName}`)}
+        onDetailExpandedChange={(r, open) => setLast(`${open ? 'Opened' : 'Closed'} ${r.firstName} ${r.lastName}`)}
         renderDetail={(row) => (
           <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 13 }}>
             {ordersFor(row.original.id).map((o) => (

@@ -14,7 +14,7 @@ export default function Filtering() {
       getRowId={(r) => r.id}
       height={460}
       floatingFilters
-      initialConfig={{ columnFilters: [{ id: 'age', value: { kind: 'number', op: 'gte', value: 40 } }] }}
+      initialConfig={{ columnFilters: [{ id: 'age', value: { kind: 'number', op: 'greaterThanOrEqual', value: 40 } }] }}
     />
   );
 }

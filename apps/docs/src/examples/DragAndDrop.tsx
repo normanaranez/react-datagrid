@@ -18,7 +18,7 @@ export default function DragAndDrop() {
       data={data}
       getRowId={(r) => r.id}
       height={420}
-      onColumnMove={(id, order) => console.info('moved', id, order)}
+      onColumnOrderChange={(order, { columnId }) => console.info('moved', columnId, order)}
     />
   );
 }

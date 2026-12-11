@@ -9,13 +9,14 @@ import {
   upgradeSchema,
 } from '../../src/features/persistence/config';
 import type { GridConfig } from '../../src';
+import { resetWarnings } from '../../src/core/warnOnce';
 import { groupedLeafOrder, makeDefaults } from '../fixtures';
 
 describe('createDefaultConfig', () => {
   it('builds an empty layout in definition order', () => {
     expect(createDefaultConfig(makeDefaults())).toEqual({
       version: 1,
-      schemaVersion: 1,
+      schemaVersion: 2,
       columnOrder: groupedLeafOrder,
       columnSizing: {},
       columnVisibility: {},
@@ -249,8 +250,8 @@ describe('library schema version', () => {
   it("keeps the library's schema version apart from the app's config version", () => {
     const config = createDefaultConfig({ ...makeDefaults(), version: 7 });
     expect(config.version).toBe(7);
-    expect(config.schemaVersion).toBe(1);
-    expect(sanitizeConfig({ ...config, version: 3, schemaVersion: undefined }, makeDefaults())).toMatchObject({ schemaVersion: 1 });
+    expect(config.schemaVersion).toBe(2);
+    expect(sanitizeConfig({ ...config, version: 3, schemaVersion: undefined }, makeDefaults())).toMatchObject({ schemaVersion: 2 });
   });
 
   it('reads a config without a schema version as schema 1 and runs the library migrations in order', () => {
@@ -258,6 +259,19 @@ describe('library schema version', () => {
     expect(upgradeSchema({ version: 5 }, migrations, 3)).toEqual({ version: 5, schemaVersion: 3, a: 1, b: 2 });
     expect(upgradeSchema({ schemaVersion: 2, a: 9 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 9, b: 10 });
     expect(upgradeSchema({ schemaVersion: 3, a: 0 }, migrations, 3)).toEqual({ schemaVersion: 3, a: 0 });
+  });
+
+  it('warns once in development when a config comes from a newer grid version', () => {
+    resetWarnings();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    upgradeSchema({ schemaVersion: 9 }, {}, 3);
+    upgradeSchema({ schemaVersion: 9 }, {}, 3);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toMatch(/newer/);
+    warn.mockClear();
+    upgradeSchema({ schemaVersion: 3 }, {}, 3);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("runs the app's migrate on its own version, whatever the library's schema version", () => {
@@ -271,5 +285,14 @@ describe('schema version in comparisons', () => {
   it('a config saved before schema versions equals its sanitized self (saved views stay unmodified)', () => {
     const { schemaVersion: _drop, ...old } = createDefaultConfig(makeDefaults());
     expect(configsEqual(old as GridConfig, sanitizeConfig(old, makeDefaults()))).toBe(true);
+  });
+});
+
+describe('schema 2: long number filter operators', () => {
+  it('a stored schema-1 config has its short number operators renamed', () => {
+    const old = { version: 1, columnFilters: [{ id: 'age', value: { kind: 'number', op: 'gte', value: 40 } }, { id: 'name', value: { kind: 'text', op: 'equals', value: 'x' } }] };
+    const config = sanitizeConfig(old, makeDefaults());
+    expect(config.schemaVersion).toBe(2);
+    expect(config.columnFilters.find((f) => f.id === 'age')?.value).toEqual({ kind: 'number', op: 'greaterThanOrEqual', value: 40 });
   });
 });

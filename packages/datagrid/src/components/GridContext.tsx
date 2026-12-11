@@ -3,11 +3,14 @@ import { createContext, useContext, type RefObject } from 'react';
 import type { RowData } from '@tanstack/react-table';
 import type { Virtualizer } from '@tanstack/react-virtual';
 import type { DataGridInstance } from '../core/useDataGrid';
+import type { DataGridProps } from '../types';
 import type { ClassNameSlot, ContextMenuItem, ContextMenuParams, ExportOptions } from '../types';
 import type { ColumnLayout } from './layout';
 
 export interface GridUiContextValue<TData extends RowData = RowData> {
   grid: DataGridInstance<TData>;
+  /** All of `<DataGrid>`'s props, including the UI-only ones `useDataGrid` doesn't take. */
+  props: DataGridProps<TData>;
   rootRef: RefObject<HTMLDivElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -37,7 +40,7 @@ export interface GridUiContextValue<TData extends RowData = RowData> {
   setExportMenuOpen: (open: boolean) => void;
   openShortcuts: () => void;
   formatHotkey: (action: string) => string | undefined;
-  getFilterOptions?: (columnId: string) => Promise<string[]> | string[];
+  getFilterOptions?: DataGridProps<TData>['getFilterOptions'];
   getContextMenuItems?: (params: ContextMenuParams<TData>) => ContextMenuItem[];
   onRenderError?: (error: unknown, info: { rowId: string; columnId: string }) => void;
 }

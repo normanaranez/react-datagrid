@@ -17,7 +17,7 @@ import {
   noopStorageAdapter,
   sessionStorageAdapter,
 } from '../../src/features/persistence/storageAdapters';
-import type { GridConfig, GridView, ViewsState } from '../../src';
+import type { GridConfig, GridConfigInput, GridView, ViewsState } from '../../src';
 import { makeDefaults } from '../fixtures';
 
 const base: GridConfig = createDefaultConfig(makeDefaults());
@@ -131,6 +131,14 @@ describe('isViewModified', () => {
     expect(isViewModified(state({ activeViewId: 'mine' }), { ...base, sidebarOpen: !base.sidebarOpen })).toBe(false);
   });
 
+  it('a view that leaves out a field is not modified by that field', () => {
+    const { density: _d, globalFilter: _g, ...partial } = base;
+    const lean: GridView = { id: 'lean', name: 'Lean', config: partial };
+    const s = { ...state({ activeViewId: 'lean' }), views: [lean] };
+    expect(isViewModified(s, compact)).toBe(false);
+    expect(isViewModified(s, { ...compact, columnOrder: [...compact.columnOrder].reverse() })).toBe(true);
+  });
+
   it('is false when the active id no longer exists', () => {
     expect(isViewModified(state({ activeViewId: 'ghost' }), compact)).toBe(false);
   });
@@ -213,7 +221,7 @@ describe('storage adapters', () => {
 
 describe('useViews', () => {
   const setup = (storage = memoryStorageAdapter(), config: GridConfig = base) => {
-    const applyConfig = vi.fn<(c: GridConfig) => void>();
+    const applyConfig = vi.fn<(c: GridConfigInput) => void>();
     const hook = renderHook(
       (props: { config: GridConfig }) =>
         useViews({ builtIn: [{ id: 'b', name: 'B', config: compact }], storage, storageKey: 'grid', config: props.config, applyConfig, copySuffix: 'copy' }),

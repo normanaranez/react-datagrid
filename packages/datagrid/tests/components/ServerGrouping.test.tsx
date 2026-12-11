@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRef } from 'react';
 import { DataGrid } from '../../src';
-import type { FetchGroupsParams, FetchPageParams, GridColumnDef, GroupResult } from '../../src';
+import type { DataGridRef, FetchGroupsParams, FetchPageParams, GridColumnDef, GroupResult } from '../../src';
 
 interface Person {
   id: string;
@@ -115,7 +116,7 @@ describe('server grouping: loading', () => {
     await waitFor(() => rowWith('Sales'));
     expand('Sales');
     await waitFor(() => screen.getByText('Bob'));
-    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'a' }] }));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: { kind: 'text', op: 'contains', value: 'a' } }] }));
     await waitFor(() => expect(screen.queryByText('Bob')).not.toBeInTheDocument());
     // The filter highlights the match inside the cell, so look the row up by its text.
     await waitFor(() => rowWith('Ada'));
@@ -128,15 +129,16 @@ describe('server grouping: loading', () => {
     const slow: Array<() => void> = [];
     api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
       const filter = p.columnFilters[0];
-      const groups = filter ? [{ key: `only-${String(filter.value)}`, count: 1 }] : [{ key: 'Sales', count: 3 }];
-      if (filter?.value === 'first') await new Promise<void>((r) => slow.push(r));
+      const term = filter?.value.kind === 'text' ? filter.value.value : undefined;
+      const groups = filter ? [{ key: `only-${String(term)}`, count: 1 }] : [{ key: 'Sales', count: 3 }];
+      if (term === 'first') await new Promise<void>((r) => slow.push(r));
       return { groups };
     });
     let ref: import('../../src').DataGridRef<Person> | null = null;
     renderServer(api, { ref: (r) => void (ref = r) });
     await waitFor(() => rowWith('Sales'));
-    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'first' }] }));
-    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: 'second' }] }));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: { kind: 'text', op: 'contains', value: 'first' } }] }));
+    act(() => ref!.setConfig({ columnFilters: [{ id: 'name', value: { kind: 'text', op: 'contains', value: 'second' } }] }));
     await waitFor(() => rowWith('only-second'));
     await act(async () => slow.forEach((r) => r()));
     expect(screen.queryByText(/only-first/)).not.toBeInTheDocument();
@@ -310,5 +312,141 @@ describe('server grouping: loads only what is on screen', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(api.fetchGroups.mock.calls.length).toBeLessThan(60);
     expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+});
+
+describe('server grouping: 0.6 fixes', () => {
+  it('aria-rowcount counts the rows on screen, not the leaf rows inside the groups', async () => {
+    renderServer(fakeApi());
+    await waitFor(() => expect(rowWith('Tech').textContent).toContain('(3)'));
+    const grid = screen.getByRole('treegrid');
+    expect(Number(grid.getAttribute('aria-rowcount'))).toBe(within(grid).getAllByRole('row').length);
+  });
+
+  it('turning server grouping off aborts its requests and runs none of the queued ones', async () => {
+    const api = fakeApi();
+    const signals: AbortSignal[] = [];
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) => {
+      signals.push(p.signal);
+      return new Promise<never>(() => undefined);
+    });
+    renderServer(api);
+    await waitFor(() => expect(signals).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Ungroup Department' }));
+    await waitFor(() => expect(signals[0]!.aborted).toBe(true));
+  });
+
+  it('a fetchGroups result without `groups` shows the error state instead of crashing', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockResolvedValueOnce({} as never);
+    renderServer(api);
+    await waitFor(() => expect(screen.getByText('Could not load data')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => rowWith('Sales'));
+  });
+
+  it('an empty first top-level page with a nextCursor loads the next page', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) =>
+      p.pageParam === undefined ? { groups: [], nextCursor: 'p2' } : { groups: [{ key: 'Tech', count: 3 }], nextCursor: null },
+    );
+    renderServer(api);
+    await waitFor(() => rowWith('Tech'));
+    expect(screen.queryByText('No rows to show')).not.toBeInTheDocument();
+  });
+
+  it('a group list loads its next page once its "more" row is within loadMoreThreshold rows, before it renders', async () => {
+    const api = fakeApi();
+    const many = Array.from({ length: 30 }, (_, i) => ({ key: `G${String(i).padStart(2, '0')}`, count: 1 }));
+    api.fetchGroups.mockImplementation(async (p: FetchGroupsParams) =>
+      p.pageParam === undefined ? { groups: many, nextCursor: 'p2' } : { groups: [{ key: 'Last', count: 1 }], nextCursor: null },
+    );
+    renderServer(api, { loadMoreThreshold: 10 });
+    await waitFor(() => rowWith('G00'));
+    expect(screen.queryAllByRole('row').some((r) => r.getAttribute('data-row-id')?.startsWith('more:'))).toBe(false);
+    await waitFor(() => expect(api.fetchGroups).toHaveBeenCalledTimes(2));
+    expect(api.fetchGroups.mock.calls[1]![0]).toMatchObject({ pageParam: 'p2', groupKeys: [] });
+  });
+
+  it('export lists loaded rows in group order, not the order they loaded in', async () => {
+    const blobs: Blob[] = [];
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (b: Blob) => (blobs.push(b), 'blob:test') });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => undefined });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const ref = createRef<DataGridRef<Person>>();
+    renderServer(fakeApi(), { ref });
+    await waitFor(() => rowWith('Tech'));
+    expand('Tech');
+    await waitFor(() => rowWith('Flo'));
+    expand('Sales');
+    await waitFor(() => rowWith('Cy'));
+    await act(() => ref.current!.exportData({ format: 'csv' }));
+    const lines = new TextDecoder().decode(new Uint8Array(await blobs.at(-1)!.arrayBuffer()).slice(3)).split('\r\n');
+    const name = lines[0]!.split(',').indexOf('Name');
+    expect(lines.slice(1).map((l) => l.split(',')[name])).toEqual(['Ada', 'Bob', 'Cy', 'Di', 'Ed', 'Flo']);
+  });
+
+  it('selecting a collapsed server group skips its loaded rows that are not selectable', async () => {
+    const onSelectionChange = vi.fn();
+    renderServer(fakeApi(), { selectionMode: 'multiple', checkboxSelection: true, onSelectionChange, isRowSelectable: (r) => r.id !== 'b' });
+    await waitFor(() => rowWith('Sales'));
+    expand('Sales');
+    await waitFor(() => rowWith('Ada'));
+    fireEvent.click(within(rowWith('Sales')).getByRole('button', { name: 'Collapse row' }));
+    await waitFor(() => expect(screen.queryAllByRole('row').some((r) => r.textContent?.includes('Ada'))).toBe(false));
+    fireEvent.click(within(rowWith('Sales')).getByRole('checkbox'));
+    const rows = onSelectionChange.mock.calls.at(-1)![1] as Person[];
+    expect(rows.map((r) => r.id)).toEqual(['a', 'c']);
+  });
+
+  it('after "Expand all", a last-level group reports itself closed, because its rows stay unloaded', async () => {
+    const api = fakeApi();
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('Sales'));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    // Team A is the only group with two people in Sales.
+    const team = await waitFor(() => rowWith('(2)'));
+    expect(rowWith('Sales').getAttribute('aria-expanded')).toBe('true');
+    expect(team.getAttribute('aria-expanded')).toBe('false');
+    expect(within(team).getByRole('button', { name: 'Expand row' })).toBeInTheDocument();
+    expect(api.fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('after "Expand all", one click opens a last-level group and loads its rows; the others stay open', async () => {
+    const api = fakeApi();
+    renderServer(api, { initialConfig: { grouping: ['dept', 'team'] } });
+    await waitFor(() => rowWith('Sales'));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    const team = await waitFor(() => rowWith('(2)'));
+    fireEvent.click(within(team).getByRole('button', { name: 'Expand row' }));
+    await waitFor(() => rowWith('Ada'));
+    expect(rowWith('Sales').getAttribute('aria-expanded')).toBe('true');
+    expect(rowWith('Tech').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('undo of an edit inside a group that has since been collapsed undoes that edit, not an older one', async () => {
+    const onCellEdit = vi.fn();
+    const ref = createRef<DataGridRef<Person>>();
+    const editable = columns.map((c) => ('accessorKey' in c && c.accessorKey === 'name' ? { ...c, meta: { editable: true } } : c));
+    renderServer(fakeApi(), { ref, columns: editable, onCellEdit });
+    await waitFor(() => rowWith('Sales'));
+    expand('Tech');
+    await waitFor(() => rowWith('Di'));
+    act(() => ref.current!.startEditing('d', 'name'));
+    const di = await screen.findByRole('textbox', { name: 'Edit Name' });
+    fireEvent.change(di, { target: { value: 'Di 2' } });
+    fireEvent.keyDown(di, { key: 'Enter' });
+    expand('Sales');
+    await waitFor(() => rowWith('Ada'));
+    act(() => ref.current!.startEditing('a', 'name'));
+    const ada = await screen.findByRole('textbox', { name: 'Edit Name' });
+    fireEvent.change(ada, { target: { value: 'Ada 2' } });
+    fireEvent.keyDown(ada, { key: 'Enter' });
+    await waitFor(() => expect(onCellEdit).toHaveBeenCalledTimes(2));
+    fireEvent.click(within(rowWith('Sales')).getByRole('button', { name: 'Collapse row' }));
+    await waitFor(() => expect(screen.queryAllByRole('row').some((r) => r.textContent?.includes('Ada 2'))).toBe(false));
+    act(() => ref.current!.undo());
+    await waitFor(() => expect(onCellEdit).toHaveBeenCalledTimes(3));
+    expect(onCellEdit).toHaveBeenLastCalledWith(expect.objectContaining({ rowId: 'a', newValue: 'Ada', source: 'undo' }));
   });
 });

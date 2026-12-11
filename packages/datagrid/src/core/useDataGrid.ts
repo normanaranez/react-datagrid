@@ -20,9 +20,9 @@ import {
 import type {
   Align,
   AlignmentConfig,
-  ConfigChangeMeta,
   DataGridProps,
   Density,
+  FilterItem,
   GridColumnDef,
   GridConfig,
   GridRow,
@@ -63,52 +63,124 @@ import { isFilterEmpty } from '../features/filter/filterFns';
 import { useTreeColumns, useTreeModel, type TreeState } from '../features/tree/useTreeData';
 import { setTreeRowSelected, treeCheckState } from '../features/tree/treeData';
 import type { GridEditingApi, GridHistory, SelectionState } from '../types';
+import type { ColumnFilterValue } from '../features/filter/filterFns';
 import { createOverlayStore, type OverlayEntry } from '../features/editing/overlay';
 import { useCellEditing, type EditingInternal, type RangeContext } from '../features/editing/useCellEditing';
 import { mergeBounds } from '../features/range/useCellRange';
 import { valuesEqual } from '../features/editing/parse';
 
-export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, 'theme' | 'colorMode' | 'classNames'> & {
+/** Props only the styled `<DataGrid>` reads: with `useDataGrid` you render (and size, and wire up) your own markup. */
+export type DataGridUiProps =
+  | 'theme'
+  | 'colorMode'
+  | 'classNames'
+  | 'height'
+  | 'showToolbar'
+  | 'toolbar'
+  | 'sidebar'
+  | 'showGroupPanel'
+  | 'showFooterTotals'
+  | 'floatingFilters'
+  | 'checkboxSelection'
+  | 'copyHeaders'
+  | 'hotkeys'
+  | 'loadingState'
+  | 'emptyState'
+  | 'errorState'
+  | 'getContextMenuItems'
+  | 'getFilterOptions'
+  | 'onExport'
+  | 'onRenderError'
+  | 'onRowClick'
+  | 'onRowDoubleClick'
+  | 'onCellClick'
+  | 'onCellContextMenu'
+  | 'onScrollEnd'
+  | 'loadMoreThreshold'
+  | 'threshold'
+  | 'detailHeight'
+  | 'detailExpandMode'
+  | 'expandMode'
+  | 'onDetailExpandedChange'
+  | 'onDetailToggle';
+
+export type UseDataGridOptions<TData extends RowData> = Omit<DataGridProps<TData>, DataGridUiProps> & {
   /** Display-only columns prepended and pinned to the start (e.g. the checkbox column). */
   systemColumns?: GridColumnDef<TData>[];
 };
 
+/** Loading state of the grid's rows, the same shape for client, server and external data (`grid.data`). */
 export interface DataState {
+  /** `'loading'` for the first page, `'loadingMore'` for later ones, `'error'` after a failure. Client data is always `'success'`. */
   status: InfiniteStatus;
+  /** The last loading error, or a falsy value. */
   error: unknown;
+  /** Whether more rows can be loaded. Always `false` for client data. */
   hasNextPage: boolean;
+  /** A request is in flight. */
   isFetching: boolean;
+  /** Total rows if known: the data length on the client, the server's `totalCount` otherwise. */
   totalCount: number | undefined;
+  /** The rows come from `fetchPage` or `dataSource`. */
   isServer: boolean;
+  /** Loads the next page. Does nothing for client data. */
   fetchNextPage: () => void;
+  /** Loads again after an error. */
   retry: () => void;
+  /** Reloads the server rows from the first page. Does nothing for client data. */
   refresh: () => void;
 }
 
+/** Layout actions for headless UIs (`grid.actions`). Each change goes through the config, so it can be undone. */
 export interface GridActions {
+  /**
+   * Moves a column (or column group) to where `overId` is. Returns `false` when the move isn't allowed (a locked or
+   * unmovable column, or a different parent group).
+   */
   moveColumn: (activeId: string, overId: string) => boolean;
+  /** Whether the user may drag this column (`movable` isn't `false` and it isn't `lockPosition`). */
   canMoveColumn: (id: string) => boolean;
+  /** Pins a column (or group) to a side, or unpins it with `false`. */
   pinColumn: (id: string, side: PinSide | false) => void;
+  /** Steps a column's pinning: unpinned → left → right → unpinned. */
   cyclePin: (id: string) => void;
+  /** The side a column is pinned to, or `false`. */
   getPinSide: (id: string) => PinSide | false;
+  /** Sets a column's cell or header alignment. */
   setAlign: (id: string, target: 'cell' | 'header', align: Align) => void;
+  /** A column's current cell and header alignment, including defaults. */
   getAlign: (id: string) => Required<AlignmentConfig>;
+  /** Shows or hides columns. Groups apply to their leaf columns; columns with `hideable: false` aren't hidden. */
   setVisibility: (ids: string[], visible: boolean) => void;
-  setColumnFilter: (id: string, value: unknown) => void;
+  /** Sets a column's filter; `undefined` clears it. */
+  setColumnFilter: (id: string, value: ColumnFilterValue | undefined) => void;
+  /** Clears every column filter and the quick search. */
   clearFilters: () => void;
+  /** Sets the quick search text. */
   setGlobalFilter: (value: string) => void;
+  /** Replaces the sorting. */
   setSorting: (sorting: SortingState) => void;
+  /** Opens or closes the sidebar; toggles it when `open` is omitted. Not recorded for undo. */
   toggleSidebar: (open?: boolean) => void;
+  /** Sets the row density. */
   setDensity: (density: Density) => void;
+  /** Sets the grouped column ids, outermost first; `[]` ungroups. */
   setGrouping: (grouping: string[]) => void;
+  /** Sets the width of the given columns, in pixels. Other columns keep theirs. */
   setColumnSizes: (sizes: Record<string, number>) => void;
+  /** Resets a column's (or group's) width, visibility, alignment and pinning to the defaults. */
   resetColumn: (id: string) => void;
+  /** Resets the whole layout, like `ref.resetConfig()`. */
   resetColumns: () => void;
 }
 
+/** What `useDataGrid` returns: the grid's state and actions, for rendering your own markup. */
 export interface DataGridInstance<TData extends RowData> {
+  /** The underlying TanStack Table instance. */
   table: ReactTable<GridFeatures, TData>;
+  /** The rows to render, in display order: data rows plus group rows when grouped. Collapsed rows are left out. */
   rows: GridRow<TData>[];
+  /** The current layout. */
   config: GridConfig;
   /** Layout state and actions. Undo and redo are in `history`. */
   configApi: GridConfigApi;
@@ -116,12 +188,19 @@ export interface DataGridInstance<TData extends RowData> {
   history: GridHistory;
   /** Column hierarchy in the current display order. */
   columnTree: ColumnNode[];
+  /** Every column and column group by id, as nodes of `columnTree`. */
   columnIndex: Map<string, ColumnNode>;
+  /** A column's definition details (label, meta, parent group), or undefined for an unknown id. */
   getColumnInfo: (id: string) => ColumnInfo | undefined;
+  /** A column's plain-text label: `meta.label`, else a string `header`, else the id. */
   getLabel: (id: string) => string;
+  /** Loading state and actions for the rows. */
   data: DataState;
+  /** Row selection state and actions. */
   selection: RowSelectionApi & {
+    /** How many rows are selected; undefined when every row is selected and the server total is unknown. */
     count: number | undefined;
+    /** The selected rows' data (on the server, only the loaded rows). */
     selectedRows: () => TData[];
     /** Checkbox state; with tree data a parent is `mixed` when some of its rows are selected. */
     checkState: (id: string) => 'checked' | 'mixed' | 'unchecked';
@@ -138,9 +217,13 @@ export interface DataGridInstance<TData extends RowData> {
   groupingEnabled: boolean;
   /** Rows are currently grouped. */
   grouped: boolean;
+  /** Layout actions: move, pin, align, hide, filter, sort, group and reset columns. */
   actions: GridActions;
+  /** Saved views: the list, the active one, and actions to apply, save, rename or delete them. */
   views: ViewsApi;
+  /** The UI text in use: English merged with the `locale` option. */
   locale: GridLocale;
+  /** The options `useDataGrid` was called with. */
   options: UseDataGridOptions<TData>;
   /** Cell editing state and actions. */
   editing: GridEditingApi<TData>;
@@ -176,7 +259,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const locale = useMemo(() => mergeLocale(options.locale), [options.locale]);
   // Edited values by row and column id; editable columns read through it.
   const [overlay] = useState(createOverlayStore);
-  const overlayVersion = useSyncExternalStore(overlay.subscribe, () => overlay.version, () => overlay.version);
+  // Re-render on every overlay change (cell statuses); the row model only rebuilds when values change (below).
+  useSyncExternalStore(overlay.subscribe, () => overlay.version, () => overlay.version);
   // Tree data adds its own column and wraps the others' accessors.
   const treeColumns = useTreeColumns(userColumns, options.treeData, locale);
   const columns = treeColumns.columns;
@@ -234,6 +318,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     () => (groupingEnabled ? (config.grouping ?? EMPTY) : EMPTY) as string[],
     [groupingEnabled, config.grouping],
   );
+  const activeGroupingRef = useRef(activeGrouping);
+  activeGroupingRef.current = activeGrouping;
 
   const query: DataQuery = useMemo(
     () => ({
@@ -245,6 +331,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     [config.sorting, config.columnFilters, config.globalFilter, activeGrouping],
   );
   const [expanded, setExpanded] = useState<ExpandedState>({});
+  const expandedRef = useRef(expanded);
+  expandedRef.current = expanded;
   const hasDetailRef = useRef(options.hasDetail);
   hasDetailRef.current = options.hasDetail;
   // Server grouping: lazy group levels from fetchGroups; without it, grouped server data groups the loaded rows.
@@ -363,8 +451,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const onSortChange = options.onSortChange;
   const onFilterChange = options.onFilterChange;
   const onColumnVisibilityChange = options.onColumnVisibilityChange;
-  const onColumnPin = options.onColumnPin;
-  const onColumnMove = options.onColumnMove;
+  const { onColumnPin, onColumnMove, onColumnPinningChange, onColumnOrderChange } = options;
 
   const setSortingConfig = useCallback(
     (updater: Updater<SortingState>) => {
@@ -378,7 +465,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   const setFiltersConfig = useCallback(
     (updater: Updater<ColumnFiltersState>) => {
       const prev = configRef.current.columnFilters;
-      const next = functionalUpdate(updater, prev).filter((f) => !isFilterEmpty(f.value));
+      // isFilterEmpty is true for anything that isn't a ColumnFilterValue, so what's left is a FilterItem.
+      const next = functionalUpdate(updater, prev).filter((f): f is FilterItem => !isFilterEmpty(f.value));
       const changed =
         next.find((f) => prev.find((p) => p.id === f.id)?.value !== f.value) ??
         prev.find((p) => !next.some((f) => f.id === p.id));
@@ -404,7 +492,10 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   );
 
   const emitResize = useDebouncedCallback(
-    (sizing: Record<string, number>) => options.onColumnResize?.(sizing),
+    (sizing: Record<string, number>) => {
+      options.onColumnSizingChange?.(sizing);
+      options.onColumnResize?.(sizing);
+    },
     { wait: 200 },
   );
   const commitSizing = useCallback(
@@ -482,7 +573,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   overlay.idOf = tableRowId as (row: unknown, index: number) => string;
   const baseData = serverGroups ? (serverGroups.tree.roots as TData[]) : treeState ? treeState.visible.roots : rowsData;
   // A new array whenever the overlay changes, so TanStack rebuilds the row model (and its cached values) once per edit.
-  const tableData = useMemo(() => (overlayVersion ? [...baseData] : baseData), [baseData, overlayVersion]);
+  const overlayValues = overlay.valueVersion;
+  const tableData = useMemo(() => (overlayValues ? [...baseData] : baseData), [baseData, overlayValues]);
 
   const table = useTable<GridFeatures, TData>({
     features: gridFeatures,
@@ -527,10 +619,21 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       ? { getRowCanExpand: (row: GridRow<TData>) => !hasDetailRef.current || !!hasDetailRef.current(row.original) }
       : {}),
     manualGrouping: serverGrouping,
+    // "Expand all" never opens a last-level server group (that would load its rows), so it mustn't report itself open.
+    ...(serverGrouping
+      ? {
+          getIsRowExpanded: (row: GridRow<TData>) => {
+            const e = expandedRef.current;
+            const n = row.original;
+            if (e !== true) return !!e[row.id];
+            return !(isServerNode(n) && n.__dgServer === 'group' && n.path.length >= activeGroupingRef.current.length);
+          },
+        }
+      : {}),
     globalFilterFn: 'gridGlobal',
     columnResizeMode: 'onChange',
     columnResizeDirection: options.dir === 'rtl' ? 'rtl' : 'ltr',
-    enableCellSelection: options.enableCellSelection ?? true,
+    enableCellSelection: options.cellSelection ?? options.enableCellSelection ?? true,
     enableCellRangeSelection: true,
     enableCellSelectionDrag: true,
     enableMultiSort: true,
@@ -614,9 +717,19 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
 
   /* ------------------------------ selection ------------------------------ */
 
+  // Server groups: loaded rows of a collapsed group aren't in the row model, but selecting the group still selects them.
+  const serverLoadedRows = serverGroups?.loadedRows;
+  const serverRowById = useMemo(
+    () => (serverLoadedRows && isRowSelectable ? new Map(serverLoadedRows().map((r, i) => [getRowId(r, i), r])) : null),
+    [serverLoadedRows, isRowSelectable, getRowId],
+  );
+  const serverRowByIdRef = useRef(serverRowById);
+  serverRowByIdRef.current = serverRowById;
   const selectableFn = useCallback(
     (id: string) => {
       if (!isRowSelectable) return true;
+      const loaded = serverRowByIdRef.current?.get(id);
+      if (loaded !== undefined) return isRowSelectable(loaded);
       const t = treeStateRef.current;
       if (t) {
         // Tree rows may be collapsed (not in `rows`); filler rows have no data to check.
@@ -737,6 +850,18 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     getColumnInfo,
     columnIds: leafColumnIds,
     getRow: getAnyRow,
+    getSourceRow: (id) => {
+      const t = treeStateRef.current;
+      if (t) {
+        const node = t.nodeById.get(id);
+        return { row: node, gone: node === undefined };
+      }
+      const server = serverGroupsRef.current;
+      if (server) return { row: server.loadedRows().find((r, i) => getRowId(r, i) === id), gone: false };
+      if (options.fetchPage || options.dataSource) return { row: undefined, gone: false };
+      const row = rowsData.find((r, i) => getRowId(r, i) === id);
+      return { row, gone: row === undefined };
+    },
     isGroupRow,
     isFiller: (original) => !!treeStateRef.current?.model.fillers.has(original),
     isServerNode,
@@ -833,6 +958,7 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
       const root = columnIndex.get(getRootId(columnIndex, id));
       const ids = root ? getLeafIds(root) : [id];
       update((cfg) => ({ ...cfg, columnPinning: next }), { type: 'pin', columnIds: ids, from, to: side });
+      onColumnPinningChange?.(next, { columnIds: ids, side });
       onColumnPin?.(ids, side);
     };
     const getAlign = (id: string) => ({
@@ -873,7 +999,11 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
           from,
           to,
         });
-        if (pinChange) onColumnPin?.(getLeafIds(a), pinChange.to);
+        if (pinChange) {
+          onColumnPinningChange?.(pinning, { columnIds: getLeafIds(a), side: pinChange.to });
+          onColumnPin?.(getLeafIds(a), pinChange.to);
+        }
+        onColumnOrderChange?.(order, { columnId: activeId });
         onColumnMove?.(activeId, order);
         return true;
       },
@@ -970,6 +1100,8 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
     setGroupingConfig,
     onColumnPin,
     onColumnMove,
+    onColumnPinningChange,
+    onColumnOrderChange,
     onFilterChange,
   ]);
 
@@ -1025,4 +1157,3 @@ export function useDataGrid<TData extends RowData>(options: UseDataGridOptions<T
   };
 }
 
-export type ConfigChange = ConfigChangeMeta;

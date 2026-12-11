@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { GridConfig, GridView, StorageAdapter, ViewsState } from '../../types';
-import { configsEqual, parseConfig } from './config';
+import type { GridConfig, GridConfigInput, GridView, StorageAdapter, ViewsState } from '../../types';
+import { configsEqual, parseConfig, upgradeSchema } from './config';
 
 const VIEWS_KEY = 'views';
 
@@ -49,7 +49,10 @@ export function setDefaultView(state: ViewsState, id: string | null): ViewsState
 
 export function isViewModified(state: ViewsState, config: GridConfig): boolean {
   const active = state.views.find((v) => v.id === state.activeViewId);
-  return !!active && !configsEqual(active.config, config);
+  if (!active) return false;
+  // Applying a view merges it over the current config, so a field the view leaves out can't make it "modified".
+  const applied = { ...config, ...upgradeSchema(active.config as Record<string, unknown>) } as GridConfig;
+  return !configsEqual(applied, config);
 }
 
 /** Only user views and the active/default ids are stored; built-ins come from props. */
@@ -97,7 +100,7 @@ export function useViews(options: {
   storage?: StorageAdapter;
   storageKey?: string;
   config: GridConfig;
-  applyConfig: (config: GridConfig) => void;
+  applyConfig: (config: GridConfigInput) => void;
   copySuffix: string;
 }): ViewsApi {
   const { builtIn, storage, storageKey, config, applyConfig, copySuffix } = options;

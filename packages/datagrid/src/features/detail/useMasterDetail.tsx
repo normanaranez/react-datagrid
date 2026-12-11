@@ -7,7 +7,7 @@ import { EXPAND_COLUMN_ID } from '../../core/columns';
 import type { GridRow } from '../../types';
 
 function ExpandToggle<TData extends RowData>({ row }: { row: GridRow<TData> }) {
-  const { grid } = useGridUi<TData>();
+  const { props: uiProps, grid } = useGridUi<TData>();
   // `hasDetail` said no: an empty cell.
   if (!row.getCanExpand()) return null;
   const expanded = row.getIsExpanded();
@@ -21,7 +21,7 @@ function ExpandToggle<TData extends RowData>({ row }: { row: GridRow<TData> }) {
       onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
-        setDetail(grid.table, row, !expanded, grid.options.expandMode ?? 'multiple', grid.options.onDetailToggle);
+        setDetail(grid.table, row, !expanded, detailModeOf(uiProps), detailToggleOf(uiProps));
       }}
       className="rounded p-0.5 hover:bg-dg-hover"
     >
@@ -40,6 +40,22 @@ export interface DetailTable<TData extends RowData> {
   setExpanded: (updater: Record<string, boolean>) => void;
   getCoreRowModel: () => { rows: GridRow<TData>[]; rowsById: Record<string, GridRow<TData>> };
 }
+interface DetailOptions<TData> {
+  detailExpandMode?: 'single' | 'multiple' | undefined;
+  expandMode?: 'single' | 'multiple' | undefined;
+  onDetailExpandedChange?: ((row: TData, expanded: boolean) => void) | undefined;
+  onDetailToggle?: ((row: TData, expanded: boolean) => void) | undefined;
+}
+/** The detail expand mode, from the current prop or its deprecated name. */
+export const detailModeOf = (o: DetailOptions<never>): 'single' | 'multiple' => o.detailExpandMode ?? o.expandMode ?? 'multiple';
+/** Calls `onDetailExpandedChange` and the deprecated `onDetailToggle`. */
+export function detailToggleOf<TData>(o: DetailOptions<TData>): OnToggle<TData> {
+  if (!o.onDetailExpandedChange && !o.onDetailToggle) return undefined;
+  return (row, expanded) => {
+    o.onDetailExpandedChange?.(row, expanded);
+    o.onDetailToggle?.(row, expanded);
+  };
+}
 type OnToggle<TData> = ((row: TData, expanded: boolean) => void) | undefined;
 
 // From the rows, not the state: it can be `true` (all) and keep ids of rows that are gone. Runs per click, not per render.
@@ -48,7 +64,7 @@ const openIds = <TData extends RowData>(table: DetailTable<TData>): string[] =>
 
 /**
  * Opens or closes a row's detail panel: the expand button, the hotkey and the ref all come here, so `hasDetail`,
- * `expandMode` and `onDetailToggle` apply the same way. In `single` mode opening one closes the others.
+ * `detailExpandMode` and `onDetailExpandedChange` apply the same way. In `single` mode opening one closes the others.
  */
 export function setDetail<TData extends RowData>(
   table: DetailTable<TData>,

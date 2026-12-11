@@ -10,7 +10,7 @@ import type { GridHotkeyAction } from '../../types';
 
 /** The "?" dialog listing every keyboard shortcut. Traps focus and restores it on close. */
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { grid, portal } = useGridUi();
+  const { props: uiProps, grid, portal } = useGridUi();
   const format = useFormatForDisplay();
   const ref = useRef<HTMLDivElement>(null);
   const t = grid.locale;
@@ -23,7 +23,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
   }, [open]);
 
   if (!open || !portal) return null;
-  const bindings = resolveHotkeys(grid.options.hotkeys);
+  const bindings = resolveHotkeys(uiProps.hotkeys);
   const rows: [string, string][] = [
     [t.shortcutLabels.navigate ?? '', '↑ ↓ ← → · Home · End · PgUp · PgDn'],
     [t.shortcutLabels.extend ?? '', `${format('Shift')} + ↑ ↓ ← →`],

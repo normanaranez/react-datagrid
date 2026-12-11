@@ -19,7 +19,7 @@ Open a panel under any row to show more about it: a few extra fields, a form, or
 
 Fetch inside the panel's own component, when it mounts. The grid only renders panels whose row is on screen, so opening many panels, or scrolling past them, never loads more than the user can see. The example above loads each customer's orders this way.
 
-To start loading before the panel draws, or to track what people open, use `onDetailToggle(row, expanded)`. It's called for every open and close, by the user or from code.
+To start loading before the panel draws, or to track what people open, use `onDetailExpandedChange(row, expanded)`. It's called for every open and close, by the user or from code.
 
 ## Only some rows
 
@@ -34,8 +34,8 @@ To start loading before the panel draws, or to track what people open, use `onDe
 | `renderDetail(row)` | The panel's content. Adds the expand column |
 | `hasDetail(row)` | Which rows can open. Default: all |
 | `detailHeight` | `'auto'` (default) fits the content; a number fixes the height and the panel scrolls inside |
-| `expandMode` | `'multiple'` (default), or `'single'` to keep one panel open at a time |
-| `onDetailToggle(row, expanded)` | Called when a panel opens or closes |
+| `detailExpandMode` | `'multiple'` (default), or `'single'` to keep one panel open at a time |
+| `onDetailExpandedChange(row, expanded)` | Called when a panel opens or closes |
 
 ## Keyboard and screen readers
 
@@ -53,7 +53,7 @@ To start loading before the panel draws, or to track what people open, use `onDe
 ## From code
 
 ```tsx
-ref.current.setDetailExpanded('c42', true); // open one panel (respects hasDetail and expandMode)
+ref.current.setDetailExpanded('c42', true); // open one panel (respects hasDetail and detailExpandMode)
 ref.current.expandAll();                    // open every panel ('multiple' mode)
 ref.current.collapseAll();                  // close them all
 ```

@@ -1,6 +1,6 @@
 # Infinite Scroll
 
-Pass `fetchPage` and the grid loads the next page when the user scrolls within `threshold` rows of the end.
+Pass `fetchPage` and the grid loads the next page when the user scrolls within `loadMoreThreshold` rows of the end.
 
 <Example name="InfiniteScroll" />
 
@@ -13,6 +13,8 @@ type FetchPage<TData> = (params: FetchPageParams) => Promise<FetchPageResult<TDa
 <PropsTable of="FetchPageResult" />
 
 The cursor can be anything: an offset, a page number or an opaque token. Return `nextCursor: null` on the last page.
+
+Give rows a stable id with `getRowId` based on the row itself (`(r) => r.id`), never its index: a row's index can change between loads, and selection is kept by id.
 
 The grid:
 

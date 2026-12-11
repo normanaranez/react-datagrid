@@ -1,5 +1,7 @@
 import { normalizeOrder, type ColumnNode, getLeafIds, flattenTree } from '../../core/columnTree';
+import { LEGACY_NUMBER_OPS, type LegacyNumberFilterOp } from '../filter/filterFns';
 import type { AlignmentConfig, Density, FilterItem, GridConfig, SortItem } from '../../types';
+import { warnOnce } from '../../core/warnOnce';
 
 export const CONFIG_VERSION = 1;
 
@@ -8,7 +10,21 @@ type SchemaMigration = (config: Record<string, unknown>) => Record<string, unkno
  * The grid's own config format (internal; tests patch it). When the stored shape changes, bump `version` and add
  * `migrations[old]`, which upgrades a config from `old` to `old + 1`.
  */
-export const SCHEMA: { version: number; migrations: Record<number, SchemaMigration> } = { version: 1, migrations: {} };
+export const SCHEMA: { version: number; migrations: Record<number, SchemaMigration> } = {
+  version: 2,
+  migrations: {
+    // 0.6: number filters use long operator names ('gte' → 'greaterThanOrEqual').
+    1: (config) => {
+      if (!Array.isArray(config.columnFilters)) return config;
+      const columnFilters = (config.columnFilters as unknown[]).map((item) => {
+        if (!isRecord(item) || !isRecord(item.value) || item.value.kind !== 'number') return item;
+        const op = LEGACY_NUMBER_OPS[item.value.op as LegacyNumberFilterOp];
+        return op ? { ...item, value: { ...item.value, op } } : item;
+      });
+      return { ...config, columnFilters };
+    },
+  },
+};
 
 /** Upgrades a stored config to the current schema. Configs from before schema versions count as schema 1. */
 export function upgradeSchema(
@@ -17,6 +33,9 @@ export function upgradeSchema(
   target = SCHEMA.version,
 ): Record<string, unknown> {
   let from = typeof config.schemaVersion === 'number' ? config.schemaVersion : 1;
+  if (from > target) {
+    warnOnce(`[GridWise] Config schemaVersion ${from} is newer than this grid's (${target}).`);
+  }
   let next = config;
   for (; from < target; from++) next = migrations[from]?.(next) ?? next;
   return next.schemaVersion === target ? next : { ...next, schemaVersion: target };

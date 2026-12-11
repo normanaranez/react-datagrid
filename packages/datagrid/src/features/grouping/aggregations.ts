@@ -4,7 +4,7 @@ const nums = (values: readonly unknown[]): number[] =>
   values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
 
 /** Built-in aggregations. Non-numeric values are ignored (except by `count`). */
-export const aggregations: Record<AggregationKind, (values: readonly unknown[]) => number | null> = {
+export const aggregations: Readonly<Record<AggregationKind, (values: readonly unknown[]) => number | null>> = {
   sum: (values) => nums(values).reduce((a, b) => a + b, 0),
   avg: (values) => {
     const n = nums(values);
