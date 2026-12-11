@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FetchPage, FilterItem, SortItem } from '../../types';
-import { stableStringify } from '../persistence/config';
+import { sameCursor, stableStringify } from '../persistence/config';
 
 export interface DataQuery {
   sorting: SortItem[];
@@ -44,6 +44,8 @@ export function useInfiniteRows<TData>(options: {
   enabled?: boolean;
   /** Passed to `fetchPage` as `groupKeys`. Default []. */
   groupKeys?: string[];
+  /** The error text when an empty page's `nextCursor` doesn't move (`locale.serverCursorStuck`). */
+  stuckCursorMessage: string;
 }): InfiniteRowsApi<TData> {
   const { pageSize, query, enabled = true, groupKeys = EMPTY_KEYS } = options;
   const fetchPage = enabled ? options.fetchPage : undefined;
@@ -68,6 +70,8 @@ export function useInfiniteRows<TData>(options: {
   groupKeysRef.current = groupKeys;
   const fetchRef = useRef(fetchPage);
   fetchRef.current = fetchPage;
+  const stuckRef = useRef(options.stuckCursorMessage);
+  stuckRef.current = options.stuckCursorMessage;
 
   const load = useCallback(
     (first: boolean) => {
@@ -85,8 +89,9 @@ export function useInfiniteRows<TData>(options: {
           : { ...s, status: 'loadingMore', error: null },
       );
       const q = queryRef.current;
+      const asked = cursor.current;
       fetcher({
-        pageParam: cursor.current,
+        pageParam: asked,
         pageSize,
         sorting: q.sorting,
         columnFilters: q.columnFilters,
@@ -98,6 +103,11 @@ export function useInfiniteRows<TData>(options: {
         (result) => {
           if (controller.signal.aborted || gen !== generation.current) return;
           inFlight.current = null;
+          // An empty page that points back at itself would be requested forever: show it as a failed load.
+          if (!first && !result.rows.length && result.nextCursor != null && sameCursor(result.nextCursor, asked)) {
+            setState((s) => ({ ...s, status: 'error', error: new Error(stuckRef.current) }));
+            return;
+          }
           cursor.current = result.nextCursor ?? undefined;
           const hasNextPage = result.nextCursor !== null && result.nextCursor !== undefined;
           setState((s) => ({

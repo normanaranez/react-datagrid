@@ -460,6 +460,17 @@ describe('server grouping: 0.6 fixes', () => {
     expect(screen.getByText('The server returned the same page again.')).toBeInTheDocument();
   });
 
+  it('a stuck cursor that is an object rebuilt on every response is caught too', async () => {
+    const api = fakeApi();
+    api.fetchGroups.mockImplementation(async () => {
+      if (api.fetchGroups.mock.calls.length > 20) throw new Error('runaway');
+      return { groups: [], nextCursor: { page: 1 } };
+    });
+    renderServer(api);
+    await waitFor(() => expect(screen.getByText('The server returned the same page again.')).toBeInTheDocument());
+    expect(api.fetchGroups).toHaveBeenCalledTimes(2);
+  });
+
   it('the stuck-cursor message comes from the locale', async () => {
     const api = fakeApi();
     api.fetchGroups.mockImplementation(async () => ({ groups: [], nextCursor: 'same' }));
@@ -551,5 +562,17 @@ describe('server grouping: headless', () => {
 
     act(() => rowOf(grid(), ['Tech']).getToggleExpandedHandler()());
     expect(rowOf(grid(), ['Tech']).getIsExpanded()).toBe(true);
+  });
+
+  it('row.toggleExpanded() on a "load more" placeholder row leaves the expanded state alone', async () => {
+    const api = fakeApi();
+    const grid = renderHeadless(api);
+    await waitFor(() => expect(rowOf(grid(), ['Sales'])).toBeDefined());
+    act(() => grid().table.toggleAllRowsExpanded(true));
+    const more = grid().rows.find((r) => (r.original as unknown as { __dgServer?: string }).__dgServer === 'more')!;
+    expect(more).toBeDefined();
+    const before = grid().table.atoms.expanded!.get();
+    act(() => more.toggleExpanded());
+    expect(grid().table.atoms.expanded!.get()).toEqual(before);
   });
 });

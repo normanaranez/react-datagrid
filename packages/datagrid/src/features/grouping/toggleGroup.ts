@@ -38,8 +38,9 @@ export const serverGroupExpandingFeature: TableFeature = {
     const p = prototype as ExpandPrototype;
     const base = p.toggleExpanded;
     p.toggleExpanded = function (expanded) {
-      if (isServerNode(this.original)) toggleGroupRow(this, expanded);
-      else base.call(this, expanded);
+      // A "load more" row has nothing to open; TanStack's own toggle would still rewrite "Expand all" as a list of ids.
+      if (!isServerNode(this.original)) base.call(this, expanded);
+      else if (this.original.__dgServer === 'group') toggleGroupRow(this, expanded);
     };
     p.getToggleExpandedHandler = function () {
       return () => this.getCanExpand() && this.toggleExpanded();

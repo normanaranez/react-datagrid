@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, type Dispatch, typ
 import type { ExpandedState } from '@tanstack/react-table';
 import type { FetchGroups, FetchPage, GroupResult } from '../../types';
 import type { DataQuery, InfiniteStatus } from '../infinite/useInfiniteRows';
-import { stableStringify } from '../persistence/config';
+import { sameCursor, stableStringify } from '../persistence/config';
 import {
   buildServerTree,
   emptyCache,
@@ -137,7 +137,7 @@ export function useServerGroups<TData>(options: {
           if (gen !== generation.current) return;
           const before = stateOf(req);
           // An empty page that points back at itself would be requested forever: show it as a failed load.
-          if (req.append && !res.items.length && res.nextCursor != null && Object.is(res.nextCursor, pageParam)) {
+          if (req.append && !res.items.length && res.nextCursor != null && sameCursor(res.nextCursor, pageParam)) {
             const error = new Error(latest.current.stuckCursorMessage);
             setStateOf(req, { ...(before ?? { items: [], nextCursor: undefined, hasMore: false }), status: 'error', error });
             return;
