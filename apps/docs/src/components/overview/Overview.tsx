@@ -8,6 +8,7 @@ import { Hero } from '../landing/Hero';
 import { LazyMount } from '../landing/LazyMount';
 import { PerfShowcase } from '../landing/PerfShowcase';
 import { Reveal } from '../landing/Reveal';
+import { Sponsors } from '../landing/Sponsors';
 import { StyledShowcase } from './StyledShowcase';
 import './overview.css';
 
@@ -123,6 +124,7 @@ export function Overview() {
         </div>
       </section>
 
+      <Sponsors />
       <Community />
     </div>
   );

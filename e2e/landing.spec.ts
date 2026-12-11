@@ -64,7 +64,7 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [1440, 1180, 390]) {
+for (const width of [1440, 1280, 1180, 390]) {
   test(`nothing on the home page overflows sideways at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -84,3 +84,17 @@ for (const width of [1440, 1180, 390]) {
     expect(sticking).toEqual([]);
   });
 }
+
+test('the sponsors section lists three empty tiers that invite sponsors', async ({ page }) => {
+  await page.goto('/');
+  const section = page.getByRole('region', { name: 'Sponsors' });
+  await section.scrollIntoViewIfNeeded();
+  for (const tier of ['Champions', 'Partners', 'Backers']) {
+    const group = section.getByRole('group', { name: tier });
+    await expect(group).toBeVisible();
+    await expect(group.getByRole('link', { name: `Become a ${tier.slice(0, -1)}` })).toHaveAttribute(
+      'href',
+      'https://github.com/sponsors/normanaranez',
+    );
+  }
+});
