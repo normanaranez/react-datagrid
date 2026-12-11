@@ -1,6 +1,6 @@
 {
   "name": "@normanaranez/react-gridwise",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "AG Grid-style data grid for React built on TanStack Table, Virtual and Tailwind CSS",
   "keywords": [
     "react",
