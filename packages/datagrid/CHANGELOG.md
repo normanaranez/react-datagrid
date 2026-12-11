@@ -1,5 +1,11 @@
 # @normanaranez/react-datagrid
 
+## 0.2.3
+
+### Patch Changes
+
+- [#11](https://github.com/normanaranez/react-gridwise/pull/11) [`38c239a`](https://github.com/normanaranez/react-gridwise/commit/38c239a5ea5574b24d80936831aada127a3d90c6) Thanks [@normanaranez](https://github.com/normanaranez)! - The README (shown on the npm page) now has a Buy Me a Coffee QR code in "Support this project". No code changes.
+
 ## 0.2.2
 
 ### Patch Changes
